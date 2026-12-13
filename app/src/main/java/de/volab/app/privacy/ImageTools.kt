@@ -7,6 +7,7 @@ import android.graphics.ImageDecoder
 import android.graphics.Matrix
 import android.net.Uri
 import android.os.Build
+import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
@@ -64,7 +65,7 @@ object ImageTools {
         val longEdge = max(src.width, src.height)
         if (longEdge <= maxEdge) return src
         val s = maxEdge.toFloat() / longEdge
-        return Bitmap.createScaledBitmap(src, (src.width * s).roundToInt(), (src.height * s).roundToInt(), true)
+        return src.scale((src.width * s).roundToInt(), (src.height * s).roundToInt())
     }
 
     fun crop(src: Bitmap, left: Int, top: Int, right: Int, bottom: Int): Bitmap {

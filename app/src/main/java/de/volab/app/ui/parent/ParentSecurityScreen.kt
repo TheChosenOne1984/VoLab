@@ -64,6 +64,8 @@ fun ParentSecurityScreen(onBack: () -> Unit, onLocked: () -> Unit, vm: ParentSec
     var changed by rememberSaveable { mutableStateOf(false) }
     var confirmBio by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val bioTitle = stringResource(R.string.bio_title)
+    val bioNegative = stringResource(R.string.action_cancel)
     val bioAvailable = Biometrics.isAvailable(context)
 
     if (changing) {
@@ -119,7 +121,7 @@ fun ParentSecurityScreen(onBack: () -> Unit, onLocked: () -> Unit, vm: ParentSec
             confirmLabel = stringResource(R.string.bio_enable),
             onConfirm = {
                 confirmBio = false
-                Biometrics.prompt(context, context.getString(R.string.bio_title), context.getString(R.string.action_cancel)) {
+                Biometrics.prompt(context, bioTitle, bioNegative) {
                     vm.setBiometric(true)
                 }
             },

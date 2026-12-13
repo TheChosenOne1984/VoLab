@@ -12,6 +12,9 @@ object CsvCodec {
     val HEADER = listOf("source", "target", "alternatives", "notes")
     private const val ALT_SEP = " | "
 
+    /** UTF-8 byte-order mark; spreadsheet apps need it to read umlauts correctly. */
+    const val BOM = "\uFEFF"
+
     fun write(rows: List<List<String>>): String = buildString {
         rows.forEach { row ->
             append(row.joinToString(SEP.toString()) { quote(it) })
@@ -23,7 +26,7 @@ object CsvCodec {
         if (s.any { it == SEP || it == '"' || it == '\n' || it == '\r' } || s != s.trim()) "\"" + s.replace("\"", "\"\"") + "\"" else s
 
     fun parse(text: String): List<List<String>> {
-        val src = text.removePrefix("﻿")
+        val src = text.removePrefix(BOM)
         val rows = mutableListOf<List<String>>()
         var row = mutableListOf<String>()
         val field = StringBuilder()

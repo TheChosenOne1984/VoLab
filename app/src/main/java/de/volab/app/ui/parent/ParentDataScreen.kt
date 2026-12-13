@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -95,7 +96,7 @@ class ParentDataViewModel @Inject constructor(
                 context.contentResolver.openOutputStream(uri)!!.use { backup.writeZip(file, it) }
                 file.summary()
             }.fold(
-                onSuccess = { DataStatus.Message(context.getString(R.string.data_export_done, it.vocab)) },
+                onSuccess = { DataStatus.Message(context.resources.getQuantityString(R.plurals.data_export_done, it.vocab, it.vocab)) },
                 onFailure = { DataStatus.Message(context.getString(R.string.data_export_failed)) },
             )
         }
@@ -157,7 +158,7 @@ fun ParentDataScreen(onBack: () -> Unit, onWiped: () -> Unit, vm: ParentDataView
     val learners by vm.learners.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
     val pending by vm.pending.collectAsStateWithLifecycle()
-    var wipeStep by rememberSaveable { mutableStateOf(0) }
+    var wipeStep by rememberSaveable { mutableIntStateOf(0) }
     var confirmReplace by rememberSaveable { mutableStateOf(false) }
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { vm.export(it) }

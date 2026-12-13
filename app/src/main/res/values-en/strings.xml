@@ -18,7 +18,6 @@
     <string name="action_more_options">More options</string>
     <string name="action_speak_word">Read %1$s aloud</string>
     <string name="action_continue">Continue</string>
-    <string name="action_ok">OK</string>
     <string name="action_retry">Try again</string>
     <string name="label_name">Name</string>
     <string name="home_title">VoLab</string>
@@ -81,11 +80,8 @@
     <string name="parent_about_sub">Which data is where</string>
     <string name="parent_lock_now">Lock parent area now</string>
     <string name="pin_enter">Enter PIN</string>
-    <string name="pin_entered_digits">%1$d digits entered</string>
     <string name="pin_delete_digit">Delete digit</string>
     <string name="pin_confirm">Confirm PIN</string>
-    <string name="pin_wrong">Wrong PIN. %1$d tries left, then a short lock.</string>
-    <string name="pin_locked">Too many tries. Please wait %1$d seconds.</string>
     <string name="pin_use_biometric">Unlock with fingerprint</string>
     <string name="pin_use_pin">Use PIN</string>
     <string name="pin_forgot">Forgot PIN?</string>
@@ -97,7 +93,7 @@
     <string name="pin_choose">Choose a PIN</string>
     <string name="pin_repeat">Repeat PIN</string>
     <string name="pin_mismatch">The PINs don\'t match. Please try again.</string>
-    <string name="pin_rules">%1$d to %2$d digits</string>
+    <string name="pin_rules">Number of digits: %1$d–%2$d</string>
     <string name="pin_warning_title">Important: remember the PIN!</string>
     <string name="pin_warning_short">The PIN protects the parent area. If you forget it, it can only be reset – and that deletes ALL data. This way a child cannot simply get around the PIN.</string>
     <string name="pin_change">Change PIN</string>
@@ -242,7 +238,7 @@
     <string name="learn_empty">There are no words here.</string>
     <string name="learn_nothing_due">Great! Nothing to review right now.</string>
     <string name="learn_practice_anyway">Practise anyway</string>
-    <string name="learn_progress">Card %1$d of %2$d</string>
+    <string name="learn_progress">Card %1$d/%2$d</string>
     <string name="learn_listen_prompt">Listen to the question</string>
     <string name="learn_listen_answer">Listen to the answer</string>
     <string name="learn_reveal">Show answer</string>
@@ -282,7 +278,7 @@
     <string name="crop_confirm">Use this part</string>
     <string name="import_redacting">Blacking out personal details …</string>
     <string name="import_redacting_local">This only happens on your device.</string>
-    <string name="preview_redacted">Blacked out: %1$d faces, %2$d personal details.</string>
+    <string name="preview_redacted">Blacked out – faces: %1$d · personal details: %2$d</string>
     <string name="preview_title">This will be sent</string>
     <string name="preview_image_short">Exactly this picture goes to the AI on the internet. Can you still see something personal? Black it out with the pen.</string>
     <string name="preview_image_more">What is sent: this picture (downscaled, without image info like location or camera), a fixed instruction for the AI and the two languages. Nothing else – no name, no progress, no device ID. It goes to the AI service a parent has set up.</string>
@@ -315,20 +311,19 @@
     <string name="data_export_notice_more">The ZIP file contains “data.json” (everything, including progress) and one CSV file per lesson (semicolon-separated), which you can open in a spreadsheet, for example. You decide where the file is saved.</string>
     <string name="data_export_all">Export everything</string>
     <string name="data_export_one">Export only %1$s</string>
-    <string name="data_export_done">Export done (%1$d words).</string>
     <string name="data_export_failed">Export failed.</string>
     <string name="data_file_all">Backup</string>
     <string name="data_import_title">Restore (import)</string>
     <string name="data_import_hint">Choose a VoLab backup file (.zip). You\'ll see what\'s inside first.</string>
     <string name="data_import_pick">Choose backup file</string>
     <string name="data_import_preview_title">Import backup</string>
-    <string name="data_import_preview">%1$d learners, %2$d languages, %3$d lessons, %4$d words.</string>
+    <string name="data_import_preview">Learners: %1$d · languages: %2$d · lessons: %3$d · words: %4$d</string>
     <string name="data_import_merge_desc">Merge: adds new items, keeps everything that exists.</string>
     <string name="data_import_replace_desc">Replace: deletes all learners and words and uses those from the backup.</string>
     <string name="data_import_merge">Merge</string>
     <string name="data_import_replace">Replace</string>
     <string name="data_import_replace_confirm">All current learners, words and progress will be deleted and replaced by the backup.</string>
-    <string name="data_import_done">Import done: %1$d new words, %2$d already there.</string>
+    <string name="data_import_done">Import done. New words: %1$d · already there: %2$d</string>
     <string name="data_import_too_new">This backup is from a newer VoLab version. Please update VoLab.</string>
     <string name="data_import_not_backup">This is not a VoLab backup file.</string>
     <string name="data_import_corrupt">The file is damaged or incomplete.</string>
@@ -351,6 +346,22 @@
     <string name="about_not">No ads, no in-app purchases, no notifications, no location, no device IDs, no cloud backups.</string>
     <string name="about_h_rights">Your control</string>
     <string name="about_rights">You can export or delete everything at any time (parent area → Data). Uninstalling the app deletes all data.</string>
+    <plurals name="pin_entered_digits">
+        <item quantity="one">%d digit entered</item>
+        <item quantity="other">%d digits entered</item>
+    </plurals>
+    <plurals name="pin_wrong">
+        <item quantity="one">Wrong PIN. %d try left, then a short lock.</item>
+        <item quantity="other">Wrong PIN. %d tries left, then a short lock.</item>
+    </plurals>
+    <plurals name="pin_locked">
+        <item quantity="one">Too many tries. Please wait %d second.</item>
+        <item quantity="other">Too many tries. Please wait %d seconds.</item>
+    </plurals>
+    <plurals name="data_export_done">
+        <item quantity="one">Export done (%d word).</item>
+        <item quantity="other">Export done (%d words).</item>
+    </plurals>
     <plurals name="vocab_count">
         <item quantity="one">%d word</item>
         <item quantity="other">%d words</item>

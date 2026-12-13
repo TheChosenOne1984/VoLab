@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -116,7 +118,7 @@ private fun PinGateScreen(vm: ParentGateViewModel, onBack: () -> Unit, onResetDo
     val ui by vm.ui.collectAsStateWithLifecycle()
     val biometric by vm.biometricEnabled.collectAsStateWithLifecycle()
     var pin by rememberSaveable { mutableStateOf("") }
-    var confirmReset by rememberSaveable { mutableStateOf(0) }
+    var confirmReset by rememberSaveable { mutableIntStateOf(0) }
     val context = LocalContext.current
     val canUseBiometric = biometric && Biometrics.isAvailable(context)
     val bioTitle = stringResource(R.string.parent_area)
@@ -145,8 +147,8 @@ private fun PinGateScreen(vm: ParentGateViewModel, onBack: () -> Unit, onResetDo
         ) {
             Text(stringResource(R.string.pin_enter), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             val status = when {
-                locked -> stringResource(R.string.pin_locked, ((lockedUntil!! - now) / 1000).coerceAtLeast(1))
-                ui.attemptsLeft != null -> stringResource(R.string.pin_wrong, ui.attemptsLeft!!)
+                locked -> ((lockedUntil!! - now) / 1000).coerceAtLeast(1).toInt().let { pluralStringResource(R.plurals.pin_locked, it, it) }
+                ui.attemptsLeft != null -> pluralStringResource(R.plurals.pin_wrong, ui.attemptsLeft!!, ui.attemptsLeft!!)
                 else -> null
             }
             if (status != null) {

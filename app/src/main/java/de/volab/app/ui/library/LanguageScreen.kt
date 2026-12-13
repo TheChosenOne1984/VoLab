@@ -49,6 +49,7 @@ import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -493,7 +494,7 @@ fun VocabEditDialog(
     var target by rememberSaveable(initial?.id) { mutableStateOf(initial?.targetText.orEmpty()) }
     var alts by rememberSaveable(initial?.id) { mutableStateOf(initial?.altTargets?.joinToString(", ").orEmpty()) }
     var notes by rememberSaveable(initial?.id) { mutableStateOf(initial?.notes.orEmpty()) }
-    var savedCount by rememberSaveable { mutableStateOf(0) }
+    var savedCount by rememberSaveable { mutableIntStateOf(0) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (initial == null) R.string.vocab_add else R.string.vocab_edit)) },

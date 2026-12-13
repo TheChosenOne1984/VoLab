@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -39,7 +40,7 @@ fun PinPad(
     enabled: Boolean = true,
     maxLength: Int = PinManager.MAX_LENGTH,
 ) {
-    val dotsDescription = stringResource(R.string.pin_entered_digits, value.length)
+    val dotsDescription = pluralStringResource(R.plurals.pin_entered_digits, value.length, value.length)
     Column(modifier.widthIn(max = 360.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
             Modifier.semantics { contentDescription = dotsDescription },

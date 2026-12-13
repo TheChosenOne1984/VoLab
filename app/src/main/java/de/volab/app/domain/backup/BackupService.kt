@@ -105,7 +105,7 @@ class BackupService @Inject constructor(private val db: VoLabDatabase, private v
                         while (!used.add(path)) path = path.removeSuffix(".csv") + "_${n++}.csv"
                         zip.putNextEntry(ZipEntry(path))
                         val csv = CsvCodec.vocabToCsv(b.vocab.map { VocabCandidate(it.source, it.target, it.alternatives, it.notes) })
-                        zip.write(("" + csv).toByteArray(Charsets.UTF_8))
+                        zip.write((CsvCodec.BOM + csv).toByteArray(Charsets.UTF_8))
                         zip.closeEntry()
                     }
                 }

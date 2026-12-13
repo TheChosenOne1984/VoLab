@@ -19,7 +19,6 @@
     <string name="action_more_options">Weitere Optionen</string>
     <string name="action_speak_word">%1$s vorlesen</string>
     <string name="action_continue">Weiter</string>
-    <string name="action_ok">OK</string>
     <string name="action_retry">Nochmal versuchen</string>
     <string name="label_name">Name</string>
     <string name="home_title">VoLab</string>
@@ -82,11 +81,8 @@
     <string name="parent_about_sub">Welche Daten wo sind</string>
     <string name="parent_lock_now">Elternbereich jetzt sperren</string>
     <string name="pin_enter">PIN eingeben</string>
-    <string name="pin_entered_digits">%1$d Ziffern eingegeben</string>
     <string name="pin_delete_digit">Ziffer löschen</string>
     <string name="pin_confirm">PIN bestätigen</string>
-    <string name="pin_wrong">Falsche PIN. Noch %1$d Versuche, dann kurze Sperre.</string>
-    <string name="pin_locked">Zu viele Versuche. Bitte warte %1$d Sekunden.</string>
     <string name="pin_use_biometric">Mit Fingerabdruck entsperren</string>
     <string name="pin_use_pin">PIN verwenden</string>
     <string name="pin_forgot">PIN vergessen?</string>
@@ -98,7 +94,7 @@
     <string name="pin_choose">Wähle eine PIN</string>
     <string name="pin_repeat">PIN wiederholen</string>
     <string name="pin_mismatch">Die PINs sind nicht gleich. Bitte nochmal.</string>
-    <string name="pin_rules">%1$d bis %2$d Ziffern</string>
+    <string name="pin_rules">Anzahl Ziffern: %1$d–%2$d</string>
     <string name="pin_warning_title">Wichtig: PIN gut merken!</string>
     <string name="pin_warning_short">Die PIN schützt den Elternbereich. Wenn du sie vergisst, kann man sie nur zurücksetzen – dabei werden ALLE Daten gelöscht. So kann ein Kind die PIN nicht einfach umgehen.</string>
     <string name="pin_change">PIN ändern</string>
@@ -243,7 +239,7 @@
     <string name="learn_empty">Hier gibt es keine Vokabeln.</string>
     <string name="learn_nothing_due">Super! Gerade ist nichts zu wiederholen.</string>
     <string name="learn_practice_anyway">Trotzdem üben</string>
-    <string name="learn_progress">Karte %1$d von %2$d</string>
+    <string name="learn_progress">Karte %1$d/%2$d</string>
     <string name="learn_listen_prompt">Frage anhören</string>
     <string name="learn_listen_answer">Lösung anhören</string>
     <string name="learn_reveal">Lösung zeigen</string>
@@ -283,7 +279,7 @@
     <string name="crop_confirm">Ausschnitt nehmen</string>
     <string name="import_redacting">Persönliche Daten werden geschwärzt …</string>
     <string name="import_redacting_local">Das passiert nur auf deinem Gerät.</string>
-    <string name="preview_redacted">Geschwärzt: %1$d Gesichter, %2$d persönliche Angaben.</string>
+    <string name="preview_redacted">Geschwärzt – Gesichter: %1$d · Persönliche Angaben: %2$d</string>
     <string name="preview_title">Das wird gesendet</string>
     <string name="preview_image_short">Genau dieses Bild geht an die KI im Internet. Siehst du noch etwas Persönliches? Schwärze es mit dem Stift.</string>
     <string name="preview_image_more">Gesendet wird: dieses Bild (verkleinert, ohne Bild-Infos wie Ort oder Kamera), eine feste Anweisung an die KI und die beiden Sprachen. Sonst nichts – kein Name, kein Lernstand, keine Geräte-Kennung. Ziel ist der KI-Dienst, den ein Elternteil eingerichtet hat.</string>
@@ -316,20 +312,19 @@
     <string name="data_export_notice_more">Die ZIP-Datei enthält „data.json“ (alles, inklusive Lernstand) und für jede Lektion eine CSV-Datei (Semikolon-getrennt), die man z. B. in einer Tabelle öffnen kann. Du entscheidest, wo die Datei gespeichert wird.</string>
     <string name="data_export_all">Alles exportieren</string>
     <string name="data_export_one">Nur %1$s exportieren</string>
-    <string name="data_export_done">Export fertig (%1$d Vokabeln).</string>
     <string name="data_export_failed">Export hat nicht geklappt.</string>
     <string name="data_file_all">Backup</string>
     <string name="data_import_title">Wiederherstellen (Import)</string>
     <string name="data_import_hint">Wähle eine VoLab-Backup-Datei (.zip). Du siehst vorher, was drin ist.</string>
     <string name="data_import_pick">Backup-Datei wählen</string>
     <string name="data_import_preview_title">Backup importieren</string>
-    <string name="data_import_preview">%1$d Lernende, %2$d Sprachen, %3$d Lektionen, %4$d Vokabeln.</string>
+    <string name="data_import_preview">Lernende: %1$d · Sprachen: %2$d · Lektionen: %3$d · Vokabeln: %4$d</string>
     <string name="data_import_merge_desc">Zusammenführen: Fügt Neues hinzu, behält alles Vorhandene.</string>
     <string name="data_import_replace_desc">Ersetzen: Löscht alle Lernenden und Vokabeln und nimmt die aus dem Backup.</string>
     <string name="data_import_merge">Zusammenführen</string>
     <string name="data_import_replace">Ersetzen</string>
     <string name="data_import_replace_confirm">Alle jetzigen Lernenden, Vokabeln und der Lernstand werden gelöscht und durch das Backup ersetzt.</string>
-    <string name="data_import_done">Import fertig: %1$d Vokabeln neu, %2$d schon vorhanden.</string>
+    <string name="data_import_done">Import fertig. Neue Vokabeln: %1$d · Schon vorhanden: %2$d</string>
     <string name="data_import_too_new">Dieses Backup ist von einer neueren VoLab-Version. Bitte VoLab aktualisieren.</string>
     <string name="data_import_not_backup">Das ist keine VoLab-Backup-Datei.</string>
     <string name="data_import_corrupt">Die Datei ist beschädigt oder unvollständig.</string>
@@ -352,6 +347,22 @@
     <string name="about_not">Keine Werbung, keine In-App-Käufe, keine Benachrichtigungen, kein Standort, keine Geräte-Kennungen, keine Cloud-Backups.</string>
     <string name="about_h_rights">Deine Kontrolle</string>
     <string name="about_rights">Du kannst jederzeit alles exportieren oder löschen (Elternbereich → Daten). Wenn du die App deinstallierst, werden alle Daten gelöscht.</string>
+    <plurals name="pin_entered_digits">
+        <item quantity="one">%d Ziffer eingegeben</item>
+        <item quantity="other">%d Ziffern eingegeben</item>
+    </plurals>
+    <plurals name="pin_wrong">
+        <item quantity="one">Falsche PIN. Noch %d Versuch, dann kurze Sperre.</item>
+        <item quantity="other">Falsche PIN. Noch %d Versuche, dann kurze Sperre.</item>
+    </plurals>
+    <plurals name="pin_locked">
+        <item quantity="one">Zu viele Versuche. Bitte warte %d Sekunde.</item>
+        <item quantity="other">Zu viele Versuche. Bitte warte %d Sekunden.</item>
+    </plurals>
+    <plurals name="data_export_done">
+        <item quantity="one">Export fertig (%d Vokabel).</item>
+        <item quantity="other">Export fertig (%d Vokabeln).</item>
+    </plurals>
     <plurals name="vocab_count">
         <item quantity="one">%d Vokabel</item>
         <item quantity="other">%d Vokabeln</item>

@@ -16,6 +16,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -125,8 +126,8 @@ fun ParentPrivacyScreen(onBack: () -> Unit, vm: ParentSettingsViewModel = hiltVi
 fun ParentLearningScreen(onBack: () -> Unit, vm: ParentSettingsViewModel = hiltViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val s = settings ?: return
-    var rate by rememberSaveable(s.ttsRate) { mutableStateOf(s.ttsRate) }
-    var size by rememberSaveable(s.sessionSize) { mutableStateOf(s.sessionSize.toFloat()) }
+    var rate by rememberSaveable(s.ttsRate) { mutableFloatStateOf(s.ttsRate) }
+    var size by rememberSaveable(s.sessionSize) { mutableFloatStateOf(s.sessionSize.toFloat()) }
     val sample = stringResource(R.string.tts_sample)
     Scaffold(topBar = { VoTopBar(stringResource(R.string.parent_learning), onBack = onBack) }) { padding ->
         Column(

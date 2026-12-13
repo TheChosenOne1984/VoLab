@@ -1,6 +1,7 @@
 package de.volab.app.data.secure
 
 import android.content.Context
+import androidx.core.content.edit
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.RegistryConfiguration
@@ -49,7 +50,7 @@ class TinkSecretCipher @Inject constructor(@ApplicationContext private val conte
     override fun destroyKey() {
         synchronized(lock) {
             aead = null
-            context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).edit().clear().commit()
+            context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE).edit(commit = true) { clear() }
             runCatching {
                 val ks = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
                 ks.deleteEntry(MASTER_KEY_ALIAS)

@@ -2,6 +2,7 @@ package de.volab.app.data.secure
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Base64
 import javax.inject.Inject
@@ -43,7 +44,7 @@ class SecretStore internal constructor(private val prefs: SharedPreferences, pri
 
     /** Deletes all secrets and the encryption key. */
     suspend fun wipe() = withContext(Dispatchers.IO) {
-        prefs.edit().clear().commit()
+        prefs.edit(commit = true) { clear() }
         cipher.destroyKey()
         _hasApiKey.value = false
         _hasPin.value = false
@@ -56,11 +57,11 @@ class SecretStore internal constructor(private val prefs: SharedPreferences, pri
 
     private suspend fun write(name: String, value: ByteArray) = withContext(Dispatchers.IO) {
         val enc = cipher.encrypt(value, name.toByteArray())
-        prefs.edit().putString(name, Base64.getEncoder().encodeToString(enc)).commit()
+        prefs.edit(commit = true) { putString(name, Base64.getEncoder().encodeToString(enc)) }
     }
 
     private suspend fun remove(name: String) = withContext(Dispatchers.IO) {
-        prefs.edit().remove(name).commit()
+        prefs.edit(commit = true) { remove(name) }
     }
 
     private companion object {

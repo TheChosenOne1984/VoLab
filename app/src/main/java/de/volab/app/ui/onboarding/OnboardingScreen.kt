@@ -74,6 +74,8 @@ private enum class Step { WELCOME, PIN, BIOMETRIC, LEARNER }
 fun OnboardingScreen(onFinished: () -> Unit, vm: OnboardingViewModel = hiltViewModel()) {
     var step by rememberSaveable { mutableStateOf(Step.WELCOME) }
     val context = LocalContext.current
+    val bioTitle = stringResource(R.string.bio_title)
+    val bioNegative = stringResource(R.string.action_cancel)
     when (step) {
         Step.WELCOME -> Welcome { step = Step.PIN }
         Step.PIN -> PinSetupFlow(
@@ -85,7 +87,7 @@ fun OnboardingScreen(onFinished: () -> Unit, vm: OnboardingViewModel = hiltViewM
         )
         Step.BIOMETRIC -> BiometricStep(
             onEnable = {
-                Biometrics.prompt(context, context.getString(R.string.bio_title), context.getString(R.string.action_cancel)) {
+                Biometrics.prompt(context, bioTitle, bioNegative) {
                     vm.enableBiometric()
                     step = Step.LEARNER
                 }

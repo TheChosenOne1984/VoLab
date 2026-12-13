@@ -30,7 +30,7 @@ class CsvCodecTest {
 
     @Test
     fun `no header means source and target columns`() {
-        val csv = "﻿Katze;cat\r\nMaus;mouse\r\n"
+        val csv = "\uFEFFKatze;cat\r\nMaus;mouse\r\n"
         assertThat(CsvCodec.csvToVocab(csv).map { it.target }).containsExactly("cat", "mouse").inOrder()
     }
 
