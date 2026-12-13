@@ -2,7 +2,6 @@ package de.volab.app.ui.learn
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -51,7 +50,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -64,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import de.volab.app.R
 import de.volab.app.domain.srs.Grade
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 const val FLASHCARD_TAG = "flashcard"
@@ -73,7 +75,8 @@ private val Again = Color(0xFFC9302C)
 private val Almost = Color(0xFFF2B53A)
 
 /**
- * Flashcard with gestures: tap or swipe sideways to turn it over (3D flip). Once turned, swipe right =
+ * Flashcard with gestures: tap or swipe sideways to turn it over. While swiping, the card turns under the
+ * finger (3D flip) and on release either completes the turn or springs back. Once turned, swipe right =
  * "Ja!" (knew it), swipe left = "Nein" (again). The card tilts and tints while dragged and flies off when let go
  * far enough; otherwise it springs back. The grade buttons stay as a visible, accessible alternative
  * ("Fast" is only a button).
@@ -107,7 +110,16 @@ fun SwipeFlashcardContent(
             var widthPx by remember { mutableFloatStateOf(1f) }
             var flying by remember { mutableStateOf(false) }
             LaunchedEffect(Unit) { enter.animateTo(1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
-            val flip by animateFloatAsState(if (revealed) 180f else 0f, tween(450), label = "flip")
+            // Turn angle in degrees: 0 = front, ±180 = back. Follows the finger while turning by swipe.
+            val flipAnim = remember { Animatable(0f) }
+            var flipSign by remember { mutableFloatStateOf(1f) }
+            val velocity = remember { VelocityTracker() }
+            LaunchedEffect(revealed) {
+                if (revealed && abs(flipAnim.value) < 180f) {
+                    flipAnim.animateTo(flipSign * 180f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow))
+                }
+            }
+            val flip = abs(flipAnim.value)
 
             fun flyOff(grade: Grade) {
                 if (flying) return
@@ -156,6 +168,10 @@ fun SwipeFlashcardContent(
                         }
                         .clickable(enabled = !revealed, onClickLabel = revealLabel) { onReveal() }
                         .pointerInput(revealed) {
+                            if (!revealed) {
+                                detectTurnGesture(widthPx, velocity, flipAnim, scope, onSign = { flipSign = it }, onReveal = onReveal)
+                                return@pointerInput
+                            }
                             detectHorizontalDragGestures(
                                 onHorizontalDrag = { change, amount ->
                                     change.consume()
@@ -165,10 +181,6 @@ fun SwipeFlashcardContent(
                                     val x = dragX.value
                                     when {
                                         flying -> Unit
-                                        !revealed && abs(x) > threshold / 2 -> {
-                                            onReveal()
-                                            scope.launch { dragX.animateTo(0f, spring()) }
-                                        }
                                         revealed && x > threshold -> flyOff(Grade.GOOD)
                                         revealed && x < -threshold -> flyOff(Grade.AGAIN)
                                         else -> scope.launch { dragX.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
@@ -181,8 +193,8 @@ fun SwipeFlashcardContent(
                         .graphicsLayer {
                             translationX = dragX.value
                             rotationZ = dragX.value / widthPx * 12f
-                            rotationY = flip
-                            cameraDistance = 14f * density
+                            rotationY = flipAnim.value
+                            cameraDistance = 32f * density
                             scaleX = enter.value
                             scaleY = enter.value
                         },
@@ -204,6 +216,42 @@ fun SwipeFlashcardContent(
             FlashcardButtons(revealed, onReveal = onReveal, onGrade = { g -> if (g == Grade.HARD) onGrade(g) else flyOff(g) })
         }
     }
+}
+
+/**
+ * Front side: a sideways swipe turns the card directly (a full swipe over ~60 % of the width = half a turn).
+ * On release it completes the turn past 70° or on a quick flick, otherwise it springs back.
+ */
+private suspend fun PointerInputScope.detectTurnGesture(
+    widthPx: Float,
+    velocity: VelocityTracker,
+    angle: Animatable<Float, *>,
+    scope: CoroutineScope,
+    onSign: (Float) -> Unit,
+    onReveal: () -> Unit,
+) {
+    val degreesPerPx = 180f / (widthPx * 0.6f)
+    detectHorizontalDragGestures(
+        onDragStart = { velocity.resetTracking() },
+        onHorizontalDrag = { change, amount ->
+            change.consume()
+            velocity.addPosition(change.uptimeMillis, change.position)
+            val next = (angle.value + amount * degreesPerPx).coerceIn(-180f, 180f)
+            scope.launch { angle.snapTo(next) }
+        },
+        onDragEnd = {
+            val v = velocity.calculateVelocity().x
+            val a = angle.value
+            val flick = abs(v) > 1200f && (a == 0f || kotlin.math.sign(v) == kotlin.math.sign(a))
+            if (abs(a) > 70f || flick) {
+                onSign(if (a != 0f) kotlin.math.sign(a) else kotlin.math.sign(v))
+                onReveal()
+            } else {
+                scope.launch { angle.animateTo(0f, spring(dampingRatio = Spring.DampingRatioMediumBouncy)) }
+            }
+        },
+        onDragCancel = { scope.launch { angle.animateTo(0f, spring()) } },
+    )
 }
 
 @Composable

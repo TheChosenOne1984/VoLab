@@ -159,7 +159,9 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
   oder großer Schrift (dann scrollen nur die Optionen). Reihenfolge und Richtung sind einzeilige Segment-Schalter,
   die Antwortarten Kacheln mit Symbol (zwei Reihen). Hinweise stehen klein darunter.
 - **Karteikarte mit Wischgesten** (Kai):
-  - Antippen oder seitlich wischen dreht die Karte um (3D-Drehung). Danach: nach rechts wischen = „Ja!“, nach
+  - Antippen oder seitlich wischen dreht die Karte um (3D-Drehung). Beim Wischen dreht sich die Karte direkt unter
+    dem Finger mit (statt erst zur Seite zu rutschen und dann zu drehen – das sah nach Kais Test „hängend“ aus).
+    Loslassen: ab 70° oder bei schnellem Wisch dreht sie fertig, sonst federt sie zurück. Danach: nach rechts wischen = „Ja!“, nach
     links = „Nein“. Die Karte kippt beim Ziehen, ein „Ja!“/„Nein“-Stempel und ein farbiger Rand blenden ein. Ab
     ~28 % der Breite fliegt sie raus, sonst federt sie zurück. Darunter ein kleiner Stapel für die nächsten Karten.
   - „Fast“ gibt es nur als Knopf. Ein dritter Wisch-Weg (nach oben) wäre schwer zu entdecken und würde mit dem
