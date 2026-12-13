@@ -83,7 +83,8 @@ Was die automatischen Tests nicht abdecken:
    Außerdem prüfen, ob auf dem Gerät erkannt wird. Ohne
    Offline-Erkennung muss ein Hinweis kommen, Online-Erkennung erst nach Erlaubnis im Elternbereich.
 4. **KI-Import** (eigener Schlüssel von OpenRouter oder EUrouter nötig):
-   - Elternbereich → KI-Import → Hinweise lesen („Mehr“) → erlauben → Schlüssel eintragen → „Verbindung testen“.
+   - Elternbereich → KI-Import → Hinweise lesen („Mehr“) → erlauben → Dienst wählen → Schlüssel für diesen Dienst
+     eintragen → „Verbindung testen“. Zweiten Dienst wählen, Schlüssel eintragen, hin- und herwechseln.
    - Elternbereich → Lernende → Kind → Import erlauben.
    - Kind → Sprache → Importieren → Kamera: Zuschneiden ist Pflicht, Vorschau zeigt Schwärzung, eigenes Schwärzen
      durch Ziehen, erst dann „Senden“. Testfoto mit Name/Telefonnummer/Gesicht verwenden.

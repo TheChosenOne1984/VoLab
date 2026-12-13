@@ -61,8 +61,42 @@ data class ProviderConfig(
 /** OPENROUTER: openrouter.ai (USA). EUROUTER: eurouter.ai (Netherlands, EU-hosted providers only). */
 enum class AiService { OPENROUTER, EUROUTER, OTHER }
 
+/**
+ * The AI services a parent can set up side by side. Each has its own settings and its own key, so switching is
+ * one tap. Only CUSTOM has an editable address (own server, proxies); it may work without a key (home network).
+ */
+enum class AiProfile(val defaultUrl: String, val defaultModel: String) {
+    OPENROUTER(ProviderConfig.DEFAULT_BASE_URL, ProviderConfig.DEFAULT_MODEL),
+    EUROUTER(ProviderConfig.EUROUTER_BASE_URL, ProviderConfig.EUROUTER_MODEL),
+    OPENAI("https://api.openai.com/v1", "gpt-5-mini"),
+    CUSTOM("http://192.168.0.10:11434/v1", "llama3.2-vision"),
+    ;
+
+    val keyRequired: Boolean get() = this != CUSTOM
+    val urlEditable: Boolean get() = this == CUSTOM
+
+    fun defaults() = ProviderConfig(defaultUrl, defaultModel)
+
+    companion object {
+        /** Which profile an address belongs to (used to adopt settings saved before profiles existed). */
+        fun detect(baseUrl: String): AiProfile = when (ProviderConfig(baseUrl).service) {
+            AiService.OPENROUTER -> OPENROUTER
+            AiService.EUROUTER -> EUROUTER
+            AiService.OTHER -> {
+                val host = runCatching { java.net.URI(baseUrl.trim()).host?.lowercase() }.getOrNull()
+                if (host == "api.openai.com") OPENAI else CUSTOM
+            }
+        }
+    }
+}
+
 data class AppSettings(
-    val provider: ProviderConfig = ProviderConfig(),
+    /** The AI service the photo import uses. */
+    val aiProfile: AiProfile = AiProfile.OPENROUTER,
+    /** Settings per AI service (every profile has an entry). */
+    val profiles: Map<AiProfile, ProviderConfig> = AiProfile.entries.associateWith { it.defaults() },
+    /** Profile that owns settings and key saved before per-service profiles existed (single key "api_key"). */
+    val legacyAiProfile: AiProfile = AiProfile.OPENROUTER,
     val privacyMode: PrivacyMode = PrivacyMode.LOCAL_ONLY,
     /** Parent has read and accepted the AI explanation screen. */
     val aiConsentGiven: Boolean = false,
@@ -76,4 +110,7 @@ data class AppSettings(
     val lastDirection: StudyDirection = StudyDirection.SRC_TO_TGT,
     val lastAnswerType: AnswerType = AnswerType.FLASHCARD,
     val biometricEnabled: Boolean = false,
-)
+) {
+    /** Settings of the active AI service. */
+    val provider: ProviderConfig get() = profiles[aiProfile] ?: aiProfile.defaults()
+}

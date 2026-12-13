@@ -110,13 +110,32 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## KI-Anbindung (OpenRouter, gegen die Doku geprüft)
 
+- **Ein Schlüssel pro KI-Dienst, Wechsel mit einem Tipp (Kai, Dez. 2026).** Anlass: Kai hat auf EUrouter
+  umgestellt und einen Schlüssel gespeichert, aber den Dienst-Wechsel nicht extra gespeichert – der EUrouter-Schlüssel
+  ging an OpenRouter und wurde abgelehnt. Zwei getrennte „Speichern“ für zusammengehörige Dinge waren irreführend.
+  - Vier feste Dienste (`AiProfile`): OpenRouter, EUrouter, OpenAI, eigener Server. Jeder hat eigene Einstellungen
+    (Modell, Datenschutz-Schalter; Adresse nur beim eigenen Server änderbar) und einen eigenen Schlüssel im
+    `SecretStore` (`api_key_<dienst>`, verschlüsselt wie bisher, nie exportiert).
+  - Die Auswahl ist eine Liste mit Radio-Knöpfen und gilt **sofort** (kein Speichern-Knopf). Jede Zeile zeigt, ob
+    für den Dienst ein Schlüssel da ist. Darunter eine Karte „<Dienst> einrichten“ mit Hinweisen, Schlüssel und
+    Verbindungstest – alles bezieht sich sichtbar auf genau diesen Dienst.
+  - Modell (und Adresse) sind eingeklappt („Modell ändern“), weil die Voreinstellungen passen; dort gibt es einen
+    eigenen „Übernehmen“-Knopf direkt bei den Feldern und den Hinweis „Noch nicht übernommen“. Der Datenschutz-Schalter
+    bleibt immer sichtbar und gilt sofort.
+  - Eigener Server braucht keinen Schlüssel mehr (lokale Server wie Ollama haben meist keinen); der Foto-Import ist
+    dann ohne Schlüssel möglich. Bei den anderen Diensten bleibt der Schlüssel Pflicht.
+  - Übernahme alter Einstellungen ohne Migration: Die alten Felder (`provider_base_url` …) und der alte Schlüssel
+    (`api_key`) gehören dem Dienst, auf den die alte Adresse zeigt. Sie werden nur gelesen; beim nächsten Ändern des
+    Schlüssels wandert er in den Platz des Dienstes.
+  - „KI-Import ausschalten“ löscht alle gespeicherten Schlüssel.
+
 - **EUrouter als zweiter Vermittler (Kai, Dez. 2026).** EUrouter (EUrouter B.V., Amsterdam) ist OpenAI-kompatibel
   wie OpenRouter, leitet aber nur an Anbieter mit Servern in der EU weiter. Geprüft gegen die Doku auf eurouter.ai
   (Quickstart, API-Referenz, Routing, AGB, Datenschutz, AV-Vertrag):
   - Base-URL `https://api.eurouter.ai/api/v1`, `Authorization: Bearer eur_…`. Erkennung wie bei OpenRouter über
     den Host (`eurouter.ai` und Subdomains, keine Look-alikes) → keine zusätzliche Einstellung, bestehende
     Konfigurationen bleiben gültig, keine Migration.
-  - Eigene Voreinstellung im Elternbereich mit eigenem Hinweis „Wohin gehen die Daten?“ (kurz + „Mehr“) und
+  - Eigener Dienst im Elternbereich mit eigenem Hinweis „Wohin gehen die Daten?“ (kurz + „Mehr“) und
     Links zu AGB/Datenschutz von EUrouter. Der Hinweis nennt offen, dass bei manchen Modellen die EU-Niederlassung
     einer US-Firma rechnet (GPT über Microsoft, Claude über Amazon).
   - Standardmodell `mistral-small-4`: Mistral (Frankreich), nur EU-Anbieter (Mistral, Aki, Regolo), liest Bilder,
@@ -302,7 +321,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (127):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (131):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden.
@@ -312,6 +331,6 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
   fast richtig/nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich, Latein in der
   Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen), Karteikarte per Wischen, „Los!“ ohne
-  Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album, EUrouter-Voreinstellung im Elternbereich. Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
+  Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album, ein Schlüssel pro KI-Dienst (speichern, wechseln, beide bleiben erhalten). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
 - **Nicht automatisiert:** Kamera-/Galerie-Import mit echtem Foto (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

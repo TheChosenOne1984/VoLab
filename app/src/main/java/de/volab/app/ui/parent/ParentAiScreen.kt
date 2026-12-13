@@ -2,7 +2,6 @@ package de.volab.app.ui.parent
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,18 +11,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.filled.KeyOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -52,9 +56,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.R
-import de.volab.app.data.secure.SecretStore
+import de.volab.app.data.settings.AiKeyStore
+import de.volab.app.data.settings.AiProfile
 import de.volab.app.data.settings.AiService
-import de.volab.app.data.settings.AppSettings
 import de.volab.app.data.settings.PrivacyMode
 import de.volab.app.data.settings.ProviderConfig
 import de.volab.app.data.settings.SettingsRepository
@@ -89,11 +93,10 @@ sealed interface TestState {
 @HiltViewModel
 class ParentAiViewModel @Inject constructor(
     private val settingsRepo: SettingsRepository,
-    private val secrets: SecretStore,
+    private val keys: AiKeyStore,
     private val extractor: VocabExtractor,
 ) : ViewModel() {
-    val settings: StateFlow<AppSettings?> = settingsRepo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-    val hasKey: StateFlow<Boolean> = secrets.hasApiKey
+    val state: StateFlow<AiKeyStore.State?> = keys.state.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _test = MutableStateFlow<TestState>(TestState.Idle)
     val test: StateFlow<TestState> = _test
@@ -104,25 +107,34 @@ class ParentAiViewModel @Inject constructor(
         if (settingsRepo.current().privacyMode == PrivacyMode.LOCAL_ONLY) settingsRepo.setPrivacyMode(PrivacyMode.TEXT_ONLY)
     }
 
-    fun turnOff(deleteKey: Boolean) = viewModelScope.launch {
+    fun turnOff(deleteKeys: Boolean) = viewModelScope.launch {
         settingsRepo.setAiConsent(false)
         settingsRepo.setPrivacyMode(PrivacyMode.LOCAL_ONLY)
-        if (deleteKey) secrets.setApiKey(null)
+        if (deleteKeys) keys.deleteAll()
     }
 
     fun setMode(mode: PrivacyMode) = viewModelScope.launch { settingsRepo.setPrivacyMode(mode) }
 
-    fun saveProvider(config: ProviderConfig) = viewModelScope.launch {
-        settingsRepo.setProvider(config)
+    /** Takes effect at once: the photo import uses this service from now on. */
+    fun select(profile: AiProfile) = viewModelScope.launch {
+        settingsRepo.setAiProfile(profile)
         _test.value = TestState.Idle
     }
 
-    fun saveKey(key: String) = viewModelScope.launch {
-        secrets.setApiKey(key)
+    fun saveConfig(profile: AiProfile, config: ProviderConfig) = viewModelScope.launch {
+        settingsRepo.setProfileConfig(profile, config)
         _test.value = TestState.Idle
     }
 
-    fun deleteKey() = viewModelScope.launch { secrets.setApiKey(null) }
+    fun saveKey(profile: AiProfile, key: String) = viewModelScope.launch {
+        keys.setKey(profile, key)
+        _test.value = TestState.Idle
+    }
+
+    fun deleteKey(profile: AiProfile) = viewModelScope.launch {
+        keys.setKey(profile, null)
+        _test.value = TestState.Idle
+    }
 
     fun runTest() = viewModelScope.launch {
         _test.value = TestState.Running
@@ -133,19 +145,12 @@ class ParentAiViewModel @Inject constructor(
     }
 }
 
-private enum class Preset(val url: String, val model: String) {
-    OPENROUTER(ProviderConfig.DEFAULT_BASE_URL, ProviderConfig.DEFAULT_MODEL),
-    EUROUTER(ProviderConfig.EUROUTER_BASE_URL, ProviderConfig.EUROUTER_MODEL),
-    OPENAI("https://api.openai.com/v1", "gpt-5-mini"),
-    CUSTOM("http://192.168.0.10:11434/v1", "llama3.2-vision"),
-}
-
 @Composable
 fun ParentAiScreen(onBack: () -> Unit, vm: ParentAiViewModel = hiltViewModel()) {
-    val settings by vm.settings.collectAsStateWithLifecycle()
-    val hasKey by vm.hasKey.collectAsStateWithLifecycle()
+    val state by vm.state.collectAsStateWithLifecycle()
     val test by vm.test.collectAsStateWithLifecycle()
-    val s = settings ?: return
+    val st = state ?: return
+    val s = st.settings
     var confirmOff by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(topBar = { VoTopBar(stringResource(R.string.parent_ai), onBack = onBack) }) { padding ->
@@ -158,11 +163,21 @@ fun ParentAiScreen(onBack: () -> Unit, vm: ParentAiViewModel = hiltViewModel()) 
             } else {
                 ModeSection(s.privacyMode, vm::setMode)
                 HorizontalDivider()
-                ProviderSection(s.provider, onSave = vm::saveProvider)
-                HorizontalDivider()
-                KeySection(s.provider, hasKey, onSave = vm::saveKey, onDelete = vm::deleteKey)
-                HorizontalDivider()
-                TestSection(test, enabled = hasKey || !s.provider.isRouter, onTest = vm::runTest)
+                ServiceSection(st, onSelect = vm::select)
+                // Fresh input state per service.
+                androidx.compose.runtime.key(st.active) {
+                    val profile = st.active
+                    ServiceCard(
+                        profile = profile,
+                        config = s.provider,
+                        hasKey = profile in st.withKey,
+                        test = test,
+                        onSaveKey = { vm.saveKey(profile, it) },
+                        onDeleteKey = { vm.deleteKey(profile) },
+                        onTest = vm::runTest,
+                        onSaveConfig = { vm.saveConfig(profile, it) },
+                    )
+                }
                 HorizontalDivider()
                 OutlinedButton(onClick = { confirmOff = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.ai_turn_off))
@@ -176,7 +191,7 @@ fun ParentAiScreen(onBack: () -> Unit, vm: ParentAiViewModel = hiltViewModel()) 
             text = stringResource(R.string.ai_turn_off_text),
             confirmLabel = stringResource(R.string.ai_turn_off_confirm),
             onConfirm = {
-                vm.turnOff(deleteKey = true)
+                vm.turnOff(deleteKeys = true)
                 confirmOff = false
             },
             onDismiss = { confirmOff = false },
@@ -231,120 +246,135 @@ private fun ModeOption(value: PrivacyMode, selected: PrivacyMode, title: Int, de
 }
 
 @Composable
-private fun ProviderSection(config: ProviderConfig, onSave: (ProviderConfig) -> Unit) {
-    var url by rememberSaveable(config.baseUrl) { mutableStateOf(config.baseUrl) }
-    var model by rememberSaveable(config.model) { mutableStateOf(config.model) }
-    var strict by rememberSaveable(config.strictProviderPrivacy) { mutableStateOf(config.strictProviderPrivacy) }
-    val verdict = BaseUrlPolicy.check(url)
-    val draft = ProviderConfig(url.trim().trimEnd('/'), model.trim(), strict)
-    val host = runCatching { URI(url.trim()).host }.getOrNull() ?: url
-    val uri = LocalUriHandler.current
+private fun AiProfile.label(): String = stringResource(
+    when (this) {
+        AiProfile.OPENROUTER -> R.string.provider_preset_openrouter
+        AiProfile.EUROUTER -> R.string.provider_preset_eurouter
+        AiProfile.OPENAI -> R.string.provider_preset_openai
+        AiProfile.CUSTOM -> R.string.provider_preset_custom
+    },
+)
 
+private fun AiProfile.descRes() = when (this) {
+    AiProfile.OPENROUTER -> R.string.ai_service_desc_openrouter
+    AiProfile.EUROUTER -> R.string.ai_service_desc_eurouter
+    AiProfile.OPENAI -> R.string.ai_service_desc_openai
+    AiProfile.CUSTOM -> R.string.ai_service_desc_custom
+}
+
+/** Choose the service the photo import uses: one tap, saved at once. Shows which services already have a key. */
+@Composable
+private fun ServiceSection(state: AiKeyStore.State, onSelect: (AiProfile) -> Unit) {
     SectionTitle(stringResource(R.string.provider_title), Modifier.padding(0.dp))
-    NoticeCard(
-        title = stringResource(R.string.provider_where_title),
-        short = when (draft.service) {
-            AiService.OPENROUTER -> stringResource(R.string.provider_where_openrouter, model)
-            AiService.EUROUTER -> stringResource(R.string.provider_where_eurouter, model)
-            AiService.OTHER -> stringResource(R.string.provider_where_other, host)
-        },
-        details = stringResource(
-            when (draft.service) {
-                AiService.OPENROUTER -> R.string.provider_where_openrouter_more
-                AiService.EUROUTER -> R.string.provider_where_eurouter_more
-                AiService.OTHER -> R.string.provider_where_other_more
-            },
-        ),
+    Text(
+        stringResource(R.string.ai_service_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    val legal = when (draft.service) {
-        AiService.OPENROUTER -> "https://openrouter.ai/terms" to "https://openrouter.ai/privacy"
-        AiService.EUROUTER -> "https://www.eurouter.ai/terms" to "https://www.eurouter.ai/privacy"
-        AiService.OTHER -> null
-    }
-    if (legal != null) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { uri.openUri(legal.first) }) { Text(stringResource(R.string.provider_terms)) }
-            TextButton(onClick = { uri.openUri(legal.second) }) { Text(stringResource(R.string.provider_privacy)) }
-        }
-    }
-    val isOpenAi = url.contains("api.openai.com")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Preset.entries.forEach { p ->
-            FilterChip(
-                selected = when (p) {
-                    Preset.OPENROUTER -> draft.service == AiService.OPENROUTER
-                    Preset.EUROUTER -> draft.service == AiService.EUROUTER
-                    Preset.OPENAI -> isOpenAi
-                    Preset.CUSTOM -> draft.service == AiService.OTHER && !isOpenAi
-                },
-                onClick = {
-                    url = p.url
-                    model = p.model
-                },
-                label = {
+    Column(Modifier.selectableGroup()) {
+        AiProfile.entries.forEach { p ->
+            val selected = p == state.active
+            Row(
+                Modifier.fillMaxWidth()
+                    .selectable(selected = selected, role = Role.RadioButton) { onSelect(p) }
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = selected, onClick = null)
+                Spacer(Modifier.size(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(p.label(), style = MaterialTheme.typography.titleMedium)
                     Text(
-                        stringResource(
-                            when (p) {
-                                Preset.OPENROUTER -> R.string.provider_preset_openrouter
-                                Preset.EUROUTER -> R.string.provider_preset_eurouter
-                                Preset.OPENAI -> R.string.provider_preset_openai
-                                Preset.CUSTOM -> R.string.provider_preset_custom
-                            },
-                        ),
+                        stringResource(p.descRes()),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                },
-            )
+                }
+                Spacer(Modifier.size(8.dp))
+                KeyStatus(hasKey = p in state.withKey, required = p.keyRequired)
+            }
         }
     }
-    OutlinedTextField(
-        value = url,
-        onValueChange = { url = it },
-        label = { Text(stringResource(R.string.provider_url)) },
-        singleLine = true,
-        isError = !BaseUrlPolicy.isAllowed(url),
-        supportingText = {
-            when (verdict) {
-                BaseUrlPolicy.Verdict.OK_LOCAL_HTTP -> Text(stringResource(R.string.provider_url_local_http))
-                BaseUrlPolicy.Verdict.HTTP_NOT_LOCAL -> Text(stringResource(R.string.provider_url_need_https))
-                BaseUrlPolicy.Verdict.INVALID -> Text(stringResource(R.string.provider_url_invalid))
-                else -> Unit
-            }
-        },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedTextField(
-        value = model,
-        onValueChange = { model = it },
-        label = { Text(stringResource(R.string.provider_model)) },
-        supportingText = { Text(stringResource(R.string.provider_model_hint)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    if (draft.isRouter) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.provider_strict), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.provider_strict_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Switch(checked = strict, onCheckedChange = { strict = it })
-        }
-    }
-    Button(
-        onClick = { onSave(draft) },
-        enabled = BaseUrlPolicy.isAllowed(url) && model.isNotBlank() && draft != config,
-    ) { Text(stringResource(R.string.action_save)) }
 }
 
 @Composable
-private fun KeySection(config: ProviderConfig, hasKey: Boolean, onSave: (String) -> Unit, onDelete: () -> Unit) {
+private fun KeyStatus(hasKey: Boolean, required: Boolean) {
+    val color = if (hasKey) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+    val text = when {
+        hasKey -> R.string.ai_service_key_ok
+        required -> R.string.ai_service_key_missing
+        else -> R.string.ai_service_key_optional
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            if (hasKey) Icons.Filled.Key else Icons.Filled.KeyOff,
+            contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.size(4.dp))
+        Text(stringResource(text), style = MaterialTheme.typography.labelMedium, color = color)
+    }
+}
+
+/** Everything about the selected service: where data goes, its key, the test and its settings. */
+@Composable
+private fun ServiceCard(
+    profile: AiProfile,
+    config: ProviderConfig,
+    hasKey: Boolean,
+    test: TestState,
+    onSaveKey: (String) -> Unit,
+    onDeleteKey: () -> Unit,
+    onTest: () -> Unit,
+    onSaveConfig: (ProviderConfig) -> Unit,
+) {
+    val uri = LocalUriHandler.current
+    val host = runCatching { URI(config.baseUrl).host }.getOrNull() ?: config.baseUrl
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(stringResource(R.string.ai_service_settings_title, profile.label()), style = MaterialTheme.typography.titleLarge)
+            NoticeCard(
+                title = stringResource(R.string.provider_where_title),
+                short = when (config.service) {
+                    AiService.OPENROUTER -> stringResource(R.string.provider_where_openrouter, config.model)
+                    AiService.EUROUTER -> stringResource(R.string.provider_where_eurouter, config.model)
+                    AiService.OTHER -> stringResource(R.string.provider_where_other, host)
+                },
+                details = stringResource(
+                    when (config.service) {
+                        AiService.OPENROUTER -> R.string.provider_where_openrouter_more
+                        AiService.EUROUTER -> R.string.provider_where_eurouter_more
+                        AiService.OTHER -> R.string.provider_where_other_more
+                    },
+                ),
+            )
+            val legal = when (config.service) {
+                AiService.OPENROUTER -> "https://openrouter.ai/terms" to "https://openrouter.ai/privacy"
+                AiService.EUROUTER -> "https://www.eurouter.ai/terms" to "https://www.eurouter.ai/privacy"
+                AiService.OTHER -> null
+            }
+            if (legal != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { uri.openUri(legal.first) }) { Text(stringResource(R.string.provider_terms)) }
+                    TextButton(onClick = { uri.openUri(legal.second) }) { Text(stringResource(R.string.provider_privacy)) }
+                }
+            }
+            HorizontalDivider()
+            KeySection(profile, config, hasKey, onSave = onSaveKey, onDelete = onDeleteKey)
+            HorizontalDivider()
+            TestSection(test, enabled = hasKey || !profile.keyRequired, onTest = onTest)
+            HorizontalDivider()
+            AdvancedSection(profile, config, onSaveConfig)
+        }
+    }
+}
+
+@Composable
+private fun KeySection(profile: AiProfile, config: ProviderConfig, hasKey: Boolean, onSave: (String) -> Unit, onDelete: () -> Unit) {
     var key by rememberSaveable { mutableStateOf("") }
     var replacing by rememberSaveable { mutableStateOf(false) }
-    SectionTitle(stringResource(R.string.key_title), Modifier.padding(0.dp))
+    Text(stringResource(R.string.key_title_for, profile.label()), style = MaterialTheme.typography.titleMedium)
     NoticeCard(
         title = stringResource(R.string.key_notice_title),
         short = stringResource(
@@ -367,6 +397,13 @@ private fun KeySection(config: ProviderConfig, hasKey: Boolean, onSave: (String)
             TextButton(onClick = onDelete) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) }
         }
     } else {
+        if (!hasKey && profile.keyRequired) {
+            Text(
+                stringResource(R.string.ai_service_missing_key, profile.label()),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         OutlinedTextField(
             value = key,
             onValueChange = { key = it.trim() },
@@ -387,6 +424,86 @@ private fun KeySection(config: ProviderConfig, hasKey: Boolean, onSave: (String)
             ) { Text(stringResource(R.string.key_save)) }
             if (replacing) TextButton(onClick = { replacing = false }) { Text(stringResource(R.string.action_cancel)) }
         }
+    }
+}
+
+/**
+ * Model (and the address for an own server). Collapsed by default because the presets work as they are.
+ * The privacy switch stays visible and is saved at once; model and address with their own button.
+ */
+@Composable
+private fun AdvancedSection(profile: AiProfile, config: ProviderConfig, onSave: (ProviderConfig) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(profile.urlEditable) }
+    var url by rememberSaveable(config.baseUrl) { mutableStateOf(config.baseUrl) }
+    var model by rememberSaveable(config.model) { mutableStateOf(config.model) }
+    val verdict = BaseUrlPolicy.check(url)
+    val draft = config.copy(baseUrl = if (profile.urlEditable) url.trim().trimEnd('/') else config.baseUrl, model = model.trim())
+
+    if (config.isRouter) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.provider_strict), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.provider_strict_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = config.strictProviderPrivacy, onCheckedChange = { onSave(config.copy(strictProviderPrivacy = it)) })
+        }
+    }
+    TextButton(onClick = { open = !open }) {
+        Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null)
+        Spacer(Modifier.size(8.dp))
+        Text(stringResource(if (profile.urlEditable) R.string.ai_service_advanced_custom else R.string.ai_service_advanced))
+    }
+    if (!open) return
+    if (profile.urlEditable) {
+        OutlinedTextField(
+            value = url,
+            onValueChange = { url = it },
+            label = { Text(stringResource(R.string.provider_url)) },
+            singleLine = true,
+            isError = !BaseUrlPolicy.isAllowed(url),
+            supportingText = {
+                when (verdict) {
+                    BaseUrlPolicy.Verdict.OK_LOCAL_HTTP -> Text(stringResource(R.string.provider_url_local_http))
+                    BaseUrlPolicy.Verdict.HTTP_NOT_LOCAL -> Text(stringResource(R.string.provider_url_need_https))
+                    BaseUrlPolicy.Verdict.INVALID -> Text(stringResource(R.string.provider_url_invalid))
+                    else -> Unit
+                }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    OutlinedTextField(
+        value = model,
+        onValueChange = { model = it },
+        label = { Text(stringResource(R.string.provider_model)) },
+        supportingText = { Text(stringResource(R.string.provider_model_hint)) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+    val changed = draft.baseUrl != config.baseUrl || draft.model != config.model
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Button(
+            onClick = { onSave(draft) },
+            enabled = changed && BaseUrlPolicy.isAllowed(draft.baseUrl) && draft.model.isNotBlank(),
+        ) { Text(stringResource(R.string.ai_service_save_model)) }
+        if (draft.model != profile.defaultModel || (profile.urlEditable && draft.baseUrl != profile.defaultUrl)) {
+            TextButton(onClick = {
+                model = profile.defaultModel
+                if (profile.urlEditable) url = profile.defaultUrl
+            }) { Text(stringResource(R.string.ai_service_reset)) }
+        }
+    }
+    if (changed) {
+        Text(
+            stringResource(R.string.ai_service_unsaved),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+        )
     }
 }
 

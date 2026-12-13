@@ -1,6 +1,6 @@
 package de.volab.app.domain.ai
 
-import de.volab.app.data.secure.SecretStore
+import de.volab.app.data.settings.AiKeyStore
 import de.volab.app.data.settings.ProviderConfig
 import de.volab.app.data.settings.SettingsRepository
 import java.io.IOException
@@ -39,11 +39,12 @@ interface ProviderSource {
     suspend fun apiKey(): String?
 }
 
-class StoredProviderSource @Inject constructor(private val settings: SettingsRepository, private val secrets: SecretStore) :
+/** The active AI service (see [AiProfile]) and its own key. */
+class StoredProviderSource @Inject constructor(private val settings: SettingsRepository, private val keys: AiKeyStore) :
     ProviderSource {
     override suspend fun config() = settings.current().provider
 
-    override suspend fun apiKey() = secrets.apiKey()
+    override suspend fun apiKey() = keys.key(settings.current().aiProfile)
 }
 
 /**

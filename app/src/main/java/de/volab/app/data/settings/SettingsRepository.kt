@@ -25,9 +25,17 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
     @Inject constructor(@ApplicationContext context: Context) : this(context.settingsStore)
 
     private object Keys {
+        // Before per-service profiles: one provider. Still read (never written) to adopt old settings.
         val baseUrl = stringPreferencesKey("provider_base_url")
         val model = stringPreferencesKey("provider_model")
         val strictPrivacy = booleanPreferencesKey("provider_strict_privacy")
+        val aiProfile = stringPreferencesKey("ai_profile")
+
+        fun url(p: AiProfile) = stringPreferencesKey("ai_${p.name.lowercase()}_base_url")
+
+        fun model(p: AiProfile) = stringPreferencesKey("ai_${p.name.lowercase()}_model")
+
+        fun strict(p: AiProfile) = booleanPreferencesKey("ai_${p.name.lowercase()}_strict_privacy")
         val privacyMode = stringPreferencesKey("privacy_mode")
         val aiConsent = booleanPreferencesKey("ai_consent")
         val cloudSpeech = booleanPreferencesKey("cloud_speech_allowed")
@@ -45,12 +53,23 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
 
     val settings: Flow<AppSettings> = store.data.map { p ->
         val defaults = AppSettings()
+        // Old single-provider settings belong to the profile their address points to.
+        val legacy = AiProfile.detect(p[Keys.baseUrl] ?: ProviderConfig.DEFAULT_BASE_URL)
         AppSettings(
-            provider = ProviderConfig(
-                baseUrl = p[Keys.baseUrl] ?: ProviderConfig.DEFAULT_BASE_URL,
-                model = p[Keys.model] ?: ProviderConfig.DEFAULT_MODEL,
-                strictProviderPrivacy = p[Keys.strictPrivacy] ?: true,
-            ),
+            aiProfile = p[Keys.aiProfile].toEnum(legacy),
+            profiles = AiProfile.entries.associateWith { profile ->
+                val old = profile == legacy
+                ProviderConfig(
+                    baseUrl = if (profile.urlEditable || old) {
+                        p[Keys.url(profile)] ?: p[Keys.baseUrl].takeIf { old } ?: profile.defaultUrl
+                    } else {
+                        profile.defaultUrl
+                    },
+                    model = p[Keys.model(profile)] ?: p[Keys.model].takeIf { old } ?: profile.defaultModel,
+                    strictProviderPrivacy = p[Keys.strict(profile)] ?: p[Keys.strictPrivacy].takeIf { old } ?: true,
+                )
+            },
+            legacyAiProfile = legacy,
             privacyMode = p[Keys.privacyMode].toEnum(defaults.privacyMode),
             aiConsentGiven = p[Keys.aiConsent] ?: false,
             cloudSpeechAllowed = p[Keys.cloudSpeech] ?: false,
@@ -67,10 +86,14 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
 
     suspend fun current(): AppSettings = settings.first()
 
-    suspend fun setProvider(config: ProviderConfig) = store.edit {
-        it[Keys.baseUrl] = config.baseUrl.trim().trimEnd('/')
-        it[Keys.model] = config.model.trim()
-        it[Keys.strictPrivacy] = config.strictProviderPrivacy
+    /** Switches the AI service the photo import uses. */
+    suspend fun setAiProfile(profile: AiProfile) = store.edit { it[Keys.aiProfile] = profile.name }
+
+    /** Saves the settings of one AI service (the address only where it is editable). */
+    suspend fun setProfileConfig(profile: AiProfile, config: ProviderConfig) = store.edit {
+        if (profile.urlEditable) it[Keys.url(profile)] = config.baseUrl.trim().trimEnd('/')
+        it[Keys.model(profile)] = config.model.trim()
+        it[Keys.strict(profile)] = config.strictProviderPrivacy
     }
 
     suspend fun setPrivacyMode(mode: PrivacyMode) = store.edit { it[Keys.privacyMode] = mode.name }

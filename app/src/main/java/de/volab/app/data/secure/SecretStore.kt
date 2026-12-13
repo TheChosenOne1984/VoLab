@@ -14,26 +14,33 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 
 /**
- * Stores the API key and the PIN hash encrypted with [SecretCipher].
- * Values are never logged and never exported.
+ * Stores the API keys (one per AI service, see [de.volab.app.data.settings.AiKeyStore]) and the PIN hash,
+ * encrypted with [SecretCipher]. Values are never logged and never exported.
  */
 @Singleton
 class SecretStore internal constructor(private val prefs: SharedPreferences, private val cipher: SecretCipher) {
     @Inject constructor(@ApplicationContext context: Context, cipher: SecretCipher) :
         this(context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE), cipher)
 
-    private val _hasApiKey = MutableStateFlow(prefs.contains(KEY_API))
-    val hasApiKey: StateFlow<Boolean> = _hasApiKey.asStateFlow()
+    private val _apiKeySlots = MutableStateFlow(storedSlots())
+
+    /** Names of the stored API key slots (no values). */
+    val apiKeySlots: StateFlow<Set<String>> = _apiKeySlots.asStateFlow()
 
     private val _hasPin = MutableStateFlow(prefs.contains(KEY_PIN))
     val hasPin: StateFlow<Boolean> = _hasPin.asStateFlow()
 
-    suspend fun apiKey(): String? = read(KEY_API)?.let { String(it, Charsets.UTF_8) }
+    suspend fun apiKey(slot: String): String? = read(checkSlot(slot))?.let { String(it, Charsets.UTF_8) }
 
-    suspend fun setApiKey(key: String?) {
-        if (key.isNullOrBlank()) remove(KEY_API) else write(KEY_API, key.trim().toByteArray(Charsets.UTF_8))
-        _hasApiKey.value = prefs.contains(KEY_API)
+    suspend fun setApiKey(slot: String, key: String?) {
+        checkSlot(slot)
+        if (key.isNullOrBlank()) remove(slot) else write(slot, key.trim().toByteArray(Charsets.UTF_8))
+        _apiKeySlots.value = storedSlots()
     }
+
+    private fun storedSlots() = prefs.all.keys.filter { it.startsWith(API_PREFIX) }.toSet()
+
+    private fun checkSlot(slot: String) = slot.also { require(it.startsWith(API_PREFIX)) }
 
     suspend fun pinHash(): ByteArray? = read(KEY_PIN)
 
@@ -46,7 +53,7 @@ class SecretStore internal constructor(private val prefs: SharedPreferences, pri
     suspend fun wipe() = withContext(Dispatchers.IO) {
         prefs.edit(commit = true) { clear() }
         cipher.destroyKey()
-        _hasApiKey.value = false
+        _apiKeySlots.value = emptySet()
         _hasPin.value = false
     }
 
@@ -64,9 +71,11 @@ class SecretStore internal constructor(private val prefs: SharedPreferences, pri
         prefs.edit(commit = true) { remove(name) }
     }
 
-    private companion object {
-        const val PREF_FILE = "volab_secrets"
-        const val KEY_API = "api_key"
-        const val KEY_PIN = "pin_hash"
+    companion object {
+        private const val PREF_FILE = "volab_secrets"
+        private const val KEY_PIN = "pin_hash"
+
+        /** Every API key slot starts with this; the single key from before per-service keys is exactly this. */
+        const val API_PREFIX = "api_key"
     }
 }

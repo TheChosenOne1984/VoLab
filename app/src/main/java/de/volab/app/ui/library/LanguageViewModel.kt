@@ -9,7 +9,7 @@ import de.volab.app.data.db.BatchWithCount
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.db.VocabEntity
 import de.volab.app.data.repo.LibraryRepository
-import de.volab.app.data.secure.SecretStore
+import de.volab.app.data.settings.AiKeyStore
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.domain.ai.AiBlockReason
 import de.volab.app.domain.ai.AiImportMode
@@ -35,7 +35,7 @@ class LanguageViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repo: LibraryRepository,
     private val settings: SettingsRepository,
-    secrets: SecretStore,
+    aiKeys: AiKeyStore,
     private val tts: TtsManager,
 ) : ViewModel() {
     val languageId = savedStateHandle.toRoute<LanguageRoute>().languageId
@@ -61,8 +61,8 @@ class LanguageViewModel @Inject constructor(
         .flatMapLatest { lang -> repo.observeLearner(lang.learnerId) }
         .filterNotNull()
         .combine(settings.settings) { learner, s -> learner to s }
-        .combine(secrets.hasApiKey) { (learner, s), hasKey ->
-            ImportPolicy.effective(learner.importPermission, s.privacyMode, s.aiConsentGiven, hasKey)
+        .combine(aiKeys.state) { (learner, s), keys ->
+            ImportPolicy.effective(learner.importPermission, s.privacyMode, s.aiConsentGiven, keys.ready)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiImportMode.Blocked(AiBlockReason.LEARNER_OFF))
 

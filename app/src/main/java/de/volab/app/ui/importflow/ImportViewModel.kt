@@ -12,7 +12,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.volab.app.data.db.BatchEntity
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.repo.LibraryRepository
-import de.volab.app.data.secure.SecretStore
+import de.volab.app.data.settings.AiKeyStore
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.domain.ai.AiImportMode
 import de.volab.app.domain.ai.ExtractionInput
@@ -73,7 +73,7 @@ class ImportViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val library: LibraryRepository,
     private val settings: SettingsRepository,
-    private val secrets: SecretStore,
+    private val aiKeys: AiKeyStore,
     private val redactor: Redactor,
     private val extractor: VocabExtractor,
 ) : ViewModel() {
@@ -104,7 +104,7 @@ class ImportViewModel @Inject constructor(
             val lang = language ?: return@launch
             val learner = library.getLearner(lang.learnerId) ?: return@launch
             val s = settings.settings.first()
-            mode = ImportPolicy.effective(learner.importPermission, s.privacyMode, s.aiConsentGiven, secrets.hasApiKey.value)
+            mode = ImportPolicy.effective(learner.importPermission, s.privacyMode, s.aiConsentGiven, aiKeys.ready())
         }
     }
 

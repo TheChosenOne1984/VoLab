@@ -10,7 +10,8 @@ import de.volab.app.R
 import de.volab.app.data.db.ImportPermission
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.secure.PinManager
-import de.volab.app.data.secure.SecretStore
+import de.volab.app.data.settings.AiKeyStore
+import de.volab.app.data.settings.AiProfile
 import de.volab.app.data.settings.PrivacyMode
 import de.volab.app.data.settings.SettingsRepository
 import javax.inject.Inject
@@ -27,7 +28,7 @@ class ImportPrivacyTest : UiTestBase() {
 
     @Inject lateinit var settings: SettingsRepository
 
-    @Inject lateinit var secrets: SecretStore
+    @Inject lateinit var aiKeys: AiKeyStore
 
     private var learner = 0L
 
@@ -63,7 +64,7 @@ class ImportPrivacyTest : UiTestBase() {
         runBlocking {
             settings.setPrivacyMode(PrivacyMode.IMAGES_ALLOWED)
             settings.setAiConsent(true)
-            secrets.setApiKey("sk-test-not-real")
+            aiKeys.setKey(AiProfile.OPENROUTER, "sk-test-not-real")
         }
         openChooser()
         compose.waitUntilExists(str(R.string.ai_blocked_learner))
@@ -75,7 +76,7 @@ class ImportPrivacyTest : UiTestBase() {
         runBlocking {
             settings.setPrivacyMode(PrivacyMode.IMAGES_ALLOWED)
             settings.setAiConsent(true)
-            secrets.setApiKey("sk-test-not-real")
+            aiKeys.setKey(AiProfile.OPENROUTER, "sk-test-not-real")
             library.setImportPermission(learner, ImportPermission.IMAGE)
         }
         openChooser()
