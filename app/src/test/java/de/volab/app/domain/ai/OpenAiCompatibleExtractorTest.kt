@@ -3,7 +3,14 @@ package de.volab.app.domain.ai
 import com.google.common.truth.Truth.assertThat
 import de.volab.app.data.settings.ProviderConfig
 import java.net.InetAddress
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.newSingleThreadContext
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.boolean
@@ -101,6 +108,23 @@ class OpenAiCompatibleExtractorTest {
         server.takeRequest()
         val second = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
         assertThat(second.containsKey("response_format")).isFalse()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class, kotlinx.coroutines.DelicateCoroutinesApi::class)
+    @Test
+    fun `slow response body does not block the calling thread`() = runBlocking {
+        // Headers arrive at once, the body only later – like OpenRouter while the model thinks.
+        server.enqueue(MockResponse.Builder().code(200).body(okBody).bodyDelay(800, TimeUnit.MILLISECONDS).build())
+        newSingleThreadContext("fake-main").use { main ->
+            val call = async(main) { extractor().extract(text()) }
+            // While the body is delayed, the "main" thread must still run other work (UI frames).
+            val ranMeanwhile = withContext(main) {
+                delay(200)
+                !call.isCompleted
+            }
+            assertThat(ranMeanwhile).isTrue()
+            assertThat(call.await().isSuccess).isTrue()
+        }
     }
 
     @Test

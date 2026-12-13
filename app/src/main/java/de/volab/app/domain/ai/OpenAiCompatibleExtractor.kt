@@ -76,11 +76,11 @@ class OpenAiCompatibleExtractor internal constructor(
         if (!allowUrl(config.baseUrl)) throw ExtractionError.Other(0)
         if (config.isOpenRouter) {
             // Validates the key without spending credits.
-            execute(get("${config.baseUrl}/key", key)).use { resp ->
+            call(get("${config.baseUrl}/key", key)) { resp ->
                 if (!resp.isSuccessful) throw mapError(resp.code, resp.peekBody(4096).string())
             }
         }
-        execute(get("${config.baseUrl}/models", key)).use { resp ->
+        call(get("${config.baseUrl}/models", key)) { resp ->
             val body = resp.body.string()
             if (!resp.isSuccessful) throw mapError(resp.code, body)
             val ids = runCatching {
@@ -92,13 +92,14 @@ class OpenAiCompatibleExtractor internal constructor(
     }
 
     private suspend fun requestExtraction(config: ProviderConfig, key: String?, input: ExtractionInput, structured: Boolean): Extraction {
-        val body = buildRequest(config, input, structured).toString()
+        // Base64 + JSON of an image is real work: keep it off the main thread.
+        val body = withContext(Dispatchers.Default) { buildRequest(config, input, structured).toString() }
         val request = Request.Builder()
             .url("${config.baseUrl}/chat/completions")
             .post(body.toRequestBody(JSON))
             .apply { if (!key.isNullOrBlank()) header("Authorization", "Bearer $key") }
             .build()
-        val text = withRetry { execute(request).use { resp -> handleCompletion(resp, input, structured) } }
+        val text = withRetry { call(request) { resp -> handleCompletion(resp, input, structured) } }
         return LlmJsonParser.parse(text) ?: throw ExtractionError.BadResponse()
     }
 
@@ -194,9 +195,14 @@ class OpenAiCompatibleExtractor internal constructor(
         }
     }
 
-    private suspend fun execute(request: Request): Response = withContext(Dispatchers.IO) {
+    /**
+     * Executes the request AND reads the response on the IO dispatcher. Reading the body is the slow
+     * part (OpenRouter sends headers at once and the body only when the model is done), so it must
+     * never happen on the caller's (main) thread.
+     */
+    private suspend fun <T> call(request: Request, block: (Response) -> T): T = withContext(Dispatchers.IO) {
         try {
-            client.newCall(request).execute()
+            client.newCall(request).execute().use(block)
         } catch (e: UnknownHostException) {
             throw ExtractionError.NoNetwork()
         } catch (e: InterruptedIOException) {

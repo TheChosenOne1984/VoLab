@@ -121,21 +121,28 @@ class ImportViewModel @Inject constructor(
     }
 
     fun onPhotoTaken(bitmap: Bitmap) {
-        _step.value = ImportStep.Crop(ImageTools.bound(bitmap, ImageTools.MAX_WORK_EDGE))
+        viewModelScope.launch {
+            _step.value = ImportStep.Crop(withContext(Dispatchers.Default) { ImageTools.bound(bitmap, ImageTools.MAX_WORK_EDGE) })
+        }
     }
 
     fun rotate() {
         val s = _step.value as? ImportStep.Crop ?: return
-        _step.value = ImportStep.Crop(ImageTools.rotate(s.image, 90))
+        viewModelScope.launch {
+            val rotated = withContext(Dispatchers.Default) { ImageTools.rotate(s.image, 90) }
+            if (_step.value === s) _step.value = ImportStep.Crop(rotated)
+        }
     }
 
     // --- Crop + privacy pass ---------------------------------------------------------------
     fun onCropped(left: Int, top: Int, right: Int, bottom: Int) {
         val s = _step.value as? ImportStep.Crop ?: return
-        val cropped = ImageTools.crop(s.image, left, top, right, bottom)
         _step.value = ImportStep.Redacting
         job = viewModelScope.launch {
-            runCatching { redactor.redact(cropped) }
+            runCatching {
+                val cropped = withContext(Dispatchers.Default) { ImageTools.crop(s.image, left, top, right, bottom) }
+                redactor.redact(cropped)
+            }
                 .onSuccess { _step.value = ImportStep.Preview(it, mode) }
                 .onFailure { _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_redact, canRetry = false) }
         }
@@ -174,20 +181,26 @@ class ImportViewModel @Inject constructor(
     // --- Send ------------------------------------------------------------------------------
     fun send() {
         val p = _step.value as? ImportStep.Preview ?: return
+        if (p.mode is AiImportMode.Blocked) return
         val lang = language
-        val input = when (p.mode) {
-            AiImportMode.Image -> {
-                val jpeg = ImageTools.toUploadJpeg(finalPreviewImage(p))
-                ExtractionInput.Image(jpeg, lang?.sourceLocale, lang?.targetLocale)
+        _step.value = ImportStep.Sending
+        job = viewModelScope.launch {
+            // JPEG encoding / JSON building are CPU work: off the main thread.
+            val input = withContext(Dispatchers.Default) {
+                when (p.mode) {
+                    AiImportMode.Image -> {
+                        val jpeg = ImageTools.toUploadJpeg(finalPreviewImage(p))
+                        ExtractionInput.Image(jpeg, lang?.sourceLocale, lang?.targetLocale)
+                    }
+                    else -> {
+                        val img = p.redaction.image
+                        ExtractionInput.Text(OcrJson.build(img.width, img.height, linesToSend(p)), lang?.sourceLocale, lang?.targetLocale)
+                    }
+                }
             }
-            AiImportMode.TextOnly -> {
-                val img = p.redaction.image
-                ExtractionInput.Text(OcrJson.build(img.width, img.height, linesToSend(p)), lang?.sourceLocale, lang?.targetLocale)
-            }
-            is AiImportMode.Blocked -> return
+            lastInput = input
+            runExtraction(input)
         }
-        lastInput = input
-        runExtraction(input)
     }
 
     fun retry() {

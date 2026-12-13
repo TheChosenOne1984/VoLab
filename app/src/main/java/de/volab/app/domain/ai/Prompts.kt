@@ -17,7 +17,10 @@ internal object Prompts {
             - "source" is in $src, "target" is in $tgt. If the columns appear swapped, still put each side into the right field.
             - Put further translations of the same entry into "alternatives" (not into "target").
             - Put short grammar hints (plural, irregular forms, gender) into "notes"; otherwise use "".
-            - Keep the spelling as written; only fix obvious recognition errors.
+            - Transcribe exactly what is written. NEVER add, complete or invent words that are not visibly on the page,
+              even if a phrase looks incomplete (e.g. write "to experience", not "to experience something").
+            - Keep the spelling as written, including spelling mistakes. Do not translate, correct or improve entries.
+            - If a word is hard to read, give your best reading of the visible letters only.
             - Set "sourceLocale" and "targetLocale" to the detected BCP-47 language codes (e.g. "de", "en").
             - If there are no vocabulary pairs, return an empty "items" array.
             Answer with JSON only, no explanations, exactly in this shape:
@@ -25,7 +28,8 @@ internal object Prompts {
         """.trimIndent()
     }
 
-    fun imageInstruction() = "Extract the vocabulary pairs from this photo of a vocabulary list."
+    fun imageInstruction() =
+        "Extract the vocabulary pairs from this photo of a vocabulary list. Copy every entry exactly as written – add nothing."
 
     fun textInstruction() =
         "This is the text recognised on a photo of a vocabulary list, as JSON. Each line has its text and a bounding box " +

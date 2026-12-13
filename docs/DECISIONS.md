@@ -122,6 +122,13 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
   ihn nicht gezeigt, weil er keine echte Anfrage stellt. Schema und Prompt reichen für stabile Ausgabe.
 - „No endpoints found … requested parameters“ führt jetzt zum Zweitversuch ohne strukturierte Ausgabe;
   „… data policy / ZDR“ zur Meldung „kein Anbieter erfüllt die Datenschutz-Anforderungen“.
+- **Netzwerk komplett im Hintergrund.** Anfrage *und* Lesen der Antwort laufen auf dem IO-Thread, JPEG/Base64/JSON
+  auf dem Default-Thread. Vorher wurde die Antwort auf dem UI-Thread gelesen; OpenRouter schickt die Kopfzeilen
+  sofort und den Inhalt erst, wenn das Modell fertig ist → eingefrorene Anzeige und „App reagiert nicht“ (gefunden
+  beim ersten Gerätetest, Regressionstest vorhanden).
+- **Prompt: nichts hinzudichten.** Das Modell soll exakt abschreiben, nichts ergänzen oder vervollständigen und auch
+  Rechtschreibfehler übernehmen (Anlass: aus „to experiance“ wurde „to experiance pleasure“). Ganz ausschließen
+  lässt sich das bei KI nicht – deshalb gibt es immer den Prüfbildschirm vor dem Speichern.
 - **Technische Details unter „Mehr“.** Bei unbekannten Fehlern zeigen Import und Verbindungstest den HTTP-Code und
   die Fehlermeldung des Servers (max. 300 Zeichen, markierbar zum Kopieren). Es wird nichts geloggt und nie der
   Schlüssel oder Anfrageinhalt angezeigt.
@@ -163,7 +170,7 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## Tests
 
-- **Unit-Tests (91):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (92):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung.
