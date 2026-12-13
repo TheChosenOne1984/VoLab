@@ -38,7 +38,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -181,10 +180,21 @@ private fun CropStep(s: ImportStep.Crop, vm: ImportViewModel) {
 
 @Composable
 private fun PreviewStep(p: ImportStep.Preview, vm: ImportViewModel, onCancel: () -> Unit) {
-    var drawMode by rememberSaveable { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf(false) }
     val image = remember(p.redaction, p.extraBoxes) { vm.finalPreviewImage(p) }
     val isImage = p.mode is AiImportMode.Image
     val viaApp by vm.viaApp.collectAsStateWithLifecycle()
+    if (isImage && editing) {
+        RedactionEditor(
+            image = image,
+            lines = remember(p.redaction, p.extraBoxes) { vm.tappableLines(p) },
+            onBox = vm::addManualBox,
+            canUndo = p.extraBoxes.isNotEmpty(),
+            onUndo = vm::undoManualBox,
+            onDone = { editing = false },
+        )
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -203,13 +213,10 @@ private fun PreviewStep(p: ImportStep.Preview, vm: ImportViewModel, onCancel: ()
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                FilterChip(
-                    selected = drawMode,
-                    onClick = { drawMode = !drawMode },
-                    label = { Text(stringResource(R.string.preview_draw)) },
-                    leadingIcon = { Icon(Icons.Filled.Brush, contentDescription = null) },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                )
+                OutlinedButton(onClick = { editing = true }, modifier = Modifier.heightIn(min = KidTouchTarget)) {
+                    Icon(Icons.Filled.Brush, contentDescription = null)
+                    Text(stringResource(R.string.preview_draw), modifier = Modifier.padding(start = 8.dp))
+                }
                 if (p.extraBoxes.isNotEmpty()) {
                     IconButton(onClick = vm::undoManualBox, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.preview_undo))
@@ -218,8 +225,6 @@ private fun PreviewStep(p: ImportStep.Preview, vm: ImportViewModel, onCancel: ()
             }
             RedactionPreview(
                 image = image,
-                drawMode = drawMode,
-                onBox = vm::addManualBox,
                 contentDescription = stringResource(R.string.preview_image_desc),
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(8.dp),
             )

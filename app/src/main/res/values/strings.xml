@@ -329,11 +329,14 @@
     <string name="import_redacting_local">Das passiert nur auf deinem Gerät.</string>
     <string name="preview_redacted">Geschwärzt – Gesichter: %1$d · Persönliche Angaben: %2$d</string>
     <string name="preview_title">Das wird gesendet</string>
-    <string name="preview_image_short">Genau dieses Bild geht an die KI im Internet. Siehst du noch etwas Persönliches? Schwärze es mit dem Stift.</string>
+    <string name="preview_image_short">Genau dieses Bild geht an die KI im Internet. Siehst du noch etwas Persönliches? Tippe auf „Selbst schwärzen“.</string>
     <string name="preview_image_more">Gesendet wird: dieses Bild (verkleinert, ohne Bild-Infos wie Ort oder Kamera), eine feste Anweisung an die KI und die beiden Sprachen. Sonst nichts – kein Name, kein Lernstand, keine Geräte-Kennung. Ziel ist der KI-Dienst, den ein Elternteil eingerichtet hat.</string>
     <string name="preview_text_short">Nur diese Textzeilen gehen an die KI im Internet. Das Foto bleibt auf dem Gerät. Entferne Haken bei Zeilen, die nicht gesendet werden sollen.</string>
     <string name="preview_text_more">Gesendet werden: die angehakten Zeilen mit ihrer Position auf dem Blatt (damit die KI die Spalten erkennt), eine feste Anweisung an die KI und die beiden Sprachen. Sonst nichts – kein Foto, kein Name, kein Lernstand, keine Geräte-Kennung.</string>
-    <string name="preview_draw">Stift: mehr schwärzen</string>
+    <string name="preview_draw">Selbst schwärzen</string>
+    <string name="redact_hint">Ein Finger: Rechteck ziehen. Antippen: ganze Textzeile schwärzen. Zwei Finger: vergrößern und verschieben.</string>
+    <string name="redact_fit">Ganzes Bild</string>
+    <string name="redact_editor_desc">Bild zum Schwärzen. Rechteck ziehen oder Textzeile antippen.</string>
     <string name="preview_undo">Letztes Schwärzen rückgängig</string>
     <string name="preview_image_desc">Geschwärztes Bild, das gesendet wird</string>
     <string name="preview_lines_hint">Erkannter Text:</string>

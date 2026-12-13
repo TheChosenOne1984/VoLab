@@ -5,7 +5,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -38,7 +37,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import de.volab.app.privacy.Box as PxBox
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** Normalised crop rectangle (0..1 in image space). */
@@ -69,9 +67,9 @@ internal fun moveHandle(c: CropRect, handle: Handle, x: Float, y: Float): CropRe
 }
 
 /** Where the image sits inside the available space (aspect fit). */
-private data class Fit(val left: Float, val top: Float, val width: Float, val height: Float)
+internal data class Fit(val left: Float, val top: Float, val width: Float, val height: Float)
 
-private fun fit(containerW: Float, containerH: Float, imgW: Int, imgH: Int): Fit {
+internal fun fit(containerW: Float, containerH: Float, imgW: Int, imgH: Int): Fit {
     val scale = minOf(containerW / imgW, containerH / imgH)
     val w = imgW * scale
     val h = imgH * scale
@@ -218,51 +216,9 @@ fun CropRect.toPixels(image: Bitmap) = PxBox(
     (b * image.height).roundToInt(),
 )
 
-/** Shows the redacted image; in draw mode, dragging adds a black box. */
+/** Shows the redacted image that will be sent (blacking out happens in [RedactionEditor]). */
 @Composable
-fun RedactionPreview(image: Bitmap, drawMode: Boolean, onBox: (PxBox) -> Unit, modifier: Modifier = Modifier, contentDescription: String) {
+fun RedactionPreview(image: Bitmap, modifier: Modifier = Modifier, contentDescription: String) {
     val bmp = remember(image) { image.asImageBitmap() }
-    BoxWithConstraints(modifier) {
-        val f = fit(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat(), image.width, image.height)
-        var start by remember { mutableStateOf<Offset?>(null) }
-        var end by remember { mutableStateOf<Offset?>(null) }
-        Image(bmp, contentDescription = contentDescription, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
-        if (drawMode) {
-            Canvas(
-                Modifier.fillMaxSize().pointerInput(f) {
-                    detectDragGestures(
-                        onDragStart = {
-                            start = it
-                            end = it
-                        },
-                        onDrag = { change, d ->
-                            change.consume()
-                            end = end?.plus(d)
-                        },
-                        onDragEnd = {
-                            val s = start
-                            val e = end
-                            if (s != null && e != null && abs(s.x - e.x) > 8 && abs(s.y - e.y) > 8) {
-                                fun ix(x: Float) = ((x - f.left) / f.width * image.width).roundToInt().coerceIn(0, image.width)
-                                fun iy(y: Float) = ((y - f.top) / f.height * image.height).roundToInt().coerceIn(0, image.height)
-                                onBox(PxBox(ix(minOf(s.x, e.x)), iy(minOf(s.y, e.y)), ix(maxOf(s.x, e.x)), iy(maxOf(s.y, e.y))))
-                            }
-                            start = null
-                            end = null
-                        },
-                    )
-                },
-            ) {
-                val s = start
-                val e = end
-                if (s != null && e != null) {
-                    drawRect(
-                        Color.Black.copy(alpha = 0.7f),
-                        topLeft = Offset(minOf(s.x, e.x), minOf(s.y, e.y)),
-                        size = Size(abs(s.x - e.x), abs(s.y - e.y)),
-                    )
-                }
-            }
-        }
-    }
+    Image(bmp, contentDescription = contentDescription, contentScale = ContentScale.Fit, modifier = modifier)
 }

@@ -328,11 +328,14 @@
     <string name="import_redacting_local">This only happens on your device.</string>
     <string name="preview_redacted">Blacked out – faces: %1$d · personal details: %2$d</string>
     <string name="preview_title">This will be sent</string>
-    <string name="preview_image_short">Exactly this picture goes to the AI on the internet. Can you still see something personal? Black it out with the pen.</string>
+    <string name="preview_image_short">Exactly this picture goes to the AI on the internet. Can you still see something personal? Tap “Black out yourself”.</string>
     <string name="preview_image_more">What is sent: this picture (downscaled, without image info like location or camera), a fixed instruction for the AI and the two languages. Nothing else – no name, no progress, no device ID. It goes to the AI service a parent has set up.</string>
     <string name="preview_text_short">Only these lines of text go to the AI on the internet. The photo stays on the device. Untick lines that should not be sent.</string>
     <string name="preview_text_more">What is sent: the ticked lines with their position on the page (so the AI can find the columns), a fixed instruction for the AI and the two languages. Nothing else – no photo, no name, no progress, no device ID.</string>
-    <string name="preview_draw">Pen: black out more</string>
+    <string name="preview_draw">Black out yourself</string>
+    <string name="redact_hint">One finger: drag a box. Tap: black out a whole text line. Two fingers: zoom and move.</string>
+    <string name="redact_fit">Whole picture</string>
+    <string name="redact_editor_desc">Picture to black out. Drag a box or tap a text line.</string>
     <string name="preview_undo">Undo last black-out</string>
     <string name="preview_image_desc">Redacted picture that will be sent</string>
     <string name="preview_lines_hint">Recognised text:</string>

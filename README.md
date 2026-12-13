@@ -89,7 +89,7 @@ Was die automatischen Tests nicht abdecken:
      Antwort kopieren → in VoLab einfügen. Prüfen, ob die App Foto und Anweisung übernimmt.
    - Elternbereich → Lernende → Kind → Import erlauben.
    - Kind → Sprache → Importieren → Kamera: Zuschneiden ist Pflicht, Vorschau zeigt Schwärzung, eigenes Schwärzen
-     durch Ziehen, erst dann „Senden“. Testfoto mit Name/Telefonnummer/Gesicht verwenden.
+     mit „Selbst schwärzen“ (Rechteck ziehen, Zeile antippen, mit zwei Fingern zoomen), erst dann „Senden“. Testfoto mit Name/Telefonnummer/Gesicht verwenden.
    - Beide Modi testen („Nur Text“ und „Geschwärztes Foto“). Ohne Netz: verständliche Fehlermeldung.
 5. **Export/Import:** Elternbereich → Daten → Export als ZIP, dann Import mit „Zusammenführen“ und „Ersetzen“.
    CSV-Datei in einer Tabellenkalkulation öffnen (Umlaute korrekt?).

@@ -193,6 +193,11 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 - **Prompt: nichts hinzudichten.** Das Modell soll exakt abschreiben, nichts ergänzen oder vervollständigen und auch
   Rechtschreibfehler übernehmen (Anlass: aus „to experiance“ wurde „to experiance pleasure“). Ganz ausschließen
   lässt sich das bei KI nicht – deshalb gibt es immer den Prüfbildschirm vor dem Speichern.
+- **Keine Lautschrift (Kai, Dez. 2026).** Zwei Ebenen: Der Prompt sagt der KI, Lautschrift (IPA in `/…/` oder
+  `[…]`, Aussprache-Spalten) ganz wegzulassen. Weil sich Modelle nicht immer daran halten, filtert `Phonetics.strip`
+  sie zusätzlich lokal aus Quelle, Ziel, Alternativen und Notizen. Entfernt wird nur eine Klammer bzw. ein
+  Schrägstrich-Paar, das typische IPA-Zeichen enthält (ə, ɪ, ʃ, ˈ, ː …). „he/she“, „[informal]“ oder lateinische
+  Längen wie „rēx“ bleiben stehen. Ein Eintrag, der danach leer ist (nur Lautschrift), wird verworfen.
 - **Rechtschreibvorschläge (Kai).** Die KI schreibt exakt ab und liefert *zusätzlich* `sourceCorrection` /
   `targetCorrection`. Die App prüft jeden Vorschlag lokal (`SpellingGuard`): gleiche Wortzahl und jedes Wort nur
   wenige Buchstaben anders – sonst wird er verworfen. So kann ein Vorschlag nie Wörter hinzudichten. Vorschläge
@@ -258,6 +263,23 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
   Änderungen von außen (neues Foto, Drehen) werden nur übernommen, wenn kein Finger unten ist. Der UI-Test prüft
   den *gezeichneten* Rahmen während des zweiten Ziehens und beim zweimaligen Verschieben (der alte Test prüfte nur
   das Ergebnis nach dem Loslassen und konnte den Fehler deshalb nicht sehen).
+
+## Selbst schwärzen
+
+- **Eigener Vollbild-Editor (Kai: „Bild sehr klein, schwärzen schlecht und ungenau“).** Vorher wurde direkt auf der
+  kleinen Vorschau gezeichnet, über `detectDragGestures`: Das Rechteck begann erst nach der Touch-Schwelle, also
+  neben der Stelle, an der der Finger aufgesetzt hatte. Jetzt öffnet „Selbst schwärzen“ einen Editor, der den ganzen
+  Platz nutzt:
+  - Ein Finger zieht ein Rechteck. Es beginnt genau am Aufsetzpunkt, ohne Schwelle und ohne Verzögerung.
+  - Eine Lupe über dem Finger zeigt die Ecke, die man gerade zieht (wie beim Zuschneiden).
+  - Zwei Finger vergrößern (bis 6-fach) und verschieben. Kommt der zweite Finger während eines Rechtecks dazu, wird
+    das Rechteck verworfen statt halb gezeichnet. „Ganzes Bild“ setzt den Zoom zurück.
+  - Antippen einer erkannten Textzeile (dünn umrandet) schwärzt die ganze Zeile. Das ist genauer als jedes
+    Zeichnen, denn die Zeilen-Box kommt aus der Texterkennung auf dem Gerät.
+  - Rückgängig und Zurück/„Fertig“ führen zur Vorschau, die das Ergebnis zeigt, das gesendet wird.
+- **Fehler beim ersten Versuch:** Beim Zoomen kamen mehrere Touch-Ereignisse vor der nächsten Neuzeichnung an, und
+  jedes rechnete vom alten Zoom aus. Deshalb sammelt die Geste den Zoom jetzt lokal. Der UI-Test zoomt per Pinch
+  und prüft, dass ein danach gezeichnetes Rechteck auf den richtigen Bildpunkten landet.
 
 ## Sprache (STT/TTS)
 
@@ -349,16 +371,18 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (136):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (143):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
-  Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden.
-- **Instrumentierte Tests (28):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
+  des Schwärz-Editors.
+- **Instrumentierte Tests (32):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
   fast richtig/nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich, Latein in der
-  Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen), Karteikarte per Wischen, „Los!“ ohne
+  Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen), Schwärz-Editor (Rechteck ab Aufsetzpunkt,
+  Zeile antippen, Pinch-Zoom), Karteikarte per Wischen, „Los!“ ohne
   Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album, ein Schlüssel pro KI-Dienst (speichern, wechseln, beide bleiben erhalten), „Eigene KI-App“ (falsche PIN →
   nichts passiert, richtige PIN → Übergabe an Gemini abgefangen, Antwort einfügen → Prüfen → Speichern; braucht
   ein Emulator-Image mit Gemini). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).

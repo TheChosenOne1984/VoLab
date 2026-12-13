@@ -199,6 +199,10 @@ class ImportViewModel @Inject constructor(
         return out
     }
 
+    /** Boxes of recognised text lines that are not blacked out yet: tapping one in the editor blacks it out. */
+    fun tappableLines(p: ImportStep.Preview): List<Box> =
+        p.redaction.lines.map { it.box }.filter { line -> p.extraBoxes.none { overlaps(it, line) } }
+
     fun linesToSend(p: ImportStep.Preview): List<OcrLine> =
         p.redaction.lines.filterIndexed { i, line -> i !in p.excludedLines && p.extraBoxes.none { b -> overlaps(b, line.box) } }
 
