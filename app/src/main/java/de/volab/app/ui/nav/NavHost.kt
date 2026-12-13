@@ -1,17 +1,56 @@
 package de.volab.app.ui.nav
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import dagger.hilt.android.lifecycle.HiltViewModel
+import de.volab.app.data.secure.PinManager
 import de.volab.app.ui.home.HomeScreen
+import de.volab.app.ui.importflow.ImportScreen
+import de.volab.app.ui.learn.LearnSessionScreen
+import de.volab.app.ui.learn.LearnSetupScreen
 import de.volab.app.ui.library.LanguageScreen
 import de.volab.app.ui.library.LearnerScreen
+import de.volab.app.ui.onboarding.OnboardingScreen
+import de.volab.app.ui.parent.ParentAboutScreen
+import de.volab.app.ui.parent.ParentAiScreen
+import de.volab.app.ui.parent.ParentDataScreen
+import de.volab.app.ui.parent.ParentGate
+import de.volab.app.ui.parent.ParentHomeScreen
+import de.volab.app.ui.parent.ParentLearnersScreen
+import de.volab.app.ui.parent.ParentLearningScreen
+import de.volab.app.ui.parent.ParentPrivacyScreen
+import de.volab.app.ui.parent.ParentSection
+import de.volab.app.ui.parent.ParentSecurityScreen
+import javax.inject.Inject
+
+@HiltViewModel
+class RootViewModel @Inject constructor(val pinManager: PinManager) : ViewModel()
 
 @Composable
 fun VoLabNavHost() {
+    val root: RootViewModel = hiltViewModel()
+    val hasPin by root.pinManager.hasPin.collectAsStateWithLifecycle()
     val nav = rememberNavController()
-    NavHost(navController = nav, startDestination = HomeRoute) {
+    // Start destination is decided once; onboarding navigates to Home itself.
+    val start: Any = remember { if (hasPin) HomeRoute else OnboardingRoute }
+
+    fun toHomeClearingStack() = nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
+
+    fun closeParent() {
+        root.pinManager.lock()
+        nav.popBackStack(HomeRoute, inclusive = false)
+    }
+
+    NavHost(navController = nav, startDestination = start) {
+        composable<OnboardingRoute> { OnboardingScreen(onFinished = ::toHomeClearingStack) }
         composable<HomeRoute> {
             HomeScreen(
                 onLearner = { nav.navigate(LearnerRoute(it)) },
@@ -28,5 +67,69 @@ fun VoLabNavHost() {
                 onImport = { lang, batch, source -> nav.navigate(ImportRoute(lang, batch, source.name)) },
             )
         }
+        composable<LearnSetupRoute> {
+            LearnSetupScreen(onBack = { nav.popBackStack() }, onStart = { nav.navigate(it) })
+        }
+        composable<LearnSessionRoute> {
+            LearnSessionScreen(
+                onClose = { nav.popBackStack() },
+                onRepeat = { route ->
+                    nav.navigate(route) { popUpTo<LearnSessionRoute> { inclusive = true } }
+                },
+            )
+        }
+        composable<ImportRoute> { ImportScreen(onClose = { nav.popBackStack() }) }
+
+        // --- Parent area: every destination is behind the PIN gate --------------------------
+        parentDestination<ParentHomeRoute>(nav, ::closeParent) {
+            ParentHomeScreen(onClose = ::closeParent, onSection = { nav.navigate(it.route()) })
+        }
+        parentDestination<ParentLearnersRoute>(nav, ::closeParent) {
+            ParentLearnersScreen(onBack = { nav.popBackStack() })
+        }
+        parentDestination<ParentProviderRoute>(nav, ::closeParent) {
+            ParentAiScreen(onBack = { nav.popBackStack() })
+        }
+        parentDestination<ParentPrivacyRoute>(nav, ::closeParent) {
+            ParentPrivacyScreen(onBack = { nav.popBackStack() })
+        }
+        parentDestination<ParentLearningRoute>(nav, ::closeParent) {
+            ParentLearningScreen(onBack = { nav.popBackStack() })
+        }
+        parentDestination<ParentDataRoute>(nav, ::closeParent) {
+            ParentDataScreen(onBack = { nav.popBackStack() }, onWiped = { toOnboarding(nav) })
+        }
+        parentDestination<ParentSecurityRoute>(nav, ::closeParent) {
+            ParentSecurityScreen(onBack = { nav.popBackStack() }, onLocked = ::closeParent)
+        }
+        parentDestination<ParentAboutRoute>(nav, ::closeParent) {
+            ParentAboutScreen(onBack = { nav.popBackStack() })
+        }
     }
+}
+
+private fun toOnboarding(nav: NavHostController) = nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } }
+
+private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.parentDestination(
+    nav: NavHostController,
+    noinline onClose: () -> Unit,
+    noinline content: @Composable () -> Unit,
+) {
+    composable<T> {
+        ParentGate(
+            onBack = { if (!nav.popBackStack()) onClose() },
+            onResetDone = { toOnboarding(nav) },
+            content = content,
+        )
+    }
+}
+
+private fun ParentSection.route(): Any = when (this) {
+    ParentSection.LEARNERS -> ParentLearnersRoute
+    ParentSection.AI -> ParentProviderRoute
+    ParentSection.PRIVACY -> ParentPrivacyRoute
+    ParentSection.LEARNING -> ParentLearningRoute
+    ParentSection.DATA -> ParentDataRoute
+    ParentSection.SECURITY -> ParentSecurityRoute
+    ParentSection.ABOUT -> ParentAboutRoute
 }

@@ -27,7 +27,9 @@ data class ProviderConfig(
     /** OpenRouter only: route only to providers that neither store nor train on data (ZDR). */
     val strictProviderPrivacy: Boolean = true,
 ) {
-    val isOpenRouter: Boolean get() = baseUrl.contains("openrouter.ai", ignoreCase = true)
+    val isOpenRouter: Boolean
+        get() = runCatching { java.net.URI(baseUrl.trim()).host?.lowercase() }.getOrNull()
+            ?.let { it == "openrouter.ai" || it.endsWith(".openrouter.ai") } == true
 
     companion object {
         const val DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"

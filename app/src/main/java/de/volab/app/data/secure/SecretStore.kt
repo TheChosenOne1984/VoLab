@@ -2,7 +2,7 @@ package de.volab.app.data.secure
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.util.Base64
+import java.util.Base64
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,12 +54,12 @@ class SecretStore internal constructor(
 
     private suspend fun read(name: String): ByteArray? = withContext(Dispatchers.IO) {
         val stored = prefs.getString(name, null) ?: return@withContext null
-        runCatching { cipher.decrypt(Base64.decode(stored, Base64.NO_WRAP), name.toByteArray()) }.getOrNull()
+        runCatching { cipher.decrypt(Base64.getDecoder().decode(stored), name.toByteArray()) }.getOrNull()
     }
 
     private suspend fun write(name: String, value: ByteArray) = withContext(Dispatchers.IO) {
         val enc = cipher.encrypt(value, name.toByteArray())
-        prefs.edit().putString(name, Base64.encodeToString(enc, Base64.NO_WRAP)).commit()
+        prefs.edit().putString(name, Base64.getEncoder().encodeToString(enc)).commit()
     }
 
     private suspend fun remove(name: String) = withContext(Dispatchers.IO) {

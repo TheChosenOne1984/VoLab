@@ -1,7 +1,38 @@
 package de.volab.app
 
 import android.app.Application
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import dagger.hilt.android.HiltAndroidApp
+import de.volab.app.data.secure.PinManager
+import javax.inject.Inject
 
 @HiltAndroidApp
-class VoLabApp : Application()
+class VoLabApp : Application() {
+    @Inject lateinit var pinManager: PinManager
+
+    private var backgroundSince = 0L
+
+    override fun onCreate() {
+        super.onCreate()
+        // Lock the parent area when the app was in the background for a while. A short grace
+        // period keeps it unlocked while the system file picker (export/import) is open.
+        ProcessLifecycleOwner.get().lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onStop(owner: LifecycleOwner) {
+                    backgroundSince = System.currentTimeMillis()
+                }
+
+                override fun onStart(owner: LifecycleOwner) {
+                    if (backgroundSince > 0 && System.currentTimeMillis() - backgroundSince > LOCK_AFTER_MS) pinManager.lock()
+                    backgroundSince = 0
+                }
+            },
+        )
+    }
+
+    private companion object {
+        const val LOCK_AFTER_MS = 60_000L
+    }
+}

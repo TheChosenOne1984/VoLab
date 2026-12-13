@@ -1,0 +1,61 @@
+package de.volab.app.domain.ai
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import java.util.Locale
+
+internal object Prompts {
+    fun system(sourceHint: String?, targetHint: String?): String {
+        val src = sourceHint?.let { Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH) } ?: "the learner's native language"
+        val tgt = targetHint?.let { Locale.forLanguageTag(it).getDisplayLanguage(Locale.ENGLISH) } ?: "the foreign language"
+        return """
+            You extract vocabulary pairs from a school vocabulary list for a language learner.
+            Rules:
+            - Extract ONLY vocabulary pairs: a word or short phrase and its translation.
+            - Ignore everything else: names of people, school or class names, headings, unit titles, page numbers, instructions, dates, and any unrelated text.
+            - "source" is in $src, "target" is in $tgt. If the columns appear swapped, still put each side into the right field.
+            - Put further translations of the same entry into "alternatives" (not into "target").
+            - Put short grammar hints (plural, irregular forms, gender) into "notes"; otherwise use "".
+            - Keep the spelling as written; only fix obvious recognition errors.
+            - Set "sourceLocale" and "targetLocale" to the detected BCP-47 language codes (e.g. "de", "en").
+            - If there are no vocabulary pairs, return an empty "items" array.
+            Answer with JSON only, no explanations, exactly in this shape:
+            {"sourceLocale":"de","targetLocale":"en","items":[{"source":"...","target":"...","alternatives":[],"notes":""}]}
+        """.trimIndent()
+    }
+
+    fun imageInstruction() = "Extract the vocabulary pairs from this photo of a vocabulary list."
+
+    fun textInstruction() =
+        "This is the text recognised on a photo of a vocabulary list, as JSON. Each line has its text and a bounding box " +
+            "[left, top, right, bottom] in pixels. Use the positions to reconstruct the columns and rows, then extract the vocabulary pairs."
+
+    val schema: JsonObject = Json.parseToJsonElement(
+        """
+        {
+          "type": "object",
+          "properties": {
+            "sourceLocale": {"type": "string"},
+            "targetLocale": {"type": "string"},
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source": {"type": "string"},
+                  "target": {"type": "string"},
+                  "alternatives": {"type": "array", "items": {"type": "string"}},
+                  "notes": {"type": "string"}
+                },
+                "required": ["source", "target", "alternatives", "notes"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["sourceLocale", "targetLocale", "items"],
+          "additionalProperties": false
+        }
+        """.trimIndent(),
+    ).jsonObject
+}

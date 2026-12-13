@@ -49,9 +49,10 @@ class AnswerMatcher(private val ignoreArticles: Boolean = true) {
 
     /** Splits "a, b / c" into variants and adds forms without parenthesised parts. */
     internal fun variants(text: String): List<String> {
-        val parts = text.split(',', ';', '/').map { it.trim() }.filter { it.isNotEmpty() }
-        val all = (listOf(text) + parts).flatMap { listOf(it, it.replace(PARENS, " ")) }
-        return all.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        // Remove parenthesised hints first, so "to go (went, gone)" does not accept "gone".
+        val withoutParens = text.replace(PARENS, " ")
+        val parts = withoutParens.split(',', ';', '/').map { it.trim() }.filter { it.isNotEmpty() }
+        return (listOf(text, withoutParens) + parts).map { it.trim() }.filter { it.isNotEmpty() }.distinct()
     }
 
     fun normalize(text: String, lang: String): String {

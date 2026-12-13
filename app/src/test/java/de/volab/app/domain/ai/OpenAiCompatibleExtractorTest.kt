@@ -1,0 +1,170 @@
+package de.volab.app.domain.ai
+
+import com.google.common.truth.Truth.assertThat
+import de.volab.app.data.settings.ProviderConfig
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import okhttp3.OkHttpClient
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.net.InetAddress
+
+/** Runs against a local MockWebServer: no real network traffic in tests. */
+class OpenAiCompatibleExtractorTest {
+    private lateinit var server: MockWebServer
+    private var config = ProviderConfig()
+
+    private val source = object : ProviderSource {
+        override suspend fun config() = config
+
+        override suspend fun apiKey() = "sk-test-SECRET"
+    }
+
+    /** Resolves every host (incl. openrouter.ai) to the local mock server. */
+    private val client = OkHttpClient.Builder().dns { listOf(InetAddress.getLoopbackAddress()) }.build()
+
+    private fun extractor() = OpenAiCompatibleExtractor(source, client, backoffBaseMs = 1, allowUrl = { true })
+
+    private val okBody = """{"choices":[{"message":{"content":"{\"sourceLocale\":\"de\",\"targetLocale\":\"en\",\"items\":[{\"source\":\"Hund\",\"target\":\"dog\",\"alternatives\":[],\"notes\":\"\"}]}"}}]}"""
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+        // Host "openrouter.ai" (resolved to the mock server) so the OpenRouter-only fields are sent.
+        config = ProviderConfig(baseUrl = "http://openrouter.ai:${server.port}/api/v1", model = "test/model")
+    }
+
+    @After
+    fun tearDown() = server.close()
+
+    private fun text() = ExtractionInput.Text("{\"lines\":[]}", "de", "en")
+
+    private fun json(code: Int, body: String) = MockResponse.Builder().code(code).body(body).build()
+
+    @Test
+    fun `sends structured output, privacy routing and auth header`() = runTest {
+        server.enqueue(json(200, okBody))
+        val result = extractor().extract(text()).getOrThrow()
+        assertThat(result.candidates.single().target).isEqualTo("dog")
+
+        val req = server.takeRequest()
+        assertThat(req.url.encodedPath).endsWith("/chat/completions")
+        assertThat(req.headers["Authorization"]).isEqualTo("Bearer sk-test-SECRET")
+        val body = Json.parseToJsonElement(req.body!!.utf8()).jsonObject
+        assertThat(body["model"]!!.jsonPrimitive.content).isEqualTo("test/model")
+        assertThat(body["response_format"]!!.jsonObject["type"]!!.jsonPrimitive.content).isEqualTo("json_schema")
+        val provider = body["provider"]!!.jsonObject
+        assertThat(provider["data_collection"]!!.jsonPrimitive.content).isEqualTo("deny")
+        assertThat(provider["zdr"]!!.jsonPrimitive.boolean).isTrue()
+        assertThat(provider["require_parameters"]!!.jsonPrimitive.boolean).isTrue()
+    }
+
+    @Test
+    fun `image input is sent as data url after the text part`() = runTest {
+        server.enqueue(json(200, okBody))
+        extractor().extract(ExtractionInput.Image(byteArrayOf(1, 2, 3), "de", "en")).getOrThrow()
+        val body = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+        val parts = body["messages"]!!.jsonArray[1].jsonObject["content"]!!.jsonArray
+        assertThat(parts[0].jsonObject["type"]!!.jsonPrimitive.content).isEqualTo("text")
+        assertThat(parts[1].jsonObject["image_url"]!!.jsonObject["url"]!!.jsonPrimitive.content).startsWith("data:image/jpeg;base64,AQID")
+    }
+
+    @Test
+    fun `strict privacy can be disabled and is not sent to other providers`() = runTest {
+        config = config.copy(strictProviderPrivacy = false)
+        server.enqueue(json(200, okBody))
+        extractor().extract(text())
+        val provider = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject["provider"] as JsonObject
+        assertThat(provider.containsKey("zdr")).isFalse()
+
+        config = ProviderConfig(baseUrl = server.url("/v1").toString().trimEnd('/'), model = "m")
+        server.enqueue(json(200, okBody))
+        extractor().extract(text())
+        assertThat(Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject.containsKey("provider")).isFalse()
+    }
+
+    @Test
+    fun `falls back to prompt-only json when structured output is unsupported`() = runTest {
+        server.enqueue(json(400, """{"error":{"code":400,"message":"response_format json_schema is not supported"}}"""))
+        server.enqueue(json(200, okBody))
+        assertThat(extractor().extract(text()).isSuccess).isTrue()
+        server.takeRequest()
+        val second = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+        assertThat(second.containsKey("response_format")).isFalse()
+    }
+
+    @Test
+    fun `maps errors to clear types`() = runTest {
+        // Retryable errors are attempted 3 times, others once.
+        suspend fun errorFor(code: Int, attempts: Int = 1): Throwable? {
+            repeat(attempts) { server.enqueue(json(code, "{}")) }
+            return extractor().extract(text()).exceptionOrNull()
+        }
+        assertThat(errorFor(401)).isInstanceOf(ExtractionError.InvalidKey::class.java)
+        assertThat(errorFor(402)).isInstanceOf(ExtractionError.Quota::class.java)
+        assertThat(errorFor(429, attempts = 3)).isInstanceOf(ExtractionError.RateLimited::class.java)
+        assertThat(errorFor(500, attempts = 3)).isInstanceOf(ExtractionError.Server::class.java)
+    }
+
+    @Test
+    fun `image not supported is detected`() = runTest {
+        config = ProviderConfig(baseUrl = server.url("/v1").toString().trimEnd('/'), model = "m")
+        server.enqueue(json(400, """{"error":{"message":"This model does not support image input"}}"""))
+        // First attempt is structured; the message is not about response_format, so no fallback.
+        val e = extractor().extract(ExtractionInput.Image(byteArrayOf(1), null, null)).exceptionOrNull()
+        assertThat(e).isInstanceOf(ExtractionError.ModelNoImages::class.java)
+    }
+
+    @Test
+    fun `retries server errors with backoff`() = runTest {
+        server.enqueue(json(502, "{}"))
+        server.enqueue(json(200, okBody))
+        assertThat(extractor().extract(text()).isSuccess).isTrue()
+        assertThat(server.requestCount).isEqualTo(2)
+    }
+
+    @Test
+    fun `error inside a 200 response is detected`() = runTest {
+        server.enqueue(json(200, """{"error":{"code":402,"message":"insufficient credits"}}"""))
+        assertThat(extractor().extract(text()).exceptionOrNull()).isInstanceOf(ExtractionError.Quota::class.java)
+    }
+
+    @Test
+    fun `unreadable content is a bad response`() = runTest {
+        server.enqueue(json(200, """{"choices":[{"message":{"content":"no json here"}}]}"""))
+        assertThat(extractor().extract(text()).exceptionOrNull()).isInstanceOf(ExtractionError.BadResponse::class.java)
+    }
+
+    @Test
+    fun `no network is reported`() = runTest {
+        config = ProviderConfig(baseUrl = "https://nonexistent.invalid/v1", model = "m")
+        val noDns = OkHttpClient.Builder().dns { throw java.net.UnknownHostException(it) }.build()
+        val offline = OpenAiCompatibleExtractor(source, noDns, backoffBaseMs = 1)
+        assertThat(offline.extract(text()).exceptionOrNull()).isInstanceOf(ExtractionError.NoNetwork::class.java)
+    }
+
+    @Test
+    fun `test connection checks key endpoint and model list`() = runTest {
+        server.enqueue(json(200, """{"data":{"label":"x"}}"""))
+        server.enqueue(json(200, """{"data":[{"id":"test/model"},{"id":"other"}]}"""))
+        assertThat(extractor().testConnection().isSuccess).isTrue()
+        assertThat(server.takeRequest().url.encodedPath).endsWith("/key")
+        assertThat(server.takeRequest().url.encodedPath).endsWith("/models")
+
+        server.enqueue(json(401, "{}"))
+        assertThat(extractor().testConnection().exceptionOrNull()).isInstanceOf(ExtractionError.InvalidKey::class.java)
+
+        server.enqueue(json(200, "{}"))
+        server.enqueue(json(200, """{"data":[{"id":"other"}]}"""))
+        assertThat(extractor().testConnection().exceptionOrNull()).isInstanceOf(ExtractionError.ModelNotFound::class.java)
+    }
+}

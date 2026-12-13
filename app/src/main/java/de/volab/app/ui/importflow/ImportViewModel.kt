@@ -1,0 +1,280 @@
+package de.volab.app.ui.importflow
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.navigation.toRoute
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import de.volab.app.data.db.BatchEntity
+import de.volab.app.data.db.LanguageEntity
+import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.data.secure.SecretStore
+import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.domain.ai.AiImportMode
+import de.volab.app.domain.ai.ExtractionInput
+import de.volab.app.domain.ai.ImportPolicy
+import de.volab.app.domain.ai.VocabExtractor
+import de.volab.app.domain.csv.CsvCodec
+import de.volab.app.privacy.Box
+import de.volab.app.privacy.ImageTools
+import de.volab.app.privacy.OcrJson
+import de.volab.app.privacy.OcrLine
+import de.volab.app.privacy.RedactionResult
+import de.volab.app.privacy.Redactor
+import de.volab.app.ui.common.messageRes
+import de.volab.app.ui.nav.ImportRoute
+import de.volab.app.ui.nav.ImportSource
+import de.volab.app.ui.nav.NO_ID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+sealed interface ImportStep {
+    /** Waiting for the system picker (gallery / CSV) or showing the camera. */
+    data object PickSource : ImportStep
+
+    data object Camera : ImportStep
+
+    data class Crop(val image: Bitmap) : ImportStep
+
+    data object Redacting : ImportStep
+
+    /** Shows exactly what will be sent. [lines] with [excludedLines] apply to TEXT_ONLY. */
+    data class Preview(
+        val redaction: RedactionResult,
+        val mode: AiImportMode,
+        val extraBoxes: List<Box> = emptyList(),
+        val excludedLines: Set<Int> = emptySet(),
+    ) : ImportStep
+
+    data object Sending : ImportStep
+
+    data class Failed(val messageRes: Int, val canRetry: Boolean) : ImportStep
+
+    data class Review(
+        val rows: List<ReviewRow>,
+        val swappedHint: Boolean = false,
+        val fromCsv: Boolean = false,
+    ) : ImportStep
+
+    data class Saved(val count: Int) : ImportStep
+}
+
+@HiltViewModel
+class ImportViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    @ApplicationContext private val context: Context,
+    private val library: LibraryRepository,
+    private val settings: SettingsRepository,
+    private val secrets: SecretStore,
+    private val redactor: Redactor,
+    private val extractor: VocabExtractor,
+) : ViewModel() {
+    private val route = savedStateHandle.toRoute<ImportRoute>()
+    val source = ImportSource.valueOf(route.source)
+
+    private val _step = MutableStateFlow<ImportStep>(if (source == ImportSource.CAMERA) ImportStep.Camera else ImportStep.PickSource)
+    val step: StateFlow<ImportStep> = _step.asStateFlow()
+
+    private val _batches = MutableStateFlow<List<BatchEntity>>(emptyList())
+    val batches: StateFlow<List<BatchEntity>> = _batches.asStateFlow()
+
+    /** Target batch id, or NO_ID for "new batch" with [newBatchName]. */
+    val targetBatch = MutableStateFlow(route.batchId)
+    val newBatchName = MutableStateFlow("")
+
+    private var language: LanguageEntity? = null
+    private var mode: AiImportMode = AiImportMode.TextOnly
+    private var lastInput: ExtractionInput? = null
+    private var job: Job? = null
+
+    init {
+        viewModelScope.launch {
+            language = library.getLanguage(route.languageId)
+            val list = library.getBatches(route.languageId)
+            _batches.value = list
+            if (targetBatch.value == NO_ID) targetBatch.value = list.lastOrNull()?.id ?: NO_ID
+            val lang = language ?: return@launch
+            val learner = library.getLearner(lang.learnerId) ?: return@launch
+            val s = settings.settings.first()
+            mode = ImportPolicy.effective(learner.importPermission, s.privacyMode, s.aiConsentGiven, secrets.hasApiKey.value)
+        }
+    }
+
+    fun languagePair(): LanguageEntity? = language
+
+    // --- Capture ---------------------------------------------------------------------------
+    fun onImagePicked(uri: Uri?) {
+        if (uri == null) return
+        job = viewModelScope.launch {
+            runCatching { ImageTools.load(context, uri) }
+                .onSuccess { _step.value = ImportStep.Crop(it) }
+                .onFailure { _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_image, canRetry = false) }
+        }
+    }
+
+    fun onPhotoTaken(bitmap: Bitmap) {
+        _step.value = ImportStep.Crop(ImageTools.bound(bitmap, ImageTools.MAX_WORK_EDGE))
+    }
+
+    fun rotate() {
+        val s = _step.value as? ImportStep.Crop ?: return
+        _step.value = ImportStep.Crop(ImageTools.rotate(s.image, 90))
+    }
+
+    // --- Crop + privacy pass ---------------------------------------------------------------
+    fun onCropped(left: Int, top: Int, right: Int, bottom: Int) {
+        val s = _step.value as? ImportStep.Crop ?: return
+        val cropped = ImageTools.crop(s.image, left, top, right, bottom)
+        _step.value = ImportStep.Redacting
+        job = viewModelScope.launch {
+            runCatching { redactor.redact(cropped) }
+                .onSuccess { _step.value = ImportStep.Preview(it, mode) }
+                .onFailure { _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_redact, canRetry = false) }
+        }
+    }
+
+    fun addManualBox(box: Box) {
+        val p = _step.value as? ImportStep.Preview ?: return
+        _step.value = p.copy(extraBoxes = p.extraBoxes + box)
+    }
+
+    fun undoManualBox() {
+        val p = _step.value as? ImportStep.Preview ?: return
+        _step.value = p.copy(extraBoxes = p.extraBoxes.dropLast(1))
+    }
+
+    fun toggleLine(index: Int) {
+        val p = _step.value as? ImportStep.Preview ?: return
+        _step.value = p.copy(excludedLines = if (index in p.excludedLines) p.excludedLines - index else p.excludedLines + index)
+    }
+
+    /** Applies manual boxes to the image (or drops covered lines in text mode). */
+    fun finalPreviewImage(p: ImportStep.Preview): Bitmap {
+        if (p.extraBoxes.isEmpty()) return p.redaction.image
+        val out = p.redaction.image.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = android.graphics.Canvas(out)
+        val paint = android.graphics.Paint().apply { color = android.graphics.Color.BLACK }
+        p.extraBoxes.forEach { canvas.drawRect(it.left.toFloat(), it.top.toFloat(), it.right.toFloat(), it.bottom.toFloat(), paint) }
+        return out
+    }
+
+    fun linesToSend(p: ImportStep.Preview): List<OcrLine> =
+        p.redaction.lines.filterIndexed { i, line -> i !in p.excludedLines && p.extraBoxes.none { b -> overlaps(b, line.box) } }
+
+    private fun overlaps(a: Box, b: Box) = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+    // --- Send ------------------------------------------------------------------------------
+    fun send() {
+        val p = _step.value as? ImportStep.Preview ?: return
+        val lang = language
+        val input = when (p.mode) {
+            AiImportMode.Image -> {
+                val jpeg = ImageTools.toUploadJpeg(finalPreviewImage(p))
+                ExtractionInput.Image(jpeg, lang?.sourceLocale, lang?.targetLocale)
+            }
+            AiImportMode.TextOnly -> {
+                val img = p.redaction.image
+                ExtractionInput.Text(OcrJson.build(img.width, img.height, linesToSend(p)), lang?.sourceLocale, lang?.targetLocale)
+            }
+            is AiImportMode.Blocked -> return
+        }
+        lastInput = input
+        runExtraction(input)
+    }
+
+    fun retry() {
+        lastInput?.let(::runExtraction)
+    }
+
+    private fun runExtraction(input: ExtractionInput) {
+        _step.value = ImportStep.Sending
+        job = viewModelScope.launch {
+            extractor.extract(input).fold(
+                onSuccess = { extraction ->
+                    if (extraction.candidates.isEmpty()) {
+                        _step.value = ImportStep.Failed(de.volab.app.R.string.import_nothing_found, canRetry = false)
+                    } else {
+                        val lang = language
+                        val swapped = lang != null &&
+                            ReviewLogic.looksSwapped(extraction.sourceLocale, extraction.targetLocale, lang.sourceLocale, lang.targetLocale)
+                        showReview(ReviewLogic.fromCandidates(extraction.candidates), swapped, fromCsv = false)
+                    }
+                },
+                onFailure = { _step.value = ImportStep.Failed(it.messageRes(), canRetry = true) },
+            )
+            // The input (image bytes / text) is no longer needed after a successful call.
+            if (_step.value is ImportStep.Review) lastInput = null
+        }
+    }
+
+    // --- CSV -------------------------------------------------------------------------------
+    fun onCsvPicked(uri: Uri?) {
+        if (uri == null) return
+        job = viewModelScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+            }
+            val candidates = text?.let { CsvCodec.csvToVocab(it) }.orEmpty()
+            if (candidates.isEmpty()) {
+                _step.value = ImportStep.Failed(de.volab.app.R.string.import_csv_empty, canRetry = false)
+            } else {
+                showReview(ReviewLogic.fromCandidates(candidates), swapped = false, fromCsv = true)
+            }
+        }
+    }
+
+    // --- Review ----------------------------------------------------------------------------
+    private suspend fun showReview(rows: List<ReviewRow>, swapped: Boolean, fromCsv: Boolean) {
+        val existing = library.getVocabForLanguage(route.languageId)
+        _step.value = ImportStep.Review(ReviewLogic.markDuplicates(rows, existing), swapped, fromCsv)
+    }
+
+    private fun updateRows(block: (List<ReviewRow>) -> List<ReviewRow>) {
+        val r = _step.value as? ImportStep.Review ?: return
+        _step.value = r.copy(rows = block(r.rows))
+    }
+
+    fun editRow(row: ReviewRow) = updateRows { rows -> rows.map { if (it.key == row.key) row else it } }
+
+    fun deleteRow(key: Int) = updateRows { rows -> rows.filterNot { it.key == key } }
+
+    fun mergeWithNext(key: Int) = updateRows { rows -> ReviewLogic.mergeWithNext(rows, rows.indexOfFirst { it.key == key }) }
+
+    fun swapColumns() {
+        val r = _step.value as? ImportStep.Review ?: return
+        viewModelScope.launch { showReview(ReviewLogic.swapAll(r.rows), swapped = false, fromCsv = r.fromCsv) }
+    }
+
+    fun recheckDuplicates() {
+        val r = _step.value as? ImportStep.Review ?: return
+        viewModelScope.launch { showReview(r.rows, r.swappedHint, r.fromCsv) }
+    }
+
+    fun save() {
+        val r = _step.value as? ImportStep.Review ?: return
+        viewModelScope.launch {
+            val batchId = targetBatch.value.takeIf { it != NO_ID } ?: library.addBatch(
+                route.languageId,
+                newBatchName.value.ifBlank { context.getString(de.volab.app.R.string.import_default_batch) },
+            )
+            val entities = ReviewLogic.toEntities(r.rows, batchId)
+            library.addVocabList(entities)
+            _step.value = ImportStep.Saved(entities.size)
+        }
+    }
+
+    fun cancelWork() {
+        job?.cancel()
+    }
+}

@@ -63,3 +63,6 @@ const val NO_ID = -1L
 fun List<Long>.toIdString() = joinToString(",")
 
 fun String.toIdList(): List<Long> = split(',').mapNotNull { it.trim().toLongOrNull() }
+
+@Serializable
+object ParentLearningRoute
