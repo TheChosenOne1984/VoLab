@@ -28,18 +28,38 @@ enum class AnswerType { FLASHCARD, TYPED, MULTIPLE_CHOICE, SPEECH, LISTEN, SCRAM
 data class ProviderConfig(
     val baseUrl: String = DEFAULT_BASE_URL,
     val model: String = DEFAULT_MODEL,
-    /** OpenRouter only: route only to providers that neither store nor train on data (ZDR). */
+    /** Routers (OpenRouter, EUrouter) only: route only to providers that neither store nor train on data (ZDR). */
     val strictProviderPrivacy: Boolean = true,
 ) {
-    val isOpenRouter: Boolean
-        get() = runCatching { java.net.URI(baseUrl.trim()).host?.lowercase() }.getOrNull()
-            ?.let { it == "openrouter.ai" || it.endsWith(".openrouter.ai") } == true
+    /** Which service the base URL points to, derived from the host (no extra setting to keep in sync). */
+    val service: AiService
+        get() {
+            val host = runCatching { java.net.URI(baseUrl.trim()).host?.lowercase() }.getOrNull() ?: return AiService.OTHER
+            fun isHost(domain: String) = host == domain || host.endsWith(".$domain")
+            return when {
+                isHost("openrouter.ai") -> AiService.OPENROUTER
+                isHost("eurouter.ai") -> AiService.EUROUTER
+                else -> AiService.OTHER
+            }
+        }
+
+    val isOpenRouter: Boolean get() = service == AiService.OPENROUTER
+
+    /** A router that forwards to model providers, understands the "provider" routing object and needs a key. */
+    val isRouter: Boolean get() = service != AiService.OTHER
 
     companion object {
         const val DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
         const val DEFAULT_MODEL = "openai/gpt-5-mini"
+        const val EUROUTER_BASE_URL = "https://api.eurouter.ai/api/v1"
+
+        /** Mistral (EU company), served only by EU providers; reads images and supports structured output. */
+        const val EUROUTER_MODEL = "mistral-small-4"
     }
 }
+
+/** OPENROUTER: openrouter.ai (USA). EUROUTER: eurouter.ai (Netherlands, EU-hosted providers only). */
+enum class AiService { OPENROUTER, EUROUTER, OTHER }
 
 data class AppSettings(
     val provider: ProviderConfig = ProviderConfig(),

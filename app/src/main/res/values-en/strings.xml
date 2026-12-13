@@ -135,7 +135,7 @@
     <string name="ai_consent_title">Allow AI import?</string>
     <string name="ai_consent_card_title">Data goes to the internet</string>
     <string name="ai_consent_short">With photo import, VoLab sends data to an AI on the internet. The AI finds the words. Before that, the app blacks out faces and personal details, and you always see exactly what is sent.</string>
-    <string name="ai_consent_details">What is sent?\n• “Text only”: only the text the device recognised on the photo, with the position of each line. No photo.\n• “Photo”: the cropped, redacted section – downscaled and without image info such as location or camera (EXIF).\n• Plus a fixed instruction for the AI and the languages (e.g. German → English).\n\nWhat is NOT sent?\nChildren\'s names, progress, device IDs or other data from the app.\n\nWhere to?\nTo the AI service you set up (default: OpenRouter). OpenRouter forwards the request to the provider of the chosen AI model. The terms of use and privacy policies of OpenRouter and the model provider apply.\n\nCosts?\nRequests are billed to your account with the AI service.\n\nYou can turn AI import off again at any time.</string>
+    <string name="ai_consent_details">What is sent?\n• “Text only”: only the text the device recognised on the photo, with the position of each line. No photo.\n• “Photo”: the cropped, redacted section – downscaled and without image info such as location or camera (EXIF).\n• Plus a fixed instruction for the AI and the languages (e.g. German → English).\n\nWhat is NOT sent?\nChildren\'s names, progress, device IDs or other data from the app.\n\nWhere to?\nTo the AI service you set up (default: OpenRouter; alternatively e.g. EUrouter with servers only in the EU). The service forwards the request to the provider of the chosen AI model. The terms of use and privacy policies of the AI service and the model provider apply.\n\nCosts?\nRequests are billed to your account with the AI service.\n\nYou can turn AI import off again at any time.</string>
     <string name="ai_local_first_title">It also works without AI</string>
     <string name="ai_local_first_short">Typing words by hand and CSV import always work – completely offline.</string>
     <string name="ai_consent_accept">Understood – allow AI import</string>
@@ -153,12 +153,15 @@
     <string name="provider_title">AI service</string>
     <string name="provider_where_title">Where does the data go?</string>
     <string name="provider_where_openrouter">To OpenRouter and on to the provider of the model “%1$s”. Their terms of use apply.</string>
+    <string name="provider_where_eurouter">To EUrouter (Netherlands) and on to a provider in the EU that runs the model “%1$s”. Their terms of use apply.</string>
+    <string name="provider_where_eurouter_more">EUrouter is an intermediary like OpenRouter, but based in the EU: the request only goes to providers with servers in the EU (e.g. Mistral, Scaleway, OVHcloud). For some models that is the EU branch of a US company (e.g. Microsoft for GPT, Amazon for Claude) – the servers are still in the EU. According to EUrouter, requests and answers are not stored and not used for training. With “Only providers that store nothing”, VoLab also sends this as a condition with every request (data_collection: deny, zdr: true). The preset model “mistral-small-4” is made by Mistral in France.</string>
     <string name="provider_where_other">To the server “%1$s”. The terms of use of this service apply.</string>
     <string name="provider_where_openrouter_more">OpenRouter is an intermediary: it receives the request and forwards it to a provider that runs the chosen model (e.g. OpenAI, Google, Anthropic). With “Only providers that store nothing”, VoLab asks with every request that only providers that do not store data or use it for training may be used (data_collection: deny, zdr: true). This sometimes means fewer models are available.</string>
     <string name="provider_where_other_more">VoLab sends the request directly to this address. What happens to the data there is up to the operator. Your own server at home (e.g. Ollama or LM Studio) keeps the data in your home.</string>
     <string name="provider_terms">Terms of use</string>
     <string name="provider_privacy">Privacy policy</string>
     <string name="provider_preset_openrouter">OpenRouter</string>
+    <string name="provider_preset_eurouter">EUrouter (EU)</string>
     <string name="provider_preset_openai">OpenAI</string>
     <string name="provider_preset_custom">Own server</string>
     <string name="provider_url">Address (base URL)</string>
@@ -175,6 +178,7 @@
     <string name="key_title">API key</string>
     <string name="key_notice_title">With the key, data goes to the AI</string>
     <string name="key_notice_openrouter">With this key, VoLab sends text or photos to OpenRouter and the AI provider during photo import. The terms of OpenRouter and the model provider apply. Costs are billed to your OpenRouter account.</string>
+    <string name="key_notice_eurouter">With this key, VoLab sends text or photos to EUrouter and an AI provider in the EU during photo import. The terms of EUrouter and the model provider apply. Costs are billed to your EUrouter account.</string>
     <string name="key_notice_other">With this key, VoLab sends text or photos to the service entered above during photo import. Its terms of use apply. Costs are billed to your account there.</string>
     <string name="key_notice_more">The key is stored encrypted on this device (Android Keystore). It is never exported, never shown and never logged. Tip: set a spending limit for the key with the provider.</string>
     <string name="key_label">Paste API key</string>

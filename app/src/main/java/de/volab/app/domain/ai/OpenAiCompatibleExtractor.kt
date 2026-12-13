@@ -47,7 +47,7 @@ class StoredProviderSource @Inject constructor(private val settings: SettingsRep
 }
 
 /**
- * OpenAI-compatible chat completions client (OpenRouter by default; also OpenAI, proxies,
+ * OpenAI-compatible chat completions client (OpenRouter by default; also EUrouter, OpenAI, proxies,
  * Ollama / LM Studio). Never logs keys or payloads: no logging interceptor is installed.
  */
 @Singleton
@@ -74,8 +74,8 @@ class OpenAiCompatibleExtractor internal constructor(
         val config = source.config()
         val key = source.apiKey()
         if (!allowUrl(config.baseUrl)) throw ExtractionError.Other(0)
-        if (config.isOpenRouter) {
-            // Validates the key without spending credits.
+        if (config.isRouter) {
+            // Validates the key without spending credits (OpenRouter and EUrouter both offer GET /key).
             call(get("${config.baseUrl}/key", key)) { resp ->
                 if (!resp.isSuccessful) throw mapError(resp.code, resp.peekBody(4096).string())
             }
@@ -183,14 +183,17 @@ class OpenAiCompatibleExtractor internal constructor(
                 }
             }
         }
-        if (config.isOpenRouter) {
+        if (config.isRouter) {
             putJsonObject("provider") {
                 if (config.strictProviderPrivacy) {
                     // Only providers that do not store/train on data, and zero data retention.
                     put("data_collection", "deny")
                     put("zdr", true)
                 }
-                if (structured) put("require_parameters", true)
+                // OpenRouter only: EUrouter answers unknown/unsupported provider fields with 400, and
+                // "require_parameters" is not in its documented list. Without it, an unsupported
+                // response_format still leads to the prompt-only fallback.
+                if (structured && config.isOpenRouter) put("require_parameters", true)
             }
         }
     }

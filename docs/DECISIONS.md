@@ -110,13 +110,32 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## KI-Anbindung (OpenRouter, gegen die Doku geprüft)
 
+- **EUrouter als zweiter Vermittler (Kai, Dez. 2026).** EUrouter (EUrouter B.V., Amsterdam) ist OpenAI-kompatibel
+  wie OpenRouter, leitet aber nur an Anbieter mit Servern in der EU weiter. Geprüft gegen die Doku auf eurouter.ai
+  (Quickstart, API-Referenz, Routing, AGB, Datenschutz, AV-Vertrag):
+  - Base-URL `https://api.eurouter.ai/api/v1`, `Authorization: Bearer eur_…`. Erkennung wie bei OpenRouter über
+    den Host (`eurouter.ai` und Subdomains, keine Look-alikes) → keine zusätzliche Einstellung, bestehende
+    Konfigurationen bleiben gültig, keine Migration.
+  - Eigene Voreinstellung im Elternbereich mit eigenem Hinweis „Wohin gehen die Daten?“ (kurz + „Mehr“) und
+    Links zu AGB/Datenschutz von EUrouter. Der Hinweis nennt offen, dass bei manchen Modellen die EU-Niederlassung
+    einer US-Firma rechnet (GPT über Microsoft, Claude über Amazon).
+  - Standardmodell `mistral-small-4`: Mistral (Frankreich), nur EU-Anbieter (Mistral, Aki, Regolo), liest Bilder,
+    unterstützt strukturierte Ausgabe, günstig. Geprüft über die öffentliche Modell-Liste `GET /models`.
+  - `provider: { data_collection: "deny", zdr: true }` wird auch an EUrouter geschickt (beide Felder dokumentiert).
+    `require_parameters` **nicht**: EUrouter beantwortet unbekannte `provider`-Felder mit HTTP 400, und dieses Feld
+    ist dort nicht dokumentiert. Unterstützt ein Modell kein JSON-Schema, greift der bestehende Zweitversuch.
+  - Verbindungstest: `GET /key` (prüft den Schlüssel ohne Kosten) und `GET /models`.
+  - Standard bleibt OpenRouter (frühere Vorgabe); EUrouter ist eine gleichwertige Wahl.
+  - Nicht mit echtem Schlüssel getestet (keiner vorhanden). Unit-Tests gegen MockWebServer decken Anfrage und
+    Verbindungstest ab.
+
 - Die KI bekommt das Sprachpaar der Liste mit („source is in German, target is in Latin“). Neu im Prompt: Stehen
   nach dem Stichwort weitere Formen (Latein „amicus, -i m.“, „laudare, laudo, laudavi, laudatum“), kommt nur das
   Stichwort ins Wortfeld und der Rest unverändert in „Notizen“. So prüft die App beim Lernen das Stichwort, und
   die Formen bleiben sichtbar. Längenzeichen bleiben wie geschrieben.
 
-- `provider: { data_collection: "deny", zdr: true }` ist Standard (abschaltbar in den Einstellungen, nur bei
-  OpenRouter angezeigt). Bei strukturierter Ausgabe zusätzlich `require_parameters: true`, damit nur Anbieter
+- `provider: { data_collection: "deny", zdr: true }` ist Standard (abschaltbar in den Einstellungen, bei
+  OpenRouter und EUrouter angezeigt). Bei strukturierter Ausgabe zusätzlich `require_parameters: true`, damit nur Anbieter
   gewählt werden, die das JSON-Schema wirklich unterstützen.
 - Strukturierte Ausgabe über `response_format: { type: "json_schema", json_schema: { name, strict: true, schema } }`.
   Lehnt ein Endpunkt das ab, folgt automatisch ein zweiter Versuch mit reinem JSON-Prompting; der Parser ist
@@ -146,7 +165,7 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
   404 mit „model“ → Modell nicht gefunden, 429 → Ratenlimit (oder Guthaben, wenn „quota“ im Text), 408/504/524 →
   Zeitüberschreitung, 503 mit Routing-Hinweis → kein Anbieter erfüllt die Datenschutz-Anforderungen (mit Hinweis). Wiederholung bei
   Zeitüberschreitung/Ratenlimit/Serverfehler: 3 Versuche mit exponentiellem Backoff.
-- **Verbindungstest ohne Nutzerdaten:** `GET /key` (nur OpenRouter, kostet kein Guthaben) und `GET /models` mit
+- **Verbindungstest ohne Nutzerdaten:** `GET /key` (OpenRouter und EUrouter, kostet kein Guthaben) und `GET /models` mit
   Prüfung, ob das Modell existiert.
 - `HTTP-Referer`/`X-Title` werden nicht gesendet (optional, würden nur App-Infos an OpenRouter geben).
 - **Abweichung von der Vorgabe:** `extract()` liefert `Result<Extraction>` statt `Result<List<VocabCandidate>>`, weil
@@ -283,16 +302,16 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (124):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (127):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden.
-- **Instrumentierte Tests (25):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+- **Instrumentierte Tests (26):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
   fast richtig/nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich, Latein in der
   Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen), Karteikarte per Wischen, „Los!“ ohne
-  Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album. Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
+  Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album, EUrouter-Voreinstellung im Elternbereich. Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
 - **Nicht automatisiert:** Kamera-/Galerie-Import mit echtem Foto (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

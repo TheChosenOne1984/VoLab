@@ -1,6 +1,7 @@
 package de.volab.app.domain.ai
 
 import com.google.common.truth.Truth.assertThat
+import de.volab.app.data.settings.AiService
 import de.volab.app.data.settings.ProviderConfig
 import java.net.InetAddress
 import java.util.concurrent.TimeUnit
@@ -214,6 +215,46 @@ class OpenAiCompatibleExtractorTest {
         val noDns = OkHttpClient.Builder().dns { throw java.net.UnknownHostException(it) }.build()
         val offline = OpenAiCompatibleExtractor(source, noDns, backoffBaseMs = 1)
         assertThat(offline.extract(text()).exceptionOrNull()).isInstanceOf(ExtractionError.NoNetwork::class.java)
+    }
+
+    @Test
+    fun `eurouter gets privacy routing but no openrouter-only fields`() = runTest {
+        config = ProviderConfig(baseUrl = "http://api.eurouter.ai:${server.port}/api/v1", model = "mistral-small-4")
+        server.enqueue(json(200, okBody))
+        extractor().extract(text()).getOrThrow()
+        val body = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+        assertThat(body["response_format"]!!.jsonObject["type"]!!.jsonPrimitive.content).isEqualTo("json_schema")
+        val provider = body["provider"]!!.jsonObject
+        assertThat(provider["data_collection"]!!.jsonPrimitive.content).isEqualTo("deny")
+        assertThat(provider["zdr"]!!.jsonPrimitive.boolean).isTrue()
+        // EUrouter rejects unknown provider fields with 400.
+        assertThat(provider.containsKey("require_parameters")).isFalse()
+    }
+
+    @Test
+    fun `eurouter test connection validates the key first`() = runTest {
+        config = ProviderConfig(baseUrl = "http://api.eurouter.ai:${server.port}/api/v1", model = "mistral-small-4")
+        server.enqueue(json(200, """{"data":{"name":"x"}}"""))
+        server.enqueue(json(200, """{"object":"list","data":[{"id":"mistral-small-4"}]}"""))
+        assertThat(extractor().testConnection().isSuccess).isTrue()
+        assertThat(server.takeRequest().url.encodedPath).isEqualTo("/api/v1/key")
+        assertThat(server.takeRequest().url.encodedPath).isEqualTo("/api/v1/models")
+
+        // EUrouter error shape: {"error":{"code":..,"message":..,"type":..}}
+        server.enqueue(json(401, """{"error":{"code":401,"message":"Invalid API key","type":"authentication_error"}}"""))
+        assertThat(extractor().testConnection().exceptionOrNull()).isInstanceOf(ExtractionError.InvalidKey::class.java)
+    }
+
+    @Test
+    fun `service is detected from the host`() {
+        assertThat(ProviderConfig().service).isEqualTo(AiService.OPENROUTER)
+        assertThat(ProviderConfig(ProviderConfig.EUROUTER_BASE_URL).service).isEqualTo(AiService.EUROUTER)
+        assertThat(ProviderConfig("https://www.eurouter.ai/api/v1").service).isEqualTo(AiService.EUROUTER)
+        assertThat(ProviderConfig("https://api.openai.com/v1").service).isEqualTo(AiService.OTHER)
+        // Look-alike hosts are not the real services.
+        assertThat(ProviderConfig("https://eurouter.ai.evil.example/v1").service).isEqualTo(AiService.OTHER)
+        assertThat(ProviderConfig("https://noteurouter.ai/v1").service).isEqualTo(AiService.OTHER)
+        assertThat(ProviderConfig("http://192.168.0.10:11434/v1").isRouter).isFalse()
     }
 
     @Test

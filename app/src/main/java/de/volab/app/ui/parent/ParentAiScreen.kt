@@ -2,6 +2,7 @@ package de.volab.app.ui.parent
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -52,6 +53,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.R
 import de.volab.app.data.secure.SecretStore
+import de.volab.app.data.settings.AiService
 import de.volab.app.data.settings.AppSettings
 import de.volab.app.data.settings.PrivacyMode
 import de.volab.app.data.settings.ProviderConfig
@@ -133,6 +135,7 @@ class ParentAiViewModel @Inject constructor(
 
 private enum class Preset(val url: String, val model: String) {
     OPENROUTER(ProviderConfig.DEFAULT_BASE_URL, ProviderConfig.DEFAULT_MODEL),
+    EUROUTER(ProviderConfig.EUROUTER_BASE_URL, ProviderConfig.EUROUTER_MODEL),
     OPENAI("https://api.openai.com/v1", "gpt-5-mini"),
     CUSTOM("http://192.168.0.10:11434/v1", "llama3.2-vision"),
 }
@@ -159,7 +162,7 @@ fun ParentAiScreen(onBack: () -> Unit, vm: ParentAiViewModel = hiltViewModel()) 
                 HorizontalDivider()
                 KeySection(s.provider, hasKey, onSave = vm::saveKey, onDelete = vm::deleteKey)
                 HorizontalDivider()
-                TestSection(test, enabled = hasKey || !s.provider.isOpenRouter, onTest = vm::runTest)
+                TestSection(test, enabled = hasKey || !s.provider.isRouter, onTest = vm::runTest)
                 HorizontalDivider()
                 OutlinedButton(onClick = { confirmOff = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.ai_turn_off))
@@ -240,26 +243,39 @@ private fun ProviderSection(config: ProviderConfig, onSave: (ProviderConfig) -> 
     SectionTitle(stringResource(R.string.provider_title), Modifier.padding(0.dp))
     NoticeCard(
         title = stringResource(R.string.provider_where_title),
-        short = if (draft.isOpenRouter) {
-            stringResource(R.string.provider_where_openrouter, model)
-        } else {
-            stringResource(R.string.provider_where_other, host)
+        short = when (draft.service) {
+            AiService.OPENROUTER -> stringResource(R.string.provider_where_openrouter, model)
+            AiService.EUROUTER -> stringResource(R.string.provider_where_eurouter, model)
+            AiService.OTHER -> stringResource(R.string.provider_where_other, host)
         },
-        details = stringResource(if (draft.isOpenRouter) R.string.provider_where_openrouter_more else R.string.provider_where_other_more),
+        details = stringResource(
+            when (draft.service) {
+                AiService.OPENROUTER -> R.string.provider_where_openrouter_more
+                AiService.EUROUTER -> R.string.provider_where_eurouter_more
+                AiService.OTHER -> R.string.provider_where_other_more
+            },
+        ),
     )
-    if (draft.isOpenRouter) {
+    val legal = when (draft.service) {
+        AiService.OPENROUTER -> "https://openrouter.ai/terms" to "https://openrouter.ai/privacy"
+        AiService.EUROUTER -> "https://www.eurouter.ai/terms" to "https://www.eurouter.ai/privacy"
+        AiService.OTHER -> null
+    }
+    if (legal != null) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { uri.openUri("https://openrouter.ai/terms") }) { Text(stringResource(R.string.provider_terms)) }
-            TextButton(onClick = { uri.openUri("https://openrouter.ai/privacy") }) { Text(stringResource(R.string.provider_privacy)) }
+            TextButton(onClick = { uri.openUri(legal.first) }) { Text(stringResource(R.string.provider_terms)) }
+            TextButton(onClick = { uri.openUri(legal.second) }) { Text(stringResource(R.string.provider_privacy)) }
         }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val isOpenAi = url.contains("api.openai.com")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Preset.entries.forEach { p ->
             FilterChip(
                 selected = when (p) {
-                    Preset.OPENROUTER -> draft.isOpenRouter
-                    Preset.OPENAI -> url.contains("api.openai.com")
-                    Preset.CUSTOM -> !draft.isOpenRouter && !url.contains("api.openai.com")
+                    Preset.OPENROUTER -> draft.service == AiService.OPENROUTER
+                    Preset.EUROUTER -> draft.service == AiService.EUROUTER
+                    Preset.OPENAI -> isOpenAi
+                    Preset.CUSTOM -> draft.service == AiService.OTHER && !isOpenAi
                 },
                 onClick = {
                     url = p.url
@@ -270,6 +286,7 @@ private fun ProviderSection(config: ProviderConfig, onSave: (ProviderConfig) -> 
                         stringResource(
                             when (p) {
                                 Preset.OPENROUTER -> R.string.provider_preset_openrouter
+                                Preset.EUROUTER -> R.string.provider_preset_eurouter
                                 Preset.OPENAI -> R.string.provider_preset_openai
                                 Preset.CUSTOM -> R.string.provider_preset_custom
                             },
@@ -304,7 +321,7 @@ private fun ProviderSection(config: ProviderConfig, onSave: (ProviderConfig) -> 
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
-    if (draft.isOpenRouter) {
+    if (draft.isRouter) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(R.string.provider_strict), style = MaterialTheme.typography.titleMedium)
@@ -330,7 +347,13 @@ private fun KeySection(config: ProviderConfig, hasKey: Boolean, onSave: (String)
     SectionTitle(stringResource(R.string.key_title), Modifier.padding(0.dp))
     NoticeCard(
         title = stringResource(R.string.key_notice_title),
-        short = stringResource(if (config.isOpenRouter) R.string.key_notice_openrouter else R.string.key_notice_other),
+        short = stringResource(
+            when (config.service) {
+                AiService.OPENROUTER -> R.string.key_notice_openrouter
+                AiService.EUROUTER -> R.string.key_notice_eurouter
+                AiService.OTHER -> R.string.key_notice_other
+            },
+        ),
         details = stringResource(R.string.key_notice_more),
     )
     if (hasKey && !replacing) {

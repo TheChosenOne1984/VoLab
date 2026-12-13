@@ -38,6 +38,10 @@ Nur diese drei Dinge, und nur wenn ein Elternteil sie einschaltet:
      Anbieter des gewählten Modells weiter. Es gelten die Nutzungsbedingungen und Datenschutzbestimmungen von
      OpenRouter und vom Modellanbieter. VoLab bittet OpenRouter, nur Anbieter zu nutzen, die die Daten nicht
      speichern und nicht zum Training verwenden.
+   - Alternativ lässt sich **EUrouter** (EUrouter B.V., Niederlande) wählen. EUrouter leitet nur an Anbieter mit
+     Servern in der EU weiter und speichert nach eigenen Angaben keine Anfragen und Antworten. Auch hier bittet VoLab
+     zusätzlich um Anbieter ohne Speicherung und ohne Training. Es gelten die Bedingungen von EUrouter
+     (eurouter.ai/terms, eurouter.ai/privacy) und vom Modellanbieter.
    - Pro Kind lässt sich der Import zusätzlich ausschalten oder auf „Nur Text“ beschränken. Es gilt immer die
      strengere Einstellung.
 2. **Online-Spracherkennung.** Im Sprechen-Modus erkennt VoLab die Antwort am liebsten direkt auf dem Gerät. Geht
