@@ -1,0 +1,65 @@
+package de.volab.app.ui.nav
+
+import kotlinx.serialization.Serializable
+
+@Serializable
+object OnboardingRoute
+
+@Serializable
+object HomeRoute
+
+@Serializable
+data class LearnerRoute(val learnerId: Long)
+
+@Serializable
+data class LanguageRoute(val languageId: Long)
+
+@Serializable
+data class LearnSetupRoute(val languageId: Long, val batchId: Long = NO_ID)
+
+/**
+ * One learning session. Lists are passed as comma-separated ids to keep the route simple.
+ * [vocabIds] (optional) restricts the session to these words, e.g. "repeat mistakes".
+ */
+@Serializable
+data class LearnSessionRoute(
+    val languageId: Long,
+    val batchIds: String,
+    val order: String,
+    val direction: String,
+    val answerType: String,
+    val practiceAll: Boolean = false,
+    val vocabIds: String = "",
+)
+
+enum class ImportSource { CAMERA, GALLERY, CSV, TEXT }
+
+@Serializable
+data class ImportRoute(val languageId: Long, val batchId: Long = NO_ID, val source: String)
+
+@Serializable
+object ParentHomeRoute
+
+@Serializable
+object ParentLearnersRoute
+
+@Serializable
+object ParentProviderRoute
+
+@Serializable
+object ParentPrivacyRoute
+
+@Serializable
+object ParentDataRoute
+
+@Serializable
+object ParentAboutRoute
+
+@Serializable
+object ParentSecurityRoute
+
+const val NO_ID = -1L
+
+fun List<Long>.toIdString() = joinToString(",")
+
+fun String.toIdList(): List<Long> = split(',').mapNotNull { it.trim().toLongOrNull() }
