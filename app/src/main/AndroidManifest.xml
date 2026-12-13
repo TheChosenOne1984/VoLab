@@ -9,6 +9,9 @@
 
     <!-- Library-added permissions are reviewed in docs/DECISIONS.md (merged manifest check). -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <!-- ACCESS_NETWORK_STATE is added by ML Kit's transport (and CameraX/media3). It is kept on purpose:
+         on Android 14+ scheduling ML Kit's network-constrained jobs without it throws a SecurityException.
+         It is a normal (install-time) permission and gives no access to personal data. See docs/DECISIONS.md. -->
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
