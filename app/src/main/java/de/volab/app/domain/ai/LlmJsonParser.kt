@@ -100,8 +100,9 @@ object LlmJsonParser {
     }
 
     private fun toCandidate(o: JsonObject): VocabCandidate? {
-        val source = o.string("source", "src", "word", "term", "de")?.trim().orEmpty()
-        val target = o.string("target", "tgt", "translation", "meaning")?.trim().orEmpty()
+        // Phonetic transcriptions are never taken over (Kai): removed here even if the AI ignored the rule.
+        val source = o.string("source", "src", "word", "term", "de")?.let(Phonetics::strip).orEmpty()
+        val target = o.string("target", "tgt", "translation", "meaning")?.let(Phonetics::strip).orEmpty()
         if (source.isEmpty() || target.isEmpty()) return null
         val alts = (o["alternatives"] ?: o["alts"] ?: o["altTargets"])
             ?.let { el ->
@@ -112,14 +113,14 @@ object LlmJsonParser {
                 }
             }
             .orEmpty()
-            .map { it.trim() }
+            .map { Phonetics.strip(it) }
             .filter { it.isNotEmpty() && !it.equals(target, ignoreCase = true) }
             .distinct()
         return VocabCandidate(
             source = source,
             target = target,
             alternatives = alts,
-            notes = o.string("notes", "note")?.trim().orEmpty(),
+            notes = o.string("notes", "note")?.let(Phonetics::strip).orEmpty(),
             sourceFix = SpellingGuard.accept(source, o.string("sourceCorrection", "source_correction", "sourceFix")),
             targetFix = SpellingGuard.accept(target, o.string("targetCorrection", "target_correction", "targetFix")),
         )

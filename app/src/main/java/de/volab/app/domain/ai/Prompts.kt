@@ -21,6 +21,9 @@ internal object Prompts {
               "laudare, laudo, laudavi, laudatum", "magnus, -a, -um"), put only the headword into "source"/"target"
               and copy the remaining forms exactly as written into "notes" (e.g. "-i m.").
             - Keep accents and length marks exactly as written (e.g. Latin "ā", "ē").
+            - Leave out phonetic transcriptions / pronunciation guides completely (e.g. "/dɒɡ/", "[ˈhaʊs]", IPA in
+              slashes or brackets, or a pronunciation column). Never put them into "source", "target", "alternatives"
+              or "notes".
             - Transcribe exactly what is written. NEVER add, complete or invent words that are not visibly on the page,
               even if a phrase looks incomplete (e.g. write "to experience", not "to experience something").
             - Keep the spelling as written, including spelling mistakes. Do not translate, correct or improve entries.
