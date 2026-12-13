@@ -206,6 +206,15 @@
     <string name="speech_cloud_confirm_title">Allow online recognition?</string>
     <string name="speech_cloud_confirm_text">If recognition on the device doesn\'t work, the spoken answer is sent to the system\'s speech recognition service (usually Google) to be turned into text.</string>
     <string name="speech_cloud_confirm">Allow</string>
+    <string name="speech_local_title">Recognition on the device</string>
+    <string name="speech_local_desc">The device needs a language pack per language. It comes from the system (usually Google) and is downloaded once.</string>
+    <string name="speech_local_installed">Ready – works offline</string>
+    <string name="speech_local_downloading">Downloading …</string>
+    <string name="speech_local_downloadable">Language pack missing – can be downloaded</string>
+    <string name="speech_local_unsupported">Not possible on this device</string>
+    <string name="speech_local_no_service">This device has no offline recognition</string>
+    <string name="speech_local_unknown">Unknown – will be tried while practising</string>
+    <string name="speech_local_download">Get language pack</string>
     <string name="mlkit_title">Text and face recognition</string>
     <string name="mlkit_short">Runs on the device with Google ML Kit. Photos and texts are not sent.</string>
     <string name="mlkit_more">To black out details, VoLab uses Google ML Kit directly on the device. According to Google, ML Kit may send anonymous usage and diagnostic data to Google (e.g. how fast recognition was) – but no images and no recognised text. Personal details such as e-mail, phone number or address are detected by VoLab\'s own rules, without any download.</string>
@@ -272,6 +281,8 @@
     <string name="speech_local_unavailable">Speech recognition doesn\'t work on this device without the internet. A parent can allow online recognition. Just type for now.</string>
     <string name="speech_no_recognizer">This device has no speech recognition. Please type.</string>
     <string name="speech_failed">That didn\'t work. Try again or type.</string>
+    <string name="speech_failed_code">Error code %1$d (%2$s)</string>
+    <string name="speech_pack_missing">The language pack for this language is missing. A parent can load it in the parent area. Just type for now.</string>
     <string name="summary_title">Done!</string>
     <string name="summary_repeat">Repeat mistakes</string>
     <string name="import_waiting">Choose a file …</string>

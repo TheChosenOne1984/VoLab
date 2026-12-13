@@ -22,6 +22,9 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
     private val batches = db.batchDao()
     private val vocab = db.vocabDao()
 
+    /** All language tags in use, both sides of all pairs. */
+    fun observeAllLocales(): Flow<List<String>> = languages.observeAllLocales()
+
     // --- Learners -------------------------------------------------------------------------
     fun observeLearners(): Flow<List<LearnerEntity>> = learners.observeAll()
 

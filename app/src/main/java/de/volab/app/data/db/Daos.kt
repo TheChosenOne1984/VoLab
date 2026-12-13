@@ -63,6 +63,10 @@ interface LanguageDao {
 
     @Query("DELETE FROM language WHERE id = :id")
     suspend fun delete(id: Long)
+
+    /** All language tags in use (both sides of all pairs), e.g. for the speech status in the parent area. */
+    @Query("SELECT sourceLocale FROM language UNION SELECT targetLocale FROM language")
+    fun observeAllLocales(): Flow<List<String>>
 }
 
 @Dao

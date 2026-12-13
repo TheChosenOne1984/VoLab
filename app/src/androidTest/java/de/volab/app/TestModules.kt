@@ -16,6 +16,7 @@ import de.volab.app.domain.ai.ExtractionInput
 import de.volab.app.domain.ai.VocabCandidate
 import de.volab.app.domain.ai.VocabExtractor
 import de.volab.app.speech.AnswerListener
+import de.volab.app.speech.OnDeviceStatus
 import de.volab.app.speech.SpeechResult
 import de.volab.app.tts.Speaker
 import java.util.concurrent.ConcurrentLinkedQueue
@@ -58,9 +59,15 @@ object FakeVoice : Speaker, AnswerListener {
     val spoken = CopyOnWriteArrayList<String>()
     val answers = ConcurrentLinkedQueue<SpeechResult>()
 
+    /** On-device status per language; missing = installed. */
+    val status = java.util.concurrent.ConcurrentHashMap<String, OnDeviceStatus>()
+    val downloads = CopyOnWriteArrayList<String>()
+
     fun reset() {
         spoken.clear()
         answers.clear()
+        downloads.clear()
+        status.clear()
     }
 
     override suspend fun speak(text: String, localeTag: String, rate: Float) = true.also { spoken += text }
@@ -74,6 +81,13 @@ object FakeVoice : Speaker, AnswerListener {
     override fun onDeviceAvailable() = true
 
     override suspend fun listen(localeTag: String, cloudAllowed: Boolean): SpeechResult = answers.poll() ?: SpeechResult.NothingHeard
+
+    override suspend fun onDeviceStatus(localeTag: String) = status[localeTag] ?: OnDeviceStatus.INSTALLED
+
+    override suspend fun downloadLanguagePack(localeTag: String) = true.also {
+        downloads += localeTag
+        status[localeTag] = OnDeviceStatus.DOWNLOADING
+    }
 }
 
 @Module

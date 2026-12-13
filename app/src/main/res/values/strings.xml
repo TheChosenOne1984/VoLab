@@ -207,6 +207,15 @@
     <string name="speech_cloud_confirm_title">Online-Erkennung erlauben?</string>
     <string name="speech_cloud_confirm_text">Wenn die Erkennung auf dem Gerät nicht geht, wird die gesprochene Antwort zur Umwandlung in Text an den Spracherkennungsdienst des Systems gesendet (meist Google).</string>
     <string name="speech_cloud_confirm">Erlauben</string>
+    <string name="speech_local_title">Erkennung auf dem Gerät</string>
+    <string name="speech_local_desc">Dafür braucht das Gerät ein Sprachpaket je Sprache. Es kommt vom System (meist Google) und wird einmal geladen.</string>
+    <string name="speech_local_installed">Bereit – läuft ohne Internet</string>
+    <string name="speech_local_downloading">Wird geladen …</string>
+    <string name="speech_local_downloadable">Sprachpaket fehlt – kann geladen werden</string>
+    <string name="speech_local_unsupported">Auf diesem Gerät nicht möglich</string>
+    <string name="speech_local_no_service">Dieses Gerät hat keine Erkennung ohne Internet</string>
+    <string name="speech_local_unknown">Unbekannt – wird beim Üben ausprobiert</string>
+    <string name="speech_local_download">Sprachpaket laden</string>
     <string name="mlkit_title">Text- und Gesichtserkennung</string>
     <string name="mlkit_short">Läuft auf dem Gerät mit Google ML Kit. Fotos und Texte werden dabei nicht gesendet.</string>
     <string name="mlkit_more">Für das Schwärzen nutzt VoLab Google ML Kit direkt auf dem Gerät. Laut Google kann ML Kit dabei anonyme Nutzungs- und Diagnosedaten an Google senden (z. B. wie schnell die Erkennung war) – aber keine Bilder und keine erkannten Texte. Persönliche Angaben wie E-Mail, Telefonnummer oder Adresse erkennt VoLab mit eigenen Regeln, ganz ohne Download.</string>
@@ -273,6 +282,8 @@
     <string name="speech_local_unavailable">Spracherkennung geht auf diesem Gerät nicht ohne Internet. Ein Elternteil kann die Online-Erkennung erlauben. Jetzt einfach tippen.</string>
     <string name="speech_no_recognizer">Dieses Gerät hat keine Spracherkennung. Bitte tippen.</string>
     <string name="speech_failed">Das hat nicht geklappt. Versuch es nochmal oder tippe.</string>
+    <string name="speech_failed_code">Fehlercode %1$d (%2$s)</string>
+    <string name="speech_pack_missing">Das Sprachpaket für diese Sprache fehlt noch. Ein Elternteil kann es im Elternbereich laden. Jetzt einfach tippen.</string>
     <string name="summary_title">Geschafft!</string>
     <string name="summary_repeat">Fehler wiederholen</string>
     <string name="import_waiting">Wähle eine Datei …</string>

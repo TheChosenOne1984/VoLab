@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -22,17 +23,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.R
+import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.settings.AppSettings
 import de.volab.app.data.settings.PrivacyMode
 import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.speech.AnswerListener
+import de.volab.app.speech.OnDeviceStatus
 import de.volab.app.tts.TtsManager
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.NoticeCard
@@ -41,14 +48,39 @@ import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
 import javax.inject.Inject
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class ParentSettingsViewModel @Inject constructor(private val repo: SettingsRepository, private val tts: TtsManager) : ViewModel() {
+class ParentSettingsViewModel @Inject constructor(
+    private val repo: SettingsRepository,
+    private val tts: TtsManager,
+    private val speech: AnswerListener,
+    private val library: LibraryRepository,
+) : ViewModel() {
     val settings: StateFlow<AppSettings?> = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _speechStatus = MutableStateFlow<List<Pair<String, OnDeviceStatus>>>(emptyList())
+
+    /** On-device recognition status per language in use. */
+    val speechStatus: StateFlow<List<Pair<String, OnDeviceStatus>>> = _speechStatus
+
+    fun refreshSpeechStatus() = viewModelScope.launch {
+        val tags = library.observeAllLocales().first().map { it.substringBefore('-').lowercase() }.distinct().sorted()
+        _speechStatus.value = tags.map { it to speech.onDeviceStatus(it) }
+    }
+
+    /** Started by a parent: asks the system to download the on-device language pack. */
+    fun downloadLanguagePack(tag: String) = viewModelScope.launch {
+        speech.downloadLanguagePack(tag)
+        delay(1_500)
+        refreshSpeechStatus()
+    }
 
     fun setMode(mode: PrivacyMode) = viewModelScope.launch { repo.setPrivacyMode(mode) }
 
@@ -71,6 +103,8 @@ class ParentSettingsViewModel @Inject constructor(private val repo: SettingsRepo
 fun ParentPrivacyScreen(onBack: () -> Unit, vm: ParentSettingsViewModel = hiltViewModel()) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val s = settings ?: return
+    val speechStatus by vm.speechStatus.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshSpeechStatus() }
     var confirmCloud by rememberSaveable { mutableStateOf(false) }
     Scaffold(topBar = { VoTopBar(stringResource(R.string.parent_privacy), onBack = onBack) }) { padding ->
         Column(
@@ -101,6 +135,7 @@ fun ParentPrivacyScreen(onBack: () -> Unit, vm: ParentSettingsViewModel = hiltVi
                 checked = s.cloudSpeechAllowed,
                 onChange = { on -> if (on) confirmCloud = true else vm.setCloudSpeech(false) },
             )
+            OnDeviceSpeechSection(speechStatus, vm::downloadLanguagePack)
             HorizontalDivider()
             NoticeCard(
                 title = stringResource(R.string.mlkit_title),
@@ -121,6 +156,38 @@ fun ParentPrivacyScreen(onBack: () -> Unit, vm: ParentSettingsViewModel = hiltVi
             onDismiss = { confirmCloud = false },
         )
     }
+}
+
+@Composable
+private fun OnDeviceSpeechSection(status: List<Pair<String, OnDeviceStatus>>, onDownload: (String) -> Unit) {
+    if (status.isEmpty()) return
+    val uiLocale = LocalConfiguration.current.locales[0]
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.speech_local_title), style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.speech_local_desc), style = MaterialTheme.typography.bodySmall)
+        status.forEach { (tag, st) ->
+            val name = java.util.Locale.forLanguageTag(tag).getDisplayLanguage(uiLocale)
+                .replaceFirstChar { it.uppercase() }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(st.label()), style = MaterialTheme.typography.bodySmall)
+                }
+                if (st == OnDeviceStatus.DOWNLOADABLE) {
+                    OutlinedButton(onClick = { onDownload(tag) }) { Text(stringResource(R.string.speech_local_download)) }
+                }
+            }
+        }
+    }
+}
+
+private fun OnDeviceStatus.label() = when (this) {
+    OnDeviceStatus.INSTALLED -> R.string.speech_local_installed
+    OnDeviceStatus.DOWNLOADING -> R.string.speech_local_downloading
+    OnDeviceStatus.DOWNLOADABLE -> R.string.speech_local_downloadable
+    OnDeviceStatus.UNSUPPORTED -> R.string.speech_local_unsupported
+    OnDeviceStatus.NO_SERVICE -> R.string.speech_local_no_service
+    OnDeviceStatus.UNKNOWN -> R.string.speech_local_unknown
 }
 
 @Composable

@@ -31,6 +31,9 @@ sealed interface SpeechResult {
     /** On-device recognition is not possible and the parent has not allowed the cloud recogniser. */
     data object LocalUnavailable : SpeechResult
 
+    /** On-device recognition would work, but the language pack is not installed (parent can load it). */
+    data object LanguagePackMissing : SpeechResult
+
     data object NoRecognizer : SpeechResult
 
     data object NoPermission : SpeechResult
@@ -38,10 +41,16 @@ sealed interface SpeechResult {
     data class Failed(val code: Int) : SpeechResult
 }
 
+/** On-device recognition status of one language (parent area). */
+enum class OnDeviceStatus { INSTALLED, DOWNLOADING, DOWNLOADABLE, UNSUPPORTED, NO_SERVICE, UNKNOWN }
+
 /**
  * Speech answers. Prefers on-device recognition (API 31+; language support checked on API 33+).
  * The cloud recogniser (the system's default service, usually Google) is used only if
  * [cloudAllowed] is true, i.e. the parent explicitly allowed it.
+ *
+ * Language packs for on-device recognition are never downloaded silently: a parent starts the
+ * download in the parent area ([downloadLanguagePack]).
  */
 @Singleton
 class SpeechInput @Inject constructor(@ApplicationContext private val context: Context) : AnswerListener {
@@ -56,48 +65,81 @@ class SpeechInput @Inject constructor(@ApplicationContext private val context: C
         ) {
             return@withContext SpeechResult.NoPermission
         }
-        if (onDeviceAvailable() && onDeviceSupports(localeTag)) {
-            val r = recognize(localeTag, RecognizerKind.ON_DEVICE)
-            val languageProblem = r is SpeechResult.Failed && r.code in LANGUAGE_ERRORS
-            if (!languageProblem) return@withContext r
+        val support = support(localeTag)
+        val tag = SpeechLocales.fullTag(localeTag, support?.let { it.installed + it.supported }.orEmpty())
+        var packMissing = false
+        if (onDeviceAvailable()) {
+            // Below API 33 we cannot ask, so we simply try.
+            val installed = support?.let { SpeechLocales.has(it.installed, localeTag) } ?: true
+            packMissing = support != null && !installed && SpeechLocales.has(support.supported, localeTag)
+            if (installed) {
+                val r = recognize(SpeechLocales.fullTag(localeTag, support?.installed.orEmpty()), RecognizerKind.ON_DEVICE)
+                val languageProblem = r is SpeechResult.Failed && r.code in LANGUAGE_ERRORS
+                if (!languageProblem) return@withContext r
+            }
         }
         when {
             !SpeechRecognizer.isRecognitionAvailable(context) && !onDeviceAvailable() -> SpeechResult.NoRecognizer
+            !cloudAllowed && packMissing -> SpeechResult.LanguagePackMissing
             !cloudAllowed -> SpeechResult.LocalUnavailable
             !SpeechRecognizer.isRecognitionAvailable(context) -> SpeechResult.NoRecognizer
-            else -> recognize(localeTag, RecognizerKind.CLOUD)
+            else -> recognize(tag, RecognizerKind.CLOUD)
         }
     }
 
-    /** API 33+: asks the on-device service whether the language is installed; triggers a download if supported. */
-    private suspend fun onDeviceSupports(localeTag: String): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true // try and fall back on error
-        return withTimeoutOrNull(3_000) { checkSupport33(localeTag) } ?: true
+    /** Status of on-device recognition for [localeTag], for the parent area. */
+    override suspend fun onDeviceStatus(localeTag: String): OnDeviceStatus = withContext(Dispatchers.Main) {
+        if (!onDeviceAvailable()) return@withContext OnDeviceStatus.NO_SERVICE
+        val s = support(localeTag) ?: return@withContext OnDeviceStatus.UNKNOWN
+        when {
+            SpeechLocales.has(s.installed, localeTag) -> OnDeviceStatus.INSTALLED
+            SpeechLocales.has(s.pending, localeTag) -> OnDeviceStatus.DOWNLOADING
+            SpeechLocales.has(s.supported, localeTag) -> OnDeviceStatus.DOWNLOADABLE
+            else -> OnDeviceStatus.UNSUPPORTED
+        }
+    }
+
+    /** Asks the system to download the on-device language pack (started by a parent). */
+    override suspend fun downloadLanguagePack(localeTag: String): Boolean = withContext(Dispatchers.Main) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !onDeviceAvailable()) return@withContext false
+        val s = support(localeTag) ?: return@withContext false
+        val tag = SpeechLocales.fullTag(localeTag, s.supported)
+        val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+        try {
+            runCatching { recognizer.triggerModelDownload(recognizeIntent(tag)) }.isSuccess
+        } finally {
+            recognizer.destroy()
+        }
+    }
+
+    private class Support(val installed: List<String>, val supported: List<String>, val pending: List<String>)
+
+    /** API 33+: which languages the on-device service has installed / can download. Null if unknown. */
+    private suspend fun support(localeTag: String): Support? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !onDeviceAvailable()) return null
+        return withTimeoutOrNull(3_000) { checkSupport33(localeTag) }
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private suspend fun checkSupport33(localeTag: String): Boolean = suspendCancellableCoroutine { cont ->
+    private suspend fun checkSupport33(localeTag: String): Support? = suspendCancellableCoroutine { cont ->
         val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-        val intent = recognizeIntent(localeTag)
         recognizer.checkRecognitionSupport(
-            intent,
+            recognizeIntent(localeTag),
             ContextCompat.getMainExecutor(context),
             object : RecognitionSupportCallback {
                 override fun onSupportResult(support: RecognitionSupport) {
-                    val lang = localeTag.substringBefore('-')
-                    fun List<String>.has() = any { it.substringBefore('-').equals(lang, ignoreCase = true) }
-                    val installed = support.installedOnDeviceLanguages.has()
-                    if (!installed && support.supportedOnDeviceLanguages.has()) {
-                        // Ask the system to fetch the language pack for next time.
-                        runCatching { recognizer.triggerModelDownload(intent) }
-                    }
                     recognizer.destroy()
-                    if (cont.isActive) cont.resume(installed)
+                    val result = Support(
+                        installed = support.installedOnDeviceLanguages,
+                        supported = support.supportedOnDeviceLanguages,
+                        pending = support.pendingOnDeviceLanguages,
+                    )
+                    if (cont.isActive) cont.resume(result)
                 }
 
                 override fun onError(error: Int) {
                     recognizer.destroy()
-                    if (cont.isActive) cont.resume(false)
+                    if (cont.isActive) cont.resume(null)
                 }
             },
         )
@@ -146,7 +188,9 @@ class SpeechInput @Inject constructor(@ApplicationContext private val context: C
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             },
         )
-        recognizer.startListening(recognizeIntent(localeTag, preferOffline = true))
+        // "Prefer offline" only for the on-device recogniser. For the cloud recogniser it would make
+        // the service fail at once when no offline pack is installed.
+        recognizer.startListening(recognizeIntent(localeTag, preferOffline = kind == RecognizerKind.ON_DEVICE))
         cont.invokeOnCancellation {
             recognizer.cancel()
             recognizer.destroy()

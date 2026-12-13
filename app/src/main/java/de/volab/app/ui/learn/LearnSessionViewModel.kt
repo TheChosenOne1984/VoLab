@@ -60,11 +60,13 @@ sealed interface SpeechUi {
 
     data object LocalUnavailable : SpeechUi
 
+    data object LanguagePackMissing : SpeechUi
+
     data object NoRecognizer : SpeechUi
 
     data object NeedsPermission : SpeechUi
 
-    data object Failed : SpeechUi
+    data class Failed(val code: Int) : SpeechUi
 }
 
 /** Hands-free mode (AnswerType.LISTEN): what the automatic loop is doing right now. */
@@ -228,9 +230,13 @@ class LearnSessionViewModel @Inject constructor(
                     return finishAutoCard(phase)
                 }
                 SpeechResult.NothingHeard -> Unit // listen once more
-                SpeechResult.LocalUnavailable, SpeechResult.NoRecognizer -> {
+                SpeechResult.LocalUnavailable, SpeechResult.NoRecognizer, SpeechResult.LanguagePackMissing -> {
                     speechBroken = true
-                    val ui = if (r == SpeechResult.NoRecognizer) SpeechUi.NoRecognizer else SpeechUi.LocalUnavailable
+                    val ui = when (r) {
+                        SpeechResult.NoRecognizer -> SpeechUi.NoRecognizer
+                        SpeechResult.LanguagePackMissing -> SpeechUi.LanguagePackMissing
+                        else -> SpeechUi.LocalUnavailable
+                    }
                     update { it.copy(auto = null, speech = ui, typedFallback = true) }
                     return
                 }
@@ -239,7 +245,7 @@ class LearnSessionViewModel @Inject constructor(
                     return
                 }
                 is SpeechResult.Failed -> {
-                    update { it.copy(auto = AutoStep.Paused(), speech = SpeechUi.Failed) }
+                    update { it.copy(auto = AutoStep.Paused(), speech = SpeechUi.Failed(r.code)) }
                     return
                 }
             }
@@ -344,9 +350,10 @@ class LearnSessionViewModel @Inject constructor(
                 }
                 SpeechResult.NothingHeard -> update { it.copy(speech = SpeechUi.NothingHeard) }
                 SpeechResult.LocalUnavailable -> update { it.copy(speech = SpeechUi.LocalUnavailable, typedFallback = true) }
+                SpeechResult.LanguagePackMissing -> update { it.copy(speech = SpeechUi.LanguagePackMissing, typedFallback = true) }
                 SpeechResult.NoRecognizer -> update { it.copy(speech = SpeechUi.NoRecognizer, typedFallback = true) }
                 SpeechResult.NoPermission -> update { it.copy(speech = SpeechUi.NeedsPermission) }
-                is SpeechResult.Failed -> update { it.copy(speech = SpeechUi.Failed) }
+                is SpeechResult.Failed -> update { it.copy(speech = SpeechUi.Failed(r.code)) }
             }
         }
     }

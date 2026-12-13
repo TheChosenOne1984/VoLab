@@ -73,4 +73,11 @@ class HandsFreeSessionTest : UiTestBase() {
         compose.waitUntilExists(str(R.string.summary_title))
         compose.waitUntilExists(plural(R.plurals.summary_correct, 2))
     }
+
+    @Test
+    fun missingLanguagePack_explainsAndFallsBackToTyping() {
+        FakeVoice.answers += SpeechResult.LanguagePackMissing
+        startSession()
+        compose.waitUntilExists(str(R.string.speech_pack_missing))
+    }
 }

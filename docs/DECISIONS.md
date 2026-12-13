@@ -164,9 +164,24 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## Sprache (STT/TTS)
 
-- **Spracherkennung zuerst auf dem Gerät** (API 31+ `createOnDeviceSpeechRecognizer`, ab 33 mit Modell-Check und
-  -Download über das System). **Online-Erkennung nur nach ausdrücklicher Erlaubnis im Elternbereich** (Kai);
+- **Spracherkennung zuerst auf dem Gerät** (API 31+ `createOnDeviceSpeechRecognizer`, ab 33 mit Modell-Check über
+  das System). **Online-Erkennung nur nach ausdrücklicher Erlaubnis im Elternbereich** (Kai);
   während sie läuft, zeigt die App ein Wolken-Symbol. Tippen ist immer als Ausweg da.
+- **Fehlerbehebung nach Test auf dem Pixel 10 Pro (Kai: Zuhören brach sofort ab):**
+  - `EXTRA_PREFER_OFFLINE` wurde auch an den Online-Erkenner gegeben. Ohne installiertes Offline-Paket bricht der
+    Dienst dann sofort ab. Jetzt nur noch beim Erkenner auf dem Gerät.
+  - Statt „en“/„de“ bekommt der Erkenner volle Sprach-Tags („en-US“, „de-DE“). Gewählt wird bevorzugt aus der
+    Liste, die der Dienst selbst meldet (Region des Geräts → übliche Region → irgendeine), sonst eine feste
+    Standard-Region (`SpeechLocales`, Unit-getestet).
+  - **Kein stilles Laden von Sprachpaketen mehr.** Vorher hat die App beim Üben heimlich `triggerModelDownload`
+    angestoßen. Jetzt zeigt der Elternbereich (Datenschutz → Spracherkennung) je benutzter Sprache den Stand
+    (bereit / fehlt – kann geladen werden / wird geladen / nicht möglich / keine Offline-Erkennung) und einen
+    Knopf „Sprachpaket laden“. Begründung: Der Download kommt vom System (meist Google) und braucht Datenvolumen –
+    das soll ein Elternteil bewusst auslösen, nicht das Kind nebenbei.
+  - Fehlt nur das Paket und ist Online nicht erlaubt, sagt die App dem Kind genau das („Ein Elternteil kann es im
+    Elternbereich laden“) statt einer allgemeinen Meldung.
+  - Bei „Das hat nicht geklappt“ steht klein der Fehlercode mit Namen darunter (z. B. „Fehlercode 13
+    (LANGUAGE_UNAVAILABLE)“), damit sich Probleme auf echten Geräten eingrenzen lassen.
 - **Modus „Hören & sprechen“** (Kai): Das Gerät liest die Vokabel vor, hört danach automatisch zu und prüft die
   Antwort tolerant (wie im Sprechen-Modus). Richtig → nach 1,2 s nächste Karte. Falsch → die richtige Antwort wird
   vorgelesen, 2 s Zeit zum Lesen (und für „Als richtig zählen“), dann weiter.
@@ -191,14 +206,14 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## Tests
 
-- **Unit-Tests (99):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (104):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung.
-- **Instrumentierte Tests (12, auch bei doppelter Schriftgröße grün):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+- **Instrumentierte Tests (14):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
-  nichts gehört). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
+  nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich. Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
 - **Nicht automatisiert:** Kamera-/Galerie-Import mit echtem Foto (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

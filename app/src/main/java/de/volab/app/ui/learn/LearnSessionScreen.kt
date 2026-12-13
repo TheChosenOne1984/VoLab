@@ -211,7 +211,12 @@ private fun AnswerReveal(card: CardUi, vm: LearnSessionViewModel) {
 @Composable
 private fun Typed(card: CardUi, vm: LearnSessionViewModel) {
     var text by rememberSaveable(card.index) { mutableStateOf("") }
-    if (card.speech == SpeechUi.LocalUnavailable || card.speech == SpeechUi.NoRecognizer) SpeechMessage(card.speech)
+    if (card.speech == SpeechUi.LocalUnavailable ||
+        card.speech == SpeechUi.NoRecognizer ||
+        card.speech == SpeechUi.LanguagePackMissing
+    ) {
+        SpeechMessage(card.speech)
+    }
     if (card.phase == Phase.Asking) {
         OutlinedTextField(
             value = text,
@@ -425,8 +430,9 @@ private fun SpeechMessage(speech: SpeechUi) {
     val res = when (speech) {
         SpeechUi.NothingHeard -> R.string.speech_nothing_heard
         SpeechUi.LocalUnavailable -> R.string.speech_local_unavailable
+        SpeechUi.LanguagePackMissing -> R.string.speech_pack_missing
         SpeechUi.NoRecognizer -> R.string.speech_no_recognizer
-        SpeechUi.Failed -> R.string.speech_failed
+        is SpeechUi.Failed -> R.string.speech_failed
         else -> null
     } ?: return
     Text(
@@ -435,6 +441,34 @@ private fun SpeechMessage(speech: SpeechUi) {
         textAlign = TextAlign.Center,
         modifier = Modifier.padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
     )
+    if (speech is SpeechUi.Failed) {
+        Text(
+            stringResource(R.string.speech_failed_code, speech.code, speechErrorName(speech.code)),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** Technical name of a SpeechRecognizer error, shown small so parents can look it up. */
+internal fun speechErrorName(code: Int): String = when (code) {
+    1 -> "NETWORK_TIMEOUT"
+    2 -> "NETWORK"
+    3 -> "AUDIO"
+    4 -> "SERVER"
+    5 -> "CLIENT"
+    6 -> "SPEECH_TIMEOUT"
+    7 -> "NO_MATCH"
+    8 -> "RECOGNIZER_BUSY"
+    9 -> "INSUFFICIENT_PERMISSIONS"
+    10 -> "TOO_MANY_REQUESTS"
+    11 -> "SERVER_DISCONNECTED"
+    12 -> "LANGUAGE_NOT_SUPPORTED"
+    13 -> "LANGUAGE_UNAVAILABLE"
+    14 -> "CANNOT_CHECK_SUPPORT"
+    15 -> "CANNOT_LISTEN_TO_DOWNLOAD_EVENTS"
+    else -> "?"
 }
 
 @Composable
