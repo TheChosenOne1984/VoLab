@@ -120,6 +120,10 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
     Schließen des Imports gelöscht) bzw. im Modus „Nur Text“ nur den erkannten Text – plus dieselben Regeln wie beim
     API-Prompt und die Bitte, JSON in einem Codeblock zu liefern. Die Anweisung liegt zusätzlich in der
     Zwischenablage, weil manche Apps beim Teilen eines Bildes den Text ignorieren.
+    Kais Test zeigte: Das ist eher die Regel als die Ausnahme. Deshalb ist der Schritt jetzt nicht mehr zu übersehen:
+    ein farbiger Kasten „Wichtig: Anweisung einfügen“ mit drei kurzen Schritten (lange tippen → Einfügen →
+    Absenden), ein Toast über der geöffneten KI-App und nach der Übergabe „Anweisung nochmal kopieren“ (erst nach
+    der PIN, weil die Anweisung im Text-Modus den erkannten Text enthält).
   - Schritt 2: Antwort kopieren und einfügen („Aus Zwischenablage einfügen“). `LlmJsonParser` liest auch Antworten
     mit Text um den Codeblock; danach die normale Prüf-Tabelle. Unlesbare Antwort → klare Meldung, nichts geht verloren.
   - **Nur KI-Apps:** ChatGPT, Claude, Gemini, Le Chat (Mistral), Perplexity – Paketnamen gegen Google Play

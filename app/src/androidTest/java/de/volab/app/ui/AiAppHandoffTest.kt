@@ -20,6 +20,7 @@ import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasExtra
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasType
 import androidx.test.espresso.intent.matcher.IntentMatchers.toPackage
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.volab.app.R
@@ -131,6 +132,18 @@ class AiAppHandoffTest : UiTestBase() {
                 hasExtra(equalTo(Intent.EXTRA_TEXT), containsString("vocabulary")),
             ),
         )
+        // The instruction waits in the clipboard, and the screen says so clearly (many apps take only the picture).
+        compose.waitUntilExists(str(R.string.handoff_clip_title))
+        compose.waitUntilExists(str(R.string.handoff_copy_again))
+        val clip = InstrumentationRegistry.getInstrumentation().run {
+            var text = ""
+            runOnMainSync {
+                val cm = targetContext.getSystemService(android.content.ClipboardManager::class.java)
+                text = cm.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
+            }
+            text
+        }
+        assertThat(clip).contains("vocabulary")
         // The parent area was not unlocked by this.
         assertThat(pins.unlocked.value).isFalse()
 

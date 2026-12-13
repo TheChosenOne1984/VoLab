@@ -356,7 +356,12 @@
     <string name="handoff_answer_label">Antwort der KI</string>
     <string name="handoff_answer_unreadable">Das ist keine lesbare Vokabel-Antwort. Bitte die ganze Antwort der KI kopieren (mit den geschweiften Klammern).</string>
     <string name="handoff_pick_app">Welche KI-App?</string>
-    <string name="handoff_clipboard_hint">Die Anweisung liegt auch in der Zwischenablage – falls sie in der App fehlt, einfach einfügen.</string>
+    <string name="handoff_clipboard_hint">Die Anweisung wird kopiert. Fehlt sie in der App: lange ins Textfeld tippen → „Einfügen“.</string>
+    <string name="handoff_clip_title">Wichtig: Anweisung einfügen</string>
+    <string name="handoff_clip_steps">Viele KI-Apps übernehmen nur das Bild. Deshalb kopiert VoLab die Anweisung beim Öffnen. In der KI-App:\n1. Lange ins Textfeld tippen.\n2. „Einfügen“ wählen.\n3. Absenden.</string>
+    <string name="handoff_copied_toast">Anweisung kopiert: In der KI-App lange ins Textfeld tippen und „Einfügen“ wählen.</string>
+    <string name="handoff_copy_again">Anweisung nochmal kopieren</string>
+    <string name="handoff_copied_again">Kopiert. Jetzt in der KI-App einfügen.</string>
     <string name="handoff_pin_title">Eltern-PIN</string>
     <string name="handoff_pin_text">Nur Eltern geben Daten an eine KI-App weiter.</string>
     <string name="handoff_prompt_label">VoLab-Anweisung</string>

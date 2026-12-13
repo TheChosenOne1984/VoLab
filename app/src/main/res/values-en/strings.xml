@@ -355,7 +355,12 @@
     <string name="handoff_answer_label">AI answer</string>
     <string name="handoff_answer_unreadable">This is not a readable word list. Please copy the AI\'s whole answer (with the curly braces).</string>
     <string name="handoff_pick_app">Which AI app?</string>
-    <string name="handoff_clipboard_hint">The instruction is also on the clipboard – if it is missing in the app, just paste it.</string>
+    <string name="handoff_clipboard_hint">The instruction is copied. If it is missing in the app: long-press the text field → “Paste”.</string>
+    <string name="handoff_clip_title">Important: paste the instruction</string>
+    <string name="handoff_clip_steps">Many AI apps only take the picture. That is why VoLab copies the instruction when opening the app. In the AI app:\n1. Long-press the text field.\n2. Choose “Paste”.\n3. Send.</string>
+    <string name="handoff_copied_toast">Instruction copied: long-press the text field in the AI app and choose “Paste”.</string>
+    <string name="handoff_copy_again">Copy instruction again</string>
+    <string name="handoff_copied_again">Copied. Now paste it in the AI app.</string>
     <string name="handoff_pin_title">Parent PIN</string>
     <string name="handoff_pin_text">Only parents hand data to an AI app.</string>
     <string name="handoff_prompt_label">VoLab instruction</string>

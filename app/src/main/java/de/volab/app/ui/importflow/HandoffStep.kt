@@ -1,6 +1,7 @@
 package de.volab.app.ui.importflow
 
 import android.content.ActivityNotFoundException
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,9 +17,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -62,6 +66,8 @@ internal fun HandoffStep(h: ImportStep.Handoff, vm: ImportViewModel, onCancel: (
     var answer by rememberSaveable { mutableStateOf("") }
     val apps = remember(h.isImage) { AiAppShare.installed(context, h.isImage) }
     val promptLabel = stringResource(R.string.handoff_prompt_label)
+    val copiedToast = stringResource(R.string.handoff_copied_toast)
+    var copiedAgain by rememberSaveable { mutableStateOf(false) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -87,6 +93,14 @@ internal fun HandoffStep(h: ImportStep.Handoff, vm: ImportViewModel, onCancel: (
                 onClick = { if (h.unlocked) pickApp = true else askPin = true },
                 icon = if (h.unlocked) Icons.AutoMirrored.Filled.OpenInNew else Icons.Filled.Lock,
                 modifier = Modifier.fillMaxWidth(),
+            )
+            ClipboardCard(
+                shared = h.shared,
+                onCopyAgain = {
+                    AiAppShare.copyPrompt(context, promptLabel, vm.handoffPrompt)
+                    copiedAgain = true
+                },
+                copiedAgain = copiedAgain,
             )
             if (!h.unlocked) {
                 Text(
@@ -158,6 +172,8 @@ internal fun HandoffStep(h: ImportStep.Handoff, vm: ImportViewModel, onCancel: (
                                     AiAppShare.copyPrompt(context, promptLabel, vm.handoffPrompt)
                                     try {
                                         context.startActivity(AiAppShare.intent(context, app, vm.handoffPrompt, vm.handoffImage))
+                                        // Shown on top of the AI app: most apps take only the picture (Kai's test).
+                                        Toast.makeText(context, copiedToast, Toast.LENGTH_LONG).show()
                                         vm.markShared()
                                     } catch (e: ActivityNotFoundException) {
                                         // App was removed in the meantime: nothing was shared.
@@ -179,6 +195,48 @@ internal fun HandoffStep(h: ImportStep.Handoff, vm: ImportViewModel, onCancel: (
             confirmButton = {},
             dismissButton = { TextButton(onClick = { pickApp = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
+    }
+}
+
+/** Kai: the instruction did not arrive in the AI app, only the photo. Make the clipboard step impossible to miss. */
+@Composable
+private fun ClipboardCard(shared: Boolean, copiedAgain: Boolean, onCopyAgain: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.ContentPaste, contentDescription = null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    stringResource(R.string.handoff_clip_title),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                )
+            }
+            Text(
+                stringResource(R.string.handoff_clip_steps),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            // Only after the parent handed over: the instruction can contain the recognised text.
+            if (shared) {
+                OutlinedButton(onClick = onCopyAgain, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                    Text(stringResource(R.string.handoff_copy_again))
+                }
+                if (copiedAgain) {
+                    Text(
+                        stringResource(R.string.handoff_copied_again),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
+            }
+        }
     }
 }
 
