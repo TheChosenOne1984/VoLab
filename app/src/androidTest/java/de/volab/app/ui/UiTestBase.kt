@@ -1,0 +1,66 @@
+package de.volab.app.ui
+
+import android.content.Context
+import androidx.annotation.PluralsRes
+import androidx.annotation.StringRes
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ActivityScenario
+import androidx.test.platform.app.InstrumentationRegistry
+import dagger.hilt.android.testing.HiltAndroidRule
+import de.volab.app.MainActivity
+import de.volab.app.data.repo.DataWiper
+import javax.inject.Inject
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+
+/**
+ * Starts every test from a clean device state (settings, secrets and PIN wiped),
+ * lets the test seed data, then launches the activity.
+ */
+abstract class UiTestBase {
+    @get:Rule(order = 0)
+    val hilt = HiltAndroidRule(this)
+
+    @get:Rule(order = 1)
+    val compose = createEmptyComposeRule()
+
+    @Inject lateinit var wiper: DataWiper
+
+    private var scenario: ActivityScenario<MainActivity>? = null
+
+    protected val context: Context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    protected fun str(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
+    protected fun plural(@PluralsRes id: Int, n: Int): String = context.resources.getQuantityString(id, n, n)
+
+    @Before
+    fun baseSetUp() {
+        hilt.inject()
+        runBlocking { wiper.wipeEverything() }
+    }
+
+    @After
+    fun baseTearDown() {
+        scenario?.close()
+        runBlocking { wiper.wipeEverything() }
+    }
+
+    protected fun launch() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.waitForIdle()
+    }
+
+    protected fun clickText(text: String) {
+        compose.waitUntilExists(text)
+        compose.onNodeWithText(text).performClick()
+    }
+
+    protected fun enterPin(pin: String) {
+        pin.forEach { clickText(it.toString()) }
+    }
+}
