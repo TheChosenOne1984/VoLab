@@ -4,6 +4,9 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
@@ -67,5 +70,26 @@ class ImportReviewTest : UiTestBase() {
 
         val words = runBlocking { library.getVocabForLanguage(languageId) }.map { it.sourceText }
         assertThat(words).containsExactly("Hund", "Katze", "Maus")
+    }
+
+    @Test
+    fun tappingARowOpensTheEditor_changesAreSaved() {
+        launch()
+        clickText("Ella")
+        clickText("Englisch")
+        clickText(str(R.string.import_title))
+        clickText(str(R.string.import_csv))
+
+        compose.waitUntilExists(str(R.string.review_title))
+        clickText("Katze")
+        compose.waitUntilExists(str(R.string.review_edit_row))
+        compose.onNode(hasText("cat") and hasSetTextAction()).performTextReplacement("kitten")
+        clickText(str(R.string.action_done))
+        compose.waitUntilExists("kitten")
+        clickText(plural(R.plurals.review_save, 2))
+        compose.waitUntilExists(plural(R.plurals.import_saved, 2))
+
+        val targets = runBlocking { library.getVocabForLanguage(languageId) }.map { it.targetText }
+        assertThat(targets).containsExactly("dog", "kitten", "mouse")
     }
 }

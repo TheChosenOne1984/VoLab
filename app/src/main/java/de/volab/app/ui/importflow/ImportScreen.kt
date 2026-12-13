@@ -294,7 +294,7 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
             contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
                 Text(stringResource(R.string.review_title), style = MaterialTheme.typography.titleLarge)
@@ -311,13 +311,6 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
                             TextButton(onClick = vm::swapColumns) { Text(stringResource(R.string.review_swap)) }
                         }
                     }
-                }
-            }
-            item {
-                OutlinedButton(onClick = vm::swapColumns) {
-                    Icon(Icons.Filled.SwapHoriz, contentDescription = null)
-                    Spacer(Modifier.size(8.dp))
-                    Text(stringResource(R.string.review_swap))
                 }
             }
             val fixes = s.rows.count { it.hasSpellingHint }
@@ -337,6 +330,7 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
                 TableHeader(
                     sourceLabel = lang?.let { Languages.displayName(it.sourceLocale) } ?: "",
                     targetLabel = lang?.let { Languages.displayName(it.targetLocale) } ?: "",
+                    onSwap = vm::swapColumns,
                 )
             }
             itemsIndexed(s.rows, key = { _, r -> r.key }) { _, row ->
@@ -413,14 +407,17 @@ private fun BatchPicker(batches: List<BatchEntity>, target: Long, newName: Strin
 }
 
 @Composable
-private fun TableHeader(sourceLabel: String, targetLabel: String) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Spacer(Modifier.width(48.dp))
-        Text(sourceLabel, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-        Text(targetLabel, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+private fun TableHeader(sourceLabel: String, targetLabel: String, onSwap: () -> Unit) {
+    // Same column weights as the rows, so the headers line up; the swap button floats on the right.
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.width(48.dp))
+            Text(sourceLabel, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+            Text(targetLabel, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f).padding(end = 48.dp))
+        }
+        IconButton(onClick = onSwap) {
+            Icon(Icons.Filled.SwapHoriz, contentDescription = stringResource(R.string.review_swap))
+        }
     }
     HorizontalDivider(thickness = 2.dp)
 }
@@ -434,9 +431,9 @@ private fun ReviewTableRow(row: ReviewRow, onToggle: () -> Unit, onClick: () -> 
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 48.dp)
             .clickable(onClickLabel = editLabel, onClick = onClick)
-            .padding(vertical = 4.dp),
+            .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Checkbox(checked = row.include, onCheckedChange = { onToggle() })
@@ -530,15 +527,15 @@ private fun RowEditDialog(
                     Checkbox(checked = draft.include, onCheckedChange = { draft = draft.copy(include = it) })
                     Text(stringResource(R.string.review_include))
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     if (canMerge) {
-                        OutlinedButton(onClick = onMerge) {
+                        OutlinedButton(onClick = onMerge, modifier = Modifier.fillMaxWidth()) {
                             Icon(Icons.Filled.MergeType, contentDescription = null)
                             Spacer(Modifier.width(4.dp))
                             Text(stringResource(R.string.review_merge_short))
                         }
                     }
-                    OutlinedButton(onClick = onDelete) {
+                    OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Filled.Delete, contentDescription = null)
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(R.string.action_delete))

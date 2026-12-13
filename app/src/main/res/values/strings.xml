@@ -233,6 +233,13 @@
     <string name="answer_typed">Eintippen</string>
     <string name="answer_choice">Auswählen</string>
     <string name="answer_speech">Sprechen</string>
+    <string name="answer_listen">Hören &amp; sprechen</string>
+    <string name="answer_listen_desc">Ohne Tippen: Das Gerät liest die Vokabel vor und hört dann zu. Ist die Antwort richtig, geht es gleich weiter. Sonst sagt es die richtige Antwort.</string>
+    <string name="learn_auto_speaking">Hör gut zu …</string>
+    <string name="learn_auto_paused">Pause</string>
+    <string name="learn_auto_nothing">Ich habe nichts gehört. Tippe auf „Weiter“, wenn du bereit bist.</string>
+    <string name="learn_auto_pause">Pause</string>
+    <string name="learn_auto_resume">Weiter</string>
     <string name="learn_start">Los!</string>
     <string name="learn_session_title">Lernen</string>
     <string name="learn_end">Beenden</string>

@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -42,6 +43,7 @@ abstract class UiTestBase {
     fun baseSetUp() {
         hilt.inject()
         runBlocking { wiper.wipeEverything() }
+        de.volab.app.FakeVoice.reset()
     }
 
     @After
@@ -57,6 +59,8 @@ abstract class UiTestBase {
 
     protected fun clickText(text: String) {
         compose.waitUntilExists(text)
+        // Large font sizes push buttons below the fold: scroll there first (if inside a scrollable).
+        runCatching { compose.onNodeWithText(text).performScrollTo() }
         compose.onNodeWithText(text).performClick()
     }
 

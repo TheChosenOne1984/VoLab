@@ -23,19 +23,22 @@ import de.volab.app.domain.match.MatchQuality
 import de.volab.app.domain.srs.Grade
 import de.volab.app.domain.srs.Sm2Scheduler
 import de.volab.app.domain.srs.SrsScheduler
+import de.volab.app.speech.AnswerListener
 import de.volab.app.speech.RecognizerKind
-import de.volab.app.speech.SpeechInput
 import de.volab.app.speech.SpeechResult
-import de.volab.app.tts.TtsManager
+import de.volab.app.tts.Speaker
 import de.volab.app.ui.nav.LearnSessionRoute
 import de.volab.app.ui.nav.toIdList
 import de.volab.app.ui.nav.toIdString
 import javax.inject.Inject
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 sealed interface Phase {
     data object Asking : Phase
@@ -64,6 +67,19 @@ sealed interface SpeechUi {
     data object Failed : SpeechUi
 }
 
+/** Hands-free mode (AnswerType.LISTEN): what the automatic loop is doing right now. */
+sealed interface AutoStep {
+    data object Speaking : AutoStep
+
+    data class Listening(val cloud: Boolean) : AutoStep
+
+    /** Result is shown; on a wrong answer the correct one is read aloud before moving on. */
+    data object ShowingResult : AutoStep
+
+    /** Stopped by the user, by leaving the app, or because nothing was heard twice. */
+    data class Paused(val nothingHeard: Boolean = false) : AutoStep
+}
+
 data class CardUi(
     val item: StudyItem,
     val index: Int,
@@ -76,6 +92,8 @@ data class CardUi(
     val lastHeardCloud: Boolean = false,
     /** Speech mode: the child switched to typing for this card. */
     val typedFallback: Boolean = false,
+    /** Only in hands-free mode. */
+    val auto: AutoStep? = null,
 )
 
 sealed interface SessionUi {
@@ -96,8 +114,8 @@ class LearnSessionViewModel @Inject constructor(
     private val library: LibraryRepository,
     private val reviews: ReviewRepository,
     private val settingsRepo: SettingsRepository,
-    private val tts: TtsManager,
-    private val speech: SpeechInput,
+    private val tts: Speaker,
+    private val speech: AnswerListener,
     private val clock: Clock,
 ) : ViewModel() {
     val route = savedStateHandle.toRoute<LearnSessionRoute>()
@@ -118,6 +136,10 @@ class LearnSessionViewModel @Inject constructor(
     private var sessionId = 0L
     private var startedAt = 0L
     private var listenJob: Job? = null
+    private var autoJob: Job? = null
+
+    /** Speech recognition is not usable on this device: hands-free cards fall back to typing. */
+    private var speechBroken = false
 
     init {
         viewModelScope.launch { load(practiceAll = route.practiceAll) }
@@ -171,8 +193,89 @@ class LearnSessionViewModel @Inject constructor(
             val distractors = SessionPlanner.distractors(item, pool)
             if (distractors.isEmpty()) type = AnswerType.FLASHCARD else options = (distractors + item.answer).shuffled()
         }
-        _ui.value = SessionUi.Card(CardUi(item, index, items.size, type, options), language)
-        if (settings.ttsAutoPlay || type == AnswerType.SPEECH) speakPrompt()
+        val handsFree = type == AnswerType.LISTEN
+        _ui.value = SessionUi.Card(
+            CardUi(item, index, items.size, type, options, typedFallback = handsFree && speechBroken),
+            language,
+        )
+        when {
+            handsFree && !speechBroken -> startAuto()
+            settings.ttsAutoPlay || type == AnswerType.SPEECH -> speakPrompt()
+        }
+    }
+
+    // --- Hands-free ("Hören & sprechen") ---------------------------------------------------
+    private fun startAuto() {
+        autoJob?.cancel()
+        autoJob = viewModelScope.launch { runAutoCard() }
+    }
+
+    private suspend fun runAutoCard() {
+        val c = card() ?: return
+        (c.phase as? Phase.Checked)?.let { return finishAutoCard(it) }
+        update { it.copy(auto = AutoStep.Speaking, speech = SpeechUi.Idle) }
+        tts.speakAndWait(c.item.prompt, promptLocale(c.item), settings.ttsRate)
+        // Let the speaker go quiet so the microphone doesn't pick up the end of the prompt.
+        delay(AUTO_AFTER_SPEECH_MS)
+        repeat(AUTO_LISTEN_ATTEMPTS) {
+            val cloud = settings.cloudSpeechAllowed && !speech.onDeviceAvailable()
+            update { it.copy(auto = AutoStep.Listening(cloud), speech = SpeechUi.Listening(cloud)) }
+            when (val r = speech.listen(answerLocale(c.item), settings.cloudSpeechAllowed)) {
+                is SpeechResult.Heard -> {
+                    val result = matcher.match(r.alternatives, c.item.acceptedAnswers, answerLocale(c.item))
+                    val phase = Phase.Checked(result.quality, result.bestCandidate ?: r.alternatives.first())
+                    update { it.copy(speech = SpeechUi.Idle, lastHeardCloud = r.kind == RecognizerKind.CLOUD, phase = phase) }
+                    return finishAutoCard(phase)
+                }
+                SpeechResult.NothingHeard -> Unit // listen once more
+                SpeechResult.LocalUnavailable, SpeechResult.NoRecognizer -> {
+                    speechBroken = true
+                    val ui = if (r == SpeechResult.NoRecognizer) SpeechUi.NoRecognizer else SpeechUi.LocalUnavailable
+                    update { it.copy(auto = null, speech = ui, typedFallback = true) }
+                    return
+                }
+                SpeechResult.NoPermission -> {
+                    update { it.copy(auto = AutoStep.Paused(), speech = SpeechUi.NeedsPermission) }
+                    return
+                }
+                is SpeechResult.Failed -> {
+                    update { it.copy(auto = AutoStep.Paused(), speech = SpeechUi.Failed) }
+                    return
+                }
+            }
+        }
+        // Nobody answered: wait for the child instead of running through the whole list.
+        update { it.copy(auto = AutoStep.Paused(nothingHeard = true), speech = SpeechUi.Idle) }
+    }
+
+    private suspend fun finishAutoCard(phase: Phase.Checked) {
+        update { it.copy(auto = AutoStep.ShowingResult) }
+        if (phase.countsAsCorrect) {
+            delay(AUTO_CORRECT_PAUSE_MS)
+        } else {
+            delay(AUTO_BEFORE_ANSWER_MS)
+            card()?.let { tts.speakAndWait(it.item.answer, answerLocale(it.item), settings.ttsRate) }
+            // Time to read the answer – and to tap "count as correct".
+            delay(AUTO_AFTER_ANSWER_MS)
+        }
+        val grade = gradeFor(card()?.phase as? Phase.Checked ?: phase)
+        // Saving the review state and moving on must not be torn apart by a pause.
+        withContext(NonCancellable) { advance(grade) }
+    }
+
+    /** Stops the hands-free loop (pause button, app in background). */
+    fun pauseAuto() {
+        val c = card() ?: return
+        if (c.auto == null || c.auto is AutoStep.Paused) return
+        autoJob?.cancel()
+        tts.stop()
+        update { it.copy(auto = AutoStep.Paused(), speech = SpeechUi.Idle) }
+    }
+
+    fun resumeAuto() {
+        val c = card() ?: return
+        if (c.answerType != AnswerType.LISTEN || c.typedFallback) return
+        startAuto()
     }
 
     private fun card(): CardUi? = (_ui.value as? SessionUi.Card)?.card
@@ -248,9 +351,18 @@ class LearnSessionViewModel @Inject constructor(
         }
     }
 
-    fun useTyping() = update { it.copy(typedFallback = true, speech = SpeechUi.Idle) }
+    fun useTyping() {
+        autoJob?.cancel()
+        listenJob?.cancel()
+        tts.stop()
+        update { it.copy(typedFallback = true, speech = SpeechUi.Idle, auto = null) }
+    }
 
-    fun permissionDenied() = update { it.copy(speech = SpeechUi.Idle, typedFallback = true) }
+    fun permissionDenied() = update { it.copy(speech = SpeechUi.Idle, typedFallback = true, auto = null) }
+
+    fun permissionGranted() {
+        if (card()?.answerType == AnswerType.LISTEN) resumeAuto() else listen()
+    }
 
     /** "Count as correct" override after a wrong check. */
     fun overrideCorrect() = update { c ->
@@ -260,13 +372,15 @@ class LearnSessionViewModel @Inject constructor(
 
     fun next() = viewModelScope.launch {
         val p = card()?.phase as? Phase.Checked ?: return@launch
-        val grade = when {
-            p.overridden -> Grade.GOOD
-            p.quality == MatchQuality.EXACT -> Grade.GOOD
-            p.quality == MatchQuality.CLOSE -> Grade.HARD
-            else -> Grade.AGAIN
-        }
-        advance(grade)
+        autoJob?.cancel()
+        advance(gradeFor(p))
+    }
+
+    private fun gradeFor(p: Phase.Checked) = when {
+        p.overridden -> Grade.GOOD
+        p.quality == MatchQuality.EXACT -> Grade.GOOD
+        p.quality == MatchQuality.CLOSE -> Grade.HARD
+        else -> Grade.AGAIN
     }
 
     private suspend fun advance(grade: Grade) {
@@ -281,6 +395,7 @@ class LearnSessionViewModel @Inject constructor(
     }
 
     fun finish() = viewModelScope.launch {
+        autoJob?.cancel()
         listenJob?.cancel()
         tts.stop()
         if (sessionId != 0L) {
@@ -300,6 +415,15 @@ class LearnSessionViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        autoJob?.cancel()
         tts.stop()
+    }
+
+    private companion object {
+        const val AUTO_LISTEN_ATTEMPTS = 2
+        const val AUTO_AFTER_SPEECH_MS = 300L
+        const val AUTO_CORRECT_PAUSE_MS = 1_200L
+        const val AUTO_BEFORE_ANSWER_MS = 500L
+        const val AUTO_AFTER_ANSWER_MS = 2_000L
     }
 }

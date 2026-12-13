@@ -19,7 +19,8 @@ enum class StudyOrder { SPACED, SEQUENTIAL, RANDOM }
 
 enum class StudyDirection { SRC_TO_TGT, TGT_TO_SRC, MIXED }
 
-enum class AnswerType { FLASHCARD, TYPED, MULTIPLE_CHOICE, SPEECH }
+/** LISTEN: hands-free – the app reads the word aloud, listens for the answer and moves on by itself. */
+enum class AnswerType { FLASHCARD, TYPED, MULTIPLE_CHOICE, SPEECH, LISTEN }
 
 data class ProviderConfig(
     val baseUrl: String = DEFAULT_BASE_URL,

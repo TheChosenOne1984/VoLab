@@ -10,10 +10,16 @@ import dagger.hilt.testing.TestInstallIn
 import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.di.AiModule
 import de.volab.app.di.DatabaseModule
+import de.volab.app.di.VoiceModule
 import de.volab.app.domain.ai.Extraction
 import de.volab.app.domain.ai.ExtractionInput
 import de.volab.app.domain.ai.VocabCandidate
 import de.volab.app.domain.ai.VocabExtractor
+import de.volab.app.speech.AnswerListener
+import de.volab.app.speech.SpeechResult
+import de.volab.app.tts.Speaker
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Singleton
 
 /** Fresh in-memory database for every test. */
@@ -41,4 +47,41 @@ object FakeAiModule {
     @Provides
     @Singleton
     fun provideExtractor(): VocabExtractor = FakeExtractor()
+}
+
+/**
+ * Fake voice: records what would be spoken and answers "listen" from a queue, so the
+ * hands-free mode can be tested without speaker, microphone or a speech service.
+ * An empty queue means "nothing heard".
+ */
+object FakeVoice : Speaker, AnswerListener {
+    val spoken = CopyOnWriteArrayList<String>()
+    val answers = ConcurrentLinkedQueue<SpeechResult>()
+
+    fun reset() {
+        spoken.clear()
+        answers.clear()
+    }
+
+    override suspend fun speak(text: String, localeTag: String, rate: Float) = true.also { spoken += text }
+
+    override suspend fun speakAndWait(text: String, localeTag: String, rate: Float) = true.also { spoken += text }
+
+    override fun stop() = Unit
+
+    override fun anyRecognizerAvailable() = true
+
+    override fun onDeviceAvailable() = true
+
+    override suspend fun listen(localeTag: String, cloudAllowed: Boolean): SpeechResult = answers.poll() ?: SpeechResult.NothingHeard
+}
+
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [VoiceModule::class])
+object FakeVoiceModule {
+    @Provides
+    fun speaker(): Speaker = FakeVoice
+
+    @Provides
+    fun listener(): AnswerListener = FakeVoice
 }

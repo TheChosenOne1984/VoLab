@@ -40,8 +40,11 @@ keyPassword=…
 ./gradlew :app:testDebugUnitTest      # Unit-Tests (JVM/Robolectric, kein Netz)
 ./gradlew :app:ktlintCheck            # Stil (ktlintFormat korrigiert automatisch)
 ./gradlew :app:lintDebug              # Android Lint (bricht bei Fehlern ab)
-./gradlew :app:connectedDebugAndroidTest   # UI- und Migrations-Tests, Emulator nötig
+ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest   # UI-Tests NUR auf dem Emulator
 ```
+
+**Achtung:** Die UI-Tests löschen zu Beginn alle App-Daten. Ist dein Handy angeschlossen, laufen sie ohne
+`ANDROID_SERIAL` auch dort – dann sind Vokabeln und API-Schlüssel weg.
 
 Emulator ohne Fenster starten (z. B. für die UI-Tests):
 
@@ -74,7 +77,9 @@ Was die automatischen Tests nicht abdecken:
 
 1. **Erster Start:** Willkommen → PIN zweimal eingeben (rote Warnung lesen) → ggf. Fingerabdruck → erstes Kind.
 2. **Vokabeln anlegen:** Kind → „Sprache hinzufügen“ → „Neue Lektion“ → Vokabeln eintippen („Speichern & weiter“).
-3. **Lernen:** alle vier Antwortarten durchprobieren; beim Sprechen prüfen, ob auf dem Gerät erkannt wird. Ohne
+3. **Lernen:** alle fünf Antwortarten durchprobieren. Bei „Hören & sprechen“: richtig → weiter, falsch → Antwort wird
+   vorgelesen, nichts sagen → Pause, App in den Hintergrund → Pause.
+   Außerdem prüfen, ob auf dem Gerät erkannt wird. Ohne
    Offline-Erkennung muss ein Hinweis kommen, Online-Erkennung erst nach Erlaubnis im Elternbereich.
 4. **KI-Import** (eigener OpenRouter-Schlüssel nötig):
    - Elternbereich → KI-Import → Hinweise lesen („Mehr“) → erlauben → Schlüssel eintragen → „Verbindung testen“.

@@ -232,6 +232,13 @@
     <string name="answer_typed">Typing</string>
     <string name="answer_choice">Choosing</string>
     <string name="answer_speech">Speaking</string>
+    <string name="answer_listen">Listen &amp; speak</string>
+    <string name="answer_listen_desc">Hands-free: the device reads the word aloud and then listens. If the answer is right, it moves on. Otherwise it says the right answer.</string>
+    <string name="learn_auto_speaking">Listen carefully …</string>
+    <string name="learn_auto_paused">Paused</string>
+    <string name="learn_auto_nothing">I didn\'t hear anything. Tap “Continue” when you\'re ready.</string>
+    <string name="learn_auto_pause">Pause</string>
+    <string name="learn_auto_resume">Continue</string>
     <string name="learn_start">Start!</string>
     <string name="learn_session_title">Learning</string>
     <string name="learn_end">End</string>

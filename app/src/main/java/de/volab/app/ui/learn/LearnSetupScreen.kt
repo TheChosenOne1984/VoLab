@@ -40,7 +40,7 @@ import de.volab.app.data.settings.AnswerType
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.data.settings.StudyDirection
 import de.volab.app.data.settings.StudyOrder
-import de.volab.app.speech.SpeechInput
+import de.volab.app.speech.AnswerListener
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.KidTouchTarget
 import de.volab.app.ui.common.Languages
@@ -74,7 +74,7 @@ class LearnSetupViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repo: LibraryRepository,
     private val settings: SettingsRepository,
-    speech: SpeechInput,
+    speech: AnswerListener,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<LearnSetupRoute>()
     private val _ui = MutableStateFlow(SetupUi(speechAvailable = speech.anyRecognizerAvailable()))
@@ -97,7 +97,7 @@ class LearnSetupViewModel @Inject constructor(
                 selected = selected,
                 order = s.lastOrder,
                 direction = s.lastDirection,
-                answerType = s.lastAnswerType.takeIf { it != AnswerType.SPEECH || _ui.value.speechAvailable } ?: AnswerType.FLASHCARD,
+                answerType = s.lastAnswerType.takeIf { it !in SPEECH_TYPES || _ui.value.speechAvailable } ?: AnswerType.FLASHCARD,
             )
         }
     }
@@ -203,7 +203,17 @@ fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, v
                         Choice(stringResource(R.string.answer_speech), ui.answerType == AnswerType.SPEECH) {
                             vm.setAnswerType(AnswerType.SPEECH)
                         }
+                        Choice(stringResource(R.string.answer_listen), ui.answerType == AnswerType.LISTEN) {
+                            vm.setAnswerType(AnswerType.LISTEN)
+                        }
                     }
+                }
+                if (ui.answerType == AnswerType.LISTEN) {
+                    Text(
+                        stringResource(R.string.answer_listen_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 24.dp)) {
                     BigButton(
@@ -228,3 +238,5 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier.heightIn(min = KidTouchTarget),
     )
 }
+
+private val SPEECH_TYPES = setOf(AnswerType.SPEECH, AnswerType.LISTEN)

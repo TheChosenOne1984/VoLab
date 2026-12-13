@@ -4,6 +4,7 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -60,6 +63,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.volab.app.R
 import de.volab.app.data.settings.AnswerType
@@ -153,6 +158,7 @@ private fun CardContent(card: CardUi, vm: LearnSessionViewModel) {
                 AnswerType.TYPED -> Typed(card, vm)
                 AnswerType.MULTIPLE_CHOICE -> Choice(card, vm)
                 AnswerType.SPEECH -> if (card.typedFallback) Typed(card, vm) else Speech(card, vm)
+                AnswerType.LISTEN -> if (card.typedFallback) Typed(card, vm) else HandsFree(card, vm)
             }
         }
     }
@@ -272,7 +278,7 @@ private fun Choice(card: CardUi, vm: LearnSessionViewModel) {
 @Composable
 private fun Speech(card: CardUi, vm: LearnSessionViewModel) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) vm.listen() else vm.permissionDenied()
+        if (granted) vm.permissionGranted() else vm.permissionDenied()
     }
     if (card.speech == SpeechUi.NeedsPermission) {
         androidx.compose.runtime.LaunchedEffect(card.index) { permission.launch(Manifest.permission.RECORD_AUDIO) }
@@ -309,6 +315,100 @@ private fun Speech(card: CardUi, vm: LearnSessionViewModel) {
             Text(stringResource(R.string.learn_type_instead))
         }
     }
+}
+
+/** "Hören & sprechen": the app reads, listens and moves on by itself. */
+@Composable
+private fun HandsFree(card: CardUi, vm: LearnSessionViewModel) {
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) vm.permissionGranted() else vm.permissionDenied()
+    }
+    if (card.speech == SpeechUi.NeedsPermission) {
+        androidx.compose.runtime.LaunchedEffect(card.index) { permission.launch(Manifest.permission.RECORD_AUDIO) }
+    }
+    // Never keep talking/listening when the app is not visible.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.pauseAuto() }
+
+    val auto = card.auto
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        val phase = card.phase as? Phase.Checked
+        when {
+            phase != null -> {
+                if (card.lastHeardCloud) CloudBadge()
+                if (phase.given !=
+                    null
+                ) {
+                    Text(stringResource(R.string.learn_you_said, phase.given), style = MaterialTheme.typography.bodyLarge)
+                }
+                ResultLine(phase)
+                if (!phase.countsAsCorrect || phase.overridden) AnswerReveal(card, vm)
+                if (!phase.countsAsCorrect) {
+                    OutlinedButton(onClick = vm::overrideCorrect) { Text(stringResource(R.string.learn_count_correct)) }
+                }
+            }
+            auto == AutoStep.Speaking -> AutoStatus(Icons.AutoMirrored.Filled.VolumeUp, stringResource(R.string.learn_auto_speaking))
+            auto is AutoStep.Listening -> {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.size(96.dp)) {
+                    CircularProgressIndicator(Modifier.fillMaxSize())
+                    Icon(
+                        Icons.Filled.Mic,
+                        contentDescription = null,
+                        modifier = Modifier.size(48.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Text(
+                    stringResource(R.string.learn_listening),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                if (auto.cloud) CloudBadge()
+            }
+            auto is AutoStep.Paused -> {
+                AutoStatus(
+                    Icons.Filled.Pause,
+                    stringResource(if (auto.nothingHeard) R.string.learn_auto_nothing else R.string.learn_auto_paused),
+                )
+                SpeechMessage(card.speech)
+            }
+        }
+        if (auto is AutoStep.Paused) {
+            BigButton(
+                stringResource(R.string.learn_auto_resume),
+                onClick = vm::resumeAuto,
+                icon = Icons.Filled.PlayArrow,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            OutlinedButton(onClick = vm::pauseAuto, modifier = Modifier.heightIn(min = KidTouchTarget)) {
+                Icon(Icons.Filled.Pause, contentDescription = null)
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.learn_auto_pause))
+            }
+        }
+        if (phase == null) {
+            TextButton(onClick = vm::useTyping) {
+                Icon(Icons.Filled.Keyboard, contentDescription = null)
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.learn_type_instead))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AutoStatus(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
+    Icon(icon, contentDescription = null, modifier = Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 @Composable

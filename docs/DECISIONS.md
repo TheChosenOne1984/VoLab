@@ -129,6 +129,10 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 - **Prompt: nichts hinzudichten.** Das Modell soll exakt abschreiben, nichts ergänzen oder vervollständigen und auch
   Rechtschreibfehler übernehmen (Anlass: aus „to experiance“ wurde „to experiance pleasure“). Ganz ausschließen
   lässt sich das bei KI nicht – deshalb gibt es immer den Prüfbildschirm vor dem Speichern.
+- **Rechtschreibvorschläge (Kai).** Die KI schreibt exakt ab und liefert *zusätzlich* `sourceCorrection` /
+  `targetCorrection`. Die App prüft jeden Vorschlag lokal (`SpellingGuard`): gleiche Wortzahl und jedes Wort nur
+  wenige Buchstaben anders – sonst wird er verworfen. So kann ein Vorschlag nie Wörter hinzudichten. Vorschläge
+  werden in der Prüf-Tabelle markiert und nur übernommen, wenn man auf „Übernehmen“ tippt (einzeln oder alle).
 - **Technische Details unter „Mehr“.** Bei unbekannten Fehlern zeigen Import und Verbindungstest den HTTP-Code und
   die Fehlermeldung des Servers (max. 300 Zeichen, markierbar zum Kopieren). Es wird nichts geloggt und nie der
   Schlüssel oder Anfrageinhalt angezeigt.
@@ -152,11 +156,28 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
   werden alle N-best-Ergebnisse geprüft; „Als richtig zählen“ ist immer möglich.
 - **Kein Zeitdruck, keine Streaks, keine Benachrichtigungen.**
 
+## Prüfen vor dem Speichern
+
+- **Kompakte Tabelle** (Kai): Häkchen | Quellwort | Zielwort (Alternativen klein darunter), eine Zeile pro Vokabel.
+  Antippen öffnet einen Dialog zum Bearbeiten, Verbinden mit der nächsten Zeile oder Löschen. „Spalten tauschen“
+  sitzt als Symbol im Tabellenkopf. Duplikate und Rechtschreibvorschläge stehen klein unter dem Wort.
+
 ## Sprache (STT/TTS)
 
 - **Spracherkennung zuerst auf dem Gerät** (API 31+ `createOnDeviceSpeechRecognizer`, ab 33 mit Modell-Check und
   -Download über das System). **Online-Erkennung nur nach ausdrücklicher Erlaubnis im Elternbereich** (Kai);
   während sie läuft, zeigt die App ein Wolken-Symbol. Tippen ist immer als Ausweg da.
+- **Modus „Hören & sprechen“** (Kai): Das Gerät liest die Vokabel vor, hört danach automatisch zu und prüft die
+  Antwort tolerant (wie im Sprechen-Modus). Richtig → nach 1,2 s nächste Karte. Falsch → die richtige Antwort wird
+  vorgelesen, 2 s Zeit zum Lesen (und für „Als richtig zählen“), dann weiter.
+  Entscheidungen dazu:
+  - Hört die App zweimal nichts, **pausiert** sie, statt die ganze Liste ohne Kind durchzulaufen.
+  - Beim Verlassen der App (Hintergrund) pausiert sie ebenfalls – sie spricht und lauscht nie unsichtbar.
+  - Pause-Knopf immer sichtbar; „Tippen statt Sprechen“ für die aktuelle Karte.
+  - Geht Spracherkennung auf dem Gerät gar nicht, wechselt die Sitzung auf Tippen (wie im Sprechen-Modus).
+  - Online-Erkennung gilt wie überall nur mit Eltern-Erlaubnis, mit Wolken-Symbol.
+  - Vorlesen und Zuhören laufen über die Interfaces `Speaker` / `AnswerListener`, damit der Ablauf im UI-Test mit
+    Fakes geprüft werden kann (kein echtes Mikrofon, kein Netz).
 - **Vorlesen nur mit Offline-Stimmen.** Fehlt eine Stimme, gibt es einen Hinweis mit Link zu den
   System-Einstellungen.
 
@@ -170,13 +191,14 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## Tests
 
-- **Unit-Tests (92):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (99):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung.
-- **Instrumentierte Tests (9):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+- **Instrumentierte Tests (12, auch bei doppelter Schriftgröße grün):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
-  Datenschutz-Sperre des KI-Imports (3 Fälle). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
+  Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
+  nichts gehört). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
 - **Nicht automatisiert:** Kamera-/Galerie-Import mit echtem Foto (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

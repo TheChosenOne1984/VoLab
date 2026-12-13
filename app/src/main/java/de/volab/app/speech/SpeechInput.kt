@@ -44,13 +44,13 @@ sealed interface SpeechResult {
  * [cloudAllowed] is true, i.e. the parent explicitly allowed it.
  */
 @Singleton
-class SpeechInput @Inject constructor(@ApplicationContext private val context: Context) {
-    fun anyRecognizerAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context) || onDeviceAvailable()
+class SpeechInput @Inject constructor(@ApplicationContext private val context: Context) : AnswerListener {
+    override fun anyRecognizerAvailable(): Boolean = SpeechRecognizer.isRecognitionAvailable(context) || onDeviceAvailable()
 
-    fun onDeviceAvailable(): Boolean =
+    override fun onDeviceAvailable(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
 
-    suspend fun listen(localeTag: String, cloudAllowed: Boolean): SpeechResult = withContext(Dispatchers.Main) {
+    override suspend fun listen(localeTag: String, cloudAllowed: Boolean): SpeechResult = withContext(Dispatchers.Main) {
         if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
         ) {
