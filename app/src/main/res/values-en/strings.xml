@@ -281,6 +281,8 @@
     <string name="speech_local_unavailable">Speech recognition doesn\'t work on this device without the internet. A parent can allow online recognition. Just type for now.</string>
     <string name="speech_no_recognizer">This device has no speech recognition. Please type.</string>
     <string name="speech_failed">That didn\'t work. Try again or type.</string>
+    <string name="tts_substitute_voice">%1$s is read aloud with the %2$s voice. Android has no voice of its own for it.</string>
+    <string name="speech_not_for_language">There is no speech recognition for %1$s. Speaking works when you answer in %2$s.</string>
     <string name="speech_failed_code">Error code %1$d (%2$s)</string>
     <string name="speech_pack_missing">The language pack for this language is missing. A parent can load it in the parent area. Just type for now.</string>
     <string name="summary_title">Done!</string>

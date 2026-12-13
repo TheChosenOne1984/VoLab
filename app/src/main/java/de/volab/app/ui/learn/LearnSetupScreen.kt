@@ -40,6 +40,7 @@ import de.volab.app.data.settings.AnswerType
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.data.settings.StudyDirection
 import de.volab.app.data.settings.StudyOrder
+import de.volab.app.domain.LanguageSupport
 import de.volab.app.speech.AnswerListener
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.KidTouchTarget
@@ -67,6 +68,20 @@ data class SetupUi(
     val speechAvailable: Boolean = false,
 ) {
     val selectedCount: Int get() = batches.filter { it.id in selected }.sumOf { it.vocabCount }
+
+    /** Language of the answers that no recogniser understands (Latin), or null if speaking works. */
+    val unrecognizableAnswerLanguage: String?
+        get() {
+            val l = language ?: return null
+            val answers = when (direction) {
+                StudyDirection.SRC_TO_TGT -> listOf(l.targetLocale)
+                StudyDirection.TGT_TO_SRC -> listOf(l.sourceLocale)
+                StudyDirection.MIXED -> listOf(l.targetLocale, l.sourceLocale)
+            }
+            return answers.firstOrNull { !LanguageSupport.canRecognize(it) }
+        }
+
+    val speechChoices: Boolean get() = speechAvailable && unrecognizableAnswerLanguage == null
 }
 
 @HiltViewModel
@@ -97,8 +112,8 @@ class LearnSetupViewModel @Inject constructor(
                 selected = selected,
                 order = s.lastOrder,
                 direction = s.lastDirection,
-                answerType = s.lastAnswerType.takeIf { it !in SPEECH_TYPES || _ui.value.speechAvailable } ?: AnswerType.FLASHCARD,
-            )
+                answerType = s.lastAnswerType,
+            ).withValidAnswerType(fallback = AnswerType.FLASHCARD)
         }
     }
 
@@ -116,7 +131,7 @@ class LearnSetupViewModel @Inject constructor(
     }
 
     fun setDirection(d: StudyDirection) {
-        _ui.value = _ui.value.copy(direction = d)
+        _ui.value = _ui.value.copy(direction = d).withValidAnswerType(fallback = AnswerType.TYPED)
     }
 
     fun setAnswerType(a: AnswerType) {
@@ -199,7 +214,7 @@ fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, v
                     Choice(stringResource(R.string.answer_choice), ui.answerType == AnswerType.MULTIPLE_CHOICE) {
                         vm.setAnswerType(AnswerType.MULTIPLE_CHOICE)
                     }
-                    if (ui.speechAvailable) {
+                    if (ui.speechChoices) {
                         Choice(stringResource(R.string.answer_speech), ui.answerType == AnswerType.SPEECH) {
                             vm.setAnswerType(AnswerType.SPEECH)
                         }
@@ -207,6 +222,24 @@ fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, v
                             vm.setAnswerType(AnswerType.LISTEN)
                         }
                     }
+                }
+                listOfNotNull(lang?.sourceLocale, lang?.targetLocale)
+                    .firstNotNullOfOrNull { tag -> LanguageSupport.voiceSubstitute(tag)?.let { tag to it } }
+                    ?.let { (tag, voice) ->
+                        Text(
+                            stringResource(R.string.tts_substitute_voice, Languages.displayName(tag), Languages.displayName(voice)),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                val noSpeechLang = ui.unrecognizableAnswerLanguage
+                if (ui.speechAvailable && noSpeechLang != null && lang != null) {
+                    val other = if (noSpeechLang == lang.targetLocale) lang.sourceLocale else lang.targetLocale
+                    Text(
+                        stringResource(R.string.speech_not_for_language, Languages.displayName(noSpeechLang), Languages.displayName(other)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (ui.answerType == AnswerType.LISTEN) {
                     Text(
@@ -240,3 +273,7 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 private val SPEECH_TYPES = setOf(AnswerType.SPEECH, AnswerType.LISTEN)
+
+/** Speaking modes only where the answers can be recognised. */
+private fun SetupUi.withValidAnswerType(fallback: AnswerType) =
+    if (answerType in SPEECH_TYPES && !speechChoices) copy(answerType = fallback) else this

@@ -282,6 +282,8 @@
     <string name="speech_local_unavailable">Spracherkennung geht auf diesem Gerät nicht ohne Internet. Ein Elternteil kann die Online-Erkennung erlauben. Jetzt einfach tippen.</string>
     <string name="speech_no_recognizer">Dieses Gerät hat keine Spracherkennung. Bitte tippen.</string>
     <string name="speech_failed">Das hat nicht geklappt. Versuch es nochmal oder tippe.</string>
+    <string name="tts_substitute_voice">%1$s wird mit der Stimme für %2$s vorgelesen. Eine eigene Stimme dafür gibt es auf Android nicht.</string>
+    <string name="speech_not_for_language">Für %1$s gibt es keine Spracherkennung. Sprechen geht, wenn du auf %2$s antwortest.</string>
     <string name="speech_failed_code">Fehlercode %1$d (%2$s)</string>
     <string name="speech_pack_missing">Das Sprachpaket für diese Sprache fehlt noch. Ein Elternteil kann es im Elternbereich laden. Jetzt einfach tippen.</string>
     <string name="summary_title">Geschafft!</string>

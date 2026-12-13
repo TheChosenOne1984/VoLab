@@ -110,6 +110,11 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## KI-Anbindung (OpenRouter, gegen die Doku geprüft)
 
+- Die KI bekommt das Sprachpaar der Liste mit („source is in German, target is in Latin“). Neu im Prompt: Stehen
+  nach dem Stichwort weitere Formen (Latein „amicus, -i m.“, „laudare, laudo, laudavi, laudatum“), kommt nur das
+  Stichwort ins Wortfeld und der Rest unverändert in „Notizen“. So prüft die App beim Lernen das Stichwort, und
+  die Formen bleiben sichtbar. Längenzeichen bleiben wie geschrieben.
+
 - `provider: { data_collection: "deny", zdr: true }` ist Standard (abschaltbar in den Einstellungen, nur bei
   OpenRouter angezeigt). Bei strukturierter Ausgabe zusätzlich `require_parameters: true`, damit nur Anbieter
   gewählt werden, die das JSON-Schema wirklich unterstützen.
@@ -162,7 +167,27 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
   Antippen öffnet einen Dialog zum Bearbeiten, Verbinden mit der nächsten Zeile oder Löschen. „Spalten tauschen“
   sitzt als Symbol im Tabellenkopf. Duplikate und Rechtschreibvorschläge stehen klein unter dem Wort.
 
+## Bildausschnitt
+
+- **Ecken folgen dem Finger direkt** (Kai: „hakelig“). Vorher lief die Geste über `detectDragGestures`. Die Ecke
+  bewegte sich erst nach der Touch-Schwelle (~8 dp) und wurde aus aufsummierten Schritten berechnet; nach einem
+  Anschlag am Rand lag der Finger dann neben der Ecke. Jetzt: Reaktion schon beim Aufsetzen, absolute Position
+  (Finger + fester Greif-Abstand, `moveHandle`, Unit-getestet), und nur die Rahmen-Ebene wird neu gezeichnet
+  (eigener `graphicsLayer`), nicht das Foto.
+- **Lupe:** Beim Ziehen einer Ecke zeigt ein Kreis über dem Finger den Bereich darunter 2,5-fach vergrößert, mit
+  Rahmen und Fadenkreuz. Der Finger verdeckt sonst genau die Stelle, die man treffen will.
+
 ## Sprache (STT/TTS)
+
+- **Latein** (Kai): Android hat weder eine Latein-Stimme noch eine Latein-Spracherkennung.
+  - Vorlesen mit **italienischer Stimme** als Ersatz (`LanguageSupport`). Italienisch liegt am nächsten (reine
+    Vokale, jeder Buchstabe wird gesprochen); eine deutsche Stimme würde „v“ als „f“ und „ae“ als „ä“ lesen. Die
+    Lern-Einstellung zeigt dazu einen kurzen Hinweis.
+  - Spracherkennung: Ein italienischer Erkenner macht aus Latein italienische Wörter, das ist unbrauchbar.
+    Deshalb gibt es „Sprechen“ und „Hören & sprechen“ nur, wenn die Antwort in einer erkennbaren Sprache ist
+    (also „Latein → Deutsch“), mit einem Hinweis, warum. Eine gemerkte Sprech-Auswahl wird sonst auf
+    Tippen/Karteikarte zurückgesetzt.
+  - Längenzeichen (ā, ē …) zählen beim Prüfen nicht (war schon so, jetzt mit Test).
 
 - **Spracherkennung zuerst auf dem Gerät** (API 31+ `createOnDeviceSpeechRecognizer`, ab 33 mit Modell-Check über
   das System). **Online-Erkennung nur nach ausdrücklicher Erlaubnis im Elternbereich** (Kai);
@@ -185,6 +210,8 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 - **Modus „Hören & sprechen“** (Kai): Das Gerät liest die Vokabel vor, hört danach automatisch zu und prüft die
   Antwort tolerant (wie im Sprechen-Modus). Richtig → nach 1,2 s nächste Karte. Falsch → die richtige Antwort wird
   vorgelesen, 2 s Zeit zum Lesen (und für „Als richtig zählen“), dann weiter.
+  „Fast richtig“ (gelb) zählt als richtig, aber die richtige Antwort wird wie bei „falsch“ vorgelesen (Kai), damit
+  das Kind die korrekte Form hört.
   Entscheidungen dazu:
   - Hört die App zweimal nichts, **pausiert** sie, statt die ganze Liste ohne Kind durchzulaufen.
   - Beim Verlassen der App (Hintergrund) pausiert sie ebenfalls – sie spricht und lauscht nie unsichtbar.
@@ -206,14 +233,15 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## Tests
 
-- **Unit-Tests (104):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (111):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung.
-- **Instrumentierte Tests (14):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+- **Instrumentierte Tests (18):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
-  nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich. Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
+  fast richtig/nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich, Latein in der
+  Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
 - **Nicht automatisiert:** Kamera-/Galerie-Import mit echtem Foto (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

@@ -256,7 +256,9 @@ class LearnSessionViewModel @Inject constructor(
 
     private suspend fun finishAutoCard(phase: Phase.Checked) {
         update { it.copy(auto = AutoStep.ShowingResult) }
-        if (phase.countsAsCorrect) {
+        // Only an exact answer moves on silently. "Almost right" (yellow) counts, but the correct
+        // form is read aloud like after a wrong answer, so the child hears how it should sound.
+        if (phase.quality == MatchQuality.EXACT || phase.overridden) {
             delay(AUTO_CORRECT_PAUSE_MS)
         } else {
             delay(AUTO_BEFORE_ANSWER_MS)

@@ -17,6 +17,10 @@ internal object Prompts {
             - "source" is in $src, "target" is in $tgt. If the columns appear swapped, still put each side into the right field.
             - Put further translations of the same entry into "alternatives" (not into "target").
             - Put short grammar hints (plural, irregular forms, gender) into "notes"; otherwise use "".
+            - Dictionary forms: if an entry gives further forms after the headword (e.g. Latin "amicus, -i m.",
+              "laudare, laudo, laudavi, laudatum", "magnus, -a, -um"), put only the headword into "source"/"target"
+              and copy the remaining forms exactly as written into "notes" (e.g. "-i m.").
+            - Keep accents and length marks exactly as written (e.g. Latin "ā", "ē").
             - Transcribe exactly what is written. NEVER add, complete or invent words that are not visibly on the page,
               even if a phrase looks incomplete (e.g. write "to experience", not "to experience something").
             - Keep the spelling as written, including spelling mistakes. Do not translate, correct or improve entries.

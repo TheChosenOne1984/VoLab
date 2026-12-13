@@ -26,15 +26,17 @@ class HandsFreeSessionTest : UiTestBase() {
 
     @Inject lateinit var settings: SettingsRepository
 
+    private var batchId = 0L
+
     @Before
     fun seed(): Unit = runBlocking {
         pins.setPin("2580")
         pins.lock()
         val learner = library.addLearner("Ella")
         val lang = library.addLanguage(learner, "de", "en", "Englisch")
-        val batch = library.addBatch(lang, "Tiere")
-        library.addVocab(batch, "Hund", "dog")
-        library.addVocab(batch, "Katze", "cat")
+        batchId = library.addBatch(lang, "Tiere")
+        library.addVocab(batchId, "Hund", "dog")
+        library.addVocab(batchId, "Katze", "cat")
         settings.rememberStudyChoice(StudyOrder.SEQUENTIAL, StudyDirection.SRC_TO_TGT, AnswerType.LISTEN)
         Unit
     }
@@ -72,6 +74,20 @@ class HandsFreeSessionTest : UiTestBase() {
         clickText(str(R.string.learn_auto_resume))
         compose.waitUntilExists(str(R.string.summary_title))
         compose.waitUntilExists(plural(R.plurals.summary_correct, 2))
+    }
+
+    @Test
+    fun almostRight_countsButTheAnswerIsReadAloud() {
+        runBlocking { library.addVocab(batchId, "Schmetterling", "butterfly") }
+        FakeVoice.answers += heard("dog")
+        FakeVoice.answers += heard("cat")
+        FakeVoice.answers += heard("buterfly") // one letter missing → yellow
+        startSession()
+
+        compose.waitUntilExists(str(R.string.summary_title))
+        assertThat(FakeVoice.spoken).contains("butterfly")
+        assertThat(FakeVoice.spoken).containsNoneOf("dog", "cat")
+        compose.waitUntilExists(plural(R.plurals.summary_correct, 3))
     }
 
     @Test

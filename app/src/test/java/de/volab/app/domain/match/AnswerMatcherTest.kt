@@ -81,4 +81,11 @@ class AnswerMatcherVariantsTest {
         assertThat(m.match(listOf("gone"), listOf("to go (went, gone)"), "en").quality).isEqualTo(MatchQuality.WRONG)
         assertThat(m.variants("to go (went, gone)")).contains("to go")
     }
+
+    @Test
+    fun `latin length marks are ignored`() {
+        val m = AnswerMatcher()
+        assertThat(m.match(listOf("amicus"), listOf("amīcus"), "la").quality).isEqualTo(MatchQuality.EXACT)
+        assertThat(m.match(listOf("laudāre"), listOf("laudare"), "la").quality).isEqualTo(MatchQuality.EXACT)
+    }
 }
