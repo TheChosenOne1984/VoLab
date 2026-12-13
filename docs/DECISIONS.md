@@ -110,6 +110,27 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## KI-Anbindung (OpenRouter, gegen die Doku geprüft)
 
+- **„Eigene KI-App (Abo)“ statt API (Kai, Dez. 2026).** Abos wie ChatGPT Plus oder Claude Pro enthalten keinen
+  API-Zugang. Sich mit Abo-Zugangsdaten in die Web-Oberfläche einzuklinken verstößt gegen die Bedingungen der Anbieter
+  und würde VoLab Passwörter verarbeiten lassen – ausgeschlossen. Stattdessen ein erlaubter Umweg:
+  - Fünfter Dienst `AiProfile.APP`: kein Schlüssel, keine Adresse, kein Modell. VoLab baut selbst keine Verbindung
+    auf. Vorschau und Schwärzung laufen wie immer; danach heißt der Knopf „Weiter zur KI-App“.
+  - Schritt 1: Ein Elternteil gibt die PIN ein und wählt eine KI-App. Sie bekommt per `ACTION_SEND` das geschwärzte
+    JPEG (über einen `FileProvider`, nur Lesezugriff für genau diese App, Ordner `cache/ai_share`, wird beim
+    Schließen des Imports gelöscht) bzw. im Modus „Nur Text“ nur den erkannten Text – plus dieselben Regeln wie beim
+    API-Prompt und die Bitte, JSON in einem Codeblock zu liefern. Die Anweisung liegt zusätzlich in der
+    Zwischenablage, weil manche Apps beim Teilen eines Bildes den Text ignorieren.
+  - Schritt 2: Antwort kopieren und einfügen („Aus Zwischenablage einfügen“). `LlmJsonParser` liest auch Antworten
+    mit Text um den Codeblock; danach die normale Prüf-Tabelle. Unlesbare Antwort → klare Meldung, nichts geht verloren.
+  - **Nur KI-Apps:** ChatGPT, Claude, Gemini, Le Chat (Mistral), Perplexity – Paketnamen gegen Google Play
+    geprüft. VoLab sieht nur diese Pakete (`<queries><package>` im Manifest, kein `QUERY_ALL_PACKAGES`) und zeigt eine
+    eigene Auswahl statt des System-Teilen-Menüs; Messenger o. ä. sind so ausgeschlossen. Nicht aufgenommen:
+    DeepSeek (kein Abo-Modell, Verarbeitung in China) und Microsoft Copilot (kein eigenes, stabiles Paket).
+  - **Eltern-PIN:** Die meisten KI-Apps sind erst ab 13 bzw. 18 Jahren erlaubt, und eine Kinder-App soll Inhalte
+    nur nach Elternsperre an fremde Apps geben. Die PIN entsperrt nur diese Übergabe, nicht den Elternbereich
+    (`PinManager.lock()` direkt danach); Fehlversuche zählen für die normale Sperre.
+  - Keine neue Berechtigung, keine neue Bibliothek (`FileProvider` ist Teil von androidx.core).
+
 - **Ein Schlüssel pro KI-Dienst, Wechsel mit einem Tipp (Kai, Dez. 2026).** Anlass: Kai hat auf EUrouter
   umgestellt und einen Schlüssel gespeichert, aber den Dienst-Wechsel nicht extra gespeichert – der EUrouter-Schlüssel
   ging an OpenRouter und wurde abgelehnt. Zwei getrennte „Speichern“ für zusammengehörige Dinge waren irreführend.
@@ -321,16 +342,18 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (131):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (136):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden.
-- **Instrumentierte Tests (26):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+- **Instrumentierte Tests (27):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
   fast richtig/nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich, Latein in der
   Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen), Karteikarte per Wischen, „Los!“ ohne
-  Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album, ein Schlüssel pro KI-Dienst (speichern, wechseln, beide bleiben erhalten). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
+  Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album, ein Schlüssel pro KI-Dienst (speichern, wechseln, beide bleiben erhalten), „Eigene KI-App“ (falsche PIN →
+  nichts passiert, richtige PIN → Übergabe an Gemini abgefangen, Antwort einfügen → Prüfen → Speichern; braucht
+  ein Emulator-Image mit Gemini). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
 - **Nicht automatisiert:** Kamera-/Galerie-Import mit echtem Foto (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

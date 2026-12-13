@@ -82,9 +82,11 @@ Was die automatischen Tests nicht abdecken:
    vorgelesen, nichts sagen → Pause, App in den Hintergrund → Pause.
    Außerdem prüfen, ob auf dem Gerät erkannt wird. Ohne
    Offline-Erkennung muss ein Hinweis kommen, Online-Erkennung erst nach Erlaubnis im Elternbereich.
-4. **KI-Import** (eigener Schlüssel von OpenRouter oder EUrouter nötig):
+4. **KI-Import** (eigener Schlüssel von OpenRouter/EUrouter oder eine KI-App wie ChatGPT mit Abo):
    - Elternbereich → KI-Import → Hinweise lesen („Mehr“) → erlauben → Dienst wählen → Schlüssel für diesen Dienst
      eintragen → „Verbindung testen“. Zweiten Dienst wählen, Schlüssel eintragen, hin- und herwechseln.
+   - „Eigene KI-App (Abo)“: Import → Vorschau → „Weiter zur KI-App“ → PIN → App wählen → in der App abschicken →
+     Antwort kopieren → in VoLab einfügen. Prüfen, ob die App Foto und Anweisung übernimmt.
    - Elternbereich → Lernende → Kind → Import erlauben.
    - Kind → Sprache → Importieren → Kamera: Zuschneiden ist Pflicht, Vorschau zeigt Schwärzung, eigenes Schwärzen
      durch Ziehen, erst dann „Senden“. Testfoto mit Name/Telefonnummer/Gesicht verwenden.

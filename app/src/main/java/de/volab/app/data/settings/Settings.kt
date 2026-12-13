@@ -64,16 +64,26 @@ enum class AiService { OPENROUTER, EUROUTER, OTHER }
 /**
  * The AI services a parent can set up side by side. Each has its own settings and its own key, so switching is
  * one tap. Only CUSTOM has an editable address (own server, proxies); it may work without a key (home network).
+ * [APP] uses no API at all.
  */
 enum class AiProfile(val defaultUrl: String, val defaultModel: String) {
     OPENROUTER(ProviderConfig.DEFAULT_BASE_URL, ProviderConfig.DEFAULT_MODEL),
     EUROUTER(ProviderConfig.EUROUTER_BASE_URL, ProviderConfig.EUROUTER_MODEL),
     OPENAI("https://api.openai.com/v1", "gpt-5-mini"),
     CUSTOM("http://192.168.0.10:11434/v1", "llama3.2-vision"),
+
+    /**
+     * "Own AI app": no API. A parent hands the redacted photo/text to an installed AI chat app (e.g. ChatGPT with
+     * a subscription) and pastes the answer back. VoLab itself sends nothing; no key, no address, no model.
+     */
+    APP("", ""),
     ;
 
-    val keyRequired: Boolean get() = this != CUSTOM
+    val keyRequired: Boolean get() = this != CUSTOM && this != APP
     val urlEditable: Boolean get() = this == CUSTOM
+
+    /** VoLab talks to the service itself (all but [APP]). */
+    val usesApi: Boolean get() = this != APP
 
     fun defaults() = ProviderConfig(defaultUrl, defaultModel)
 

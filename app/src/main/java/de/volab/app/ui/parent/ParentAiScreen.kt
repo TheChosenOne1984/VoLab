@@ -37,6 +37,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -62,6 +63,7 @@ import de.volab.app.data.settings.AiService
 import de.volab.app.data.settings.PrivacyMode
 import de.volab.app.data.settings.ProviderConfig
 import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.domain.ai.AiApps
 import de.volab.app.domain.ai.BaseUrlPolicy
 import de.volab.app.domain.ai.VocabExtractor
 import de.volab.app.ui.common.ConfirmDialog
@@ -167,16 +169,20 @@ fun ParentAiScreen(onBack: () -> Unit, vm: ParentAiViewModel = hiltViewModel()) 
                 // Fresh input state per service.
                 androidx.compose.runtime.key(st.active) {
                     val profile = st.active
-                    ServiceCard(
-                        profile = profile,
-                        config = s.provider,
-                        hasKey = profile in st.withKey,
-                        test = test,
-                        onSaveKey = { vm.saveKey(profile, it) },
-                        onDeleteKey = { vm.deleteKey(profile) },
-                        onTest = vm::runTest,
-                        onSaveConfig = { vm.saveConfig(profile, it) },
-                    )
+                    if (profile == AiProfile.APP) {
+                        AppServiceCard()
+                    } else {
+                        ServiceCard(
+                            profile = profile,
+                            config = s.provider,
+                            hasKey = profile in st.withKey,
+                            test = test,
+                            onSaveKey = { vm.saveKey(profile, it) },
+                            onDeleteKey = { vm.deleteKey(profile) },
+                            onTest = vm::runTest,
+                            onSaveConfig = { vm.saveConfig(profile, it) },
+                        )
+                    }
                 }
                 HorizontalDivider()
                 OutlinedButton(onClick = { confirmOff = true }, modifier = Modifier.fillMaxWidth()) {
@@ -252,6 +258,7 @@ private fun AiProfile.label(): String = stringResource(
         AiProfile.EUROUTER -> R.string.provider_preset_eurouter
         AiProfile.OPENAI -> R.string.provider_preset_openai
         AiProfile.CUSTOM -> R.string.provider_preset_custom
+        AiProfile.APP -> R.string.provider_preset_app
     },
 )
 
@@ -260,6 +267,7 @@ private fun AiProfile.descRes() = when (this) {
     AiProfile.EUROUTER -> R.string.ai_service_desc_eurouter
     AiProfile.OPENAI -> R.string.ai_service_desc_openai
     AiProfile.CUSTOM -> R.string.ai_service_desc_custom
+    AiProfile.APP -> R.string.ai_service_desc_app
 }
 
 /** Choose the service the photo import uses: one tap, saved at once. Shows which services already have a key. */
@@ -291,18 +299,19 @@ private fun ServiceSection(state: AiKeyStore.State, onSelect: (AiProfile) -> Uni
                     )
                 }
                 Spacer(Modifier.size(8.dp))
-                KeyStatus(hasKey = p in state.withKey, required = p.keyRequired)
+                KeyStatus(hasKey = p in state.withKey, required = p.keyRequired, usesApi = p.usesApi)
             }
         }
     }
 }
 
 @Composable
-private fun KeyStatus(hasKey: Boolean, required: Boolean) {
+private fun KeyStatus(hasKey: Boolean, required: Boolean, usesApi: Boolean) {
     val color = if (hasKey) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     val text = when {
         hasKey -> R.string.ai_service_key_ok
         required -> R.string.ai_service_key_missing
+        !usesApi -> R.string.ai_service_key_none
         else -> R.string.ai_service_key_optional
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -314,6 +323,35 @@ private fun KeyStatus(hasKey: Boolean, required: Boolean) {
         )
         Spacer(Modifier.size(4.dp))
         Text(stringResource(text), style = MaterialTheme.typography.labelMedium, color = color)
+    }
+}
+
+/** "Own AI app": no key or test; explains the hand-over and shows which AI apps are installed. */
+@Composable
+private fun AppServiceCard() {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val installed = remember { de.volab.app.ui.importflow.AiAppShare.installed(context, image = true) }
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                stringResource(R.string.ai_service_settings_title, AiProfile.APP.label()),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            NoticeCard(
+                title = stringResource(R.string.provider_where_title),
+                short = stringResource(R.string.provider_where_app),
+                details = stringResource(R.string.handoff_more, AiApps.names),
+            )
+            Text(
+                if (installed.isEmpty()) {
+                    stringResource(R.string.ai_app_none_installed, AiApps.names)
+                } else {
+                    stringResource(R.string.ai_app_installed, installed.joinToString(", ") { it.label })
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (installed.isEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            )
+        }
     }
 }
 

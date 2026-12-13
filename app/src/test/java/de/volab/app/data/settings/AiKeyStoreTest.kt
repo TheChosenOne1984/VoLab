@@ -70,6 +70,8 @@ class AiKeyStoreTest {
         assertThat(keys.ready()).isFalse() // no key for OpenAI
         settings.setAiProfile(AiProfile.CUSTOM)
         assertThat(keys.ready()).isTrue() // own server: key optional
+        settings.setAiProfile(AiProfile.APP)
+        assertThat(keys.ready()).isTrue() // own AI app: no key at all
 
         keys.setKey(AiProfile.EUROUTER, null)
         assertThat(keys.state.first().withKey).containsExactly(AiProfile.OPENROUTER)

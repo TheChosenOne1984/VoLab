@@ -12,11 +12,17 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.volab.app.data.db.BatchEntity
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.data.secure.PinCheck
+import de.volab.app.data.secure.PinManager
 import de.volab.app.data.settings.AiKeyStore
+import de.volab.app.data.settings.AiProfile
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.domain.ai.AiImportMode
+import de.volab.app.domain.ai.Extraction
 import de.volab.app.domain.ai.ExtractionInput
 import de.volab.app.domain.ai.ImportPolicy
+import de.volab.app.domain.ai.LlmJsonParser
+import de.volab.app.domain.ai.Prompts
 import de.volab.app.domain.ai.VocabExtractor
 import de.volab.app.domain.csv.CsvCodec
 import de.volab.app.privacy.Box
@@ -30,6 +36,7 @@ import de.volab.app.ui.common.technicalDetail
 import de.volab.app.ui.nav.ImportRoute
 import de.volab.app.ui.nav.ImportSource
 import de.volab.app.ui.nav.NO_ID
+import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,6 +67,13 @@ sealed interface ImportStep {
 
     data object Sending : ImportStep
 
+    /**
+     * "Own AI app": a parent (PIN) hands the content to an AI chat app, then pastes the answer.
+     * [errorRes] explains why a pasted answer could not be used.
+     */
+    data class Handoff(val isImage: Boolean, val unlocked: Boolean = false, val shared: Boolean = false, val errorRes: Int? = null) :
+        ImportStep
+
     data class Failed(val messageRes: Int, val canRetry: Boolean, val detail: String? = null) : ImportStep
 
     data class Review(val rows: List<ReviewRow>, val swappedHint: Boolean = false, val fromCsv: Boolean = false) : ImportStep
@@ -74,6 +88,7 @@ class ImportViewModel @Inject constructor(
     private val library: LibraryRepository,
     private val settings: SettingsRepository,
     private val aiKeys: AiKeyStore,
+    private val pins: PinManager,
     private val redactor: Redactor,
     private val extractor: VocabExtractor,
 ) : ViewModel() {
@@ -90,6 +105,16 @@ class ImportViewModel @Inject constructor(
     val targetBatch = MutableStateFlow(route.batchId)
     val newBatchName = MutableStateFlow("")
 
+    /** The active service is "own AI app": nothing is sent by VoLab, a parent hands over instead. */
+    private val _viaApp = MutableStateFlow(false)
+    val viaApp: StateFlow<Boolean> = _viaApp.asStateFlow()
+
+    /** Instruction (and for photos the redacted JPEG) prepared for the AI app. */
+    var handoffPrompt: String = ""
+        private set
+    var handoffImage: File? = null
+        private set
+
     private var language: LanguageEntity? = null
     private var mode: AiImportMode = AiImportMode.TextOnly
     private var lastInput: ExtractionInput? = null
@@ -104,6 +129,7 @@ class ImportViewModel @Inject constructor(
             val lang = language ?: return@launch
             val learner = library.getLearner(lang.learnerId) ?: return@launch
             val s = settings.settings.first()
+            _viaApp.value = s.aiProfile == AiProfile.APP
             mode = ImportPolicy.effective(learner.importPermission, s.privacyMode, s.aiConsentGiven, aiKeys.ready())
         }
     }
@@ -198,9 +224,50 @@ class ImportViewModel @Inject constructor(
                     }
                 }
             }
-            lastInput = input
-            runExtraction(input)
+            if (_viaApp.value) {
+                prepareHandoff(input)
+            } else {
+                lastInput = input
+                runExtraction(input)
+            }
         }
+    }
+
+    // --- Own AI app --------------------------------------------------------------------------
+    private suspend fun prepareHandoff(input: ExtractionInput) {
+        handoffPrompt = Prompts.chatApp(input)
+        handoffImage = (input as? ExtractionInput.Image)?.let { withContext(Dispatchers.IO) { AiAppShare.writeImage(context, it.jpeg) } }
+        _step.value = ImportStep.Handoff(isImage = input is ExtractionInput.Image)
+    }
+
+    /** Handing data to another app is for parents only (AI apps have age limits; Families policy). */
+    fun verifyParentPin(pin: String, onResult: (PinCheck) -> Unit) = viewModelScope.launch {
+        val result = pins.verify(pin)
+        // Only this hand-over is unlocked, not the parent area.
+        pins.lock()
+        if (result == PinCheck.Ok) (_step.value as? ImportStep.Handoff)?.let { _step.value = it.copy(unlocked = true) }
+        onResult(result)
+    }
+
+    fun markShared() {
+        (_step.value as? ImportStep.Handoff)?.let { _step.value = it.copy(shared = true, errorRes = null) }
+    }
+
+    /** Reads the answer pasted from the AI app and continues with the usual review. */
+    fun submitAnswer(text: String) {
+        val h = _step.value as? ImportStep.Handoff ?: return
+        viewModelScope.launch {
+            val extraction = withContext(Dispatchers.Default) { LlmJsonParser.parse(text) }
+            when {
+                extraction == null -> _step.value = h.copy(errorRes = de.volab.app.R.string.handoff_answer_unreadable)
+                extraction.candidates.isEmpty() -> _step.value = h.copy(errorRes = de.volab.app.R.string.import_nothing_found)
+                else -> showExtraction(extraction)
+            }
+        }
+    }
+
+    override fun onCleared() {
+        AiAppShare.clear(context)
     }
 
     fun retry() {
@@ -215,10 +282,7 @@ class ImportViewModel @Inject constructor(
                     if (extraction.candidates.isEmpty()) {
                         _step.value = ImportStep.Failed(de.volab.app.R.string.import_nothing_found, canRetry = false)
                     } else {
-                        val lang = language
-                        val swapped = lang != null &&
-                            ReviewLogic.looksSwapped(extraction.sourceLocale, extraction.targetLocale, lang.sourceLocale, lang.targetLocale)
-                        showReview(ReviewLogic.fromCandidates(extraction.candidates), swapped, fromCsv = false)
+                        showExtraction(extraction)
                     }
                 },
                 onFailure = { _step.value = ImportStep.Failed(it.messageRes(), canRetry = true, detail = it.technicalDetail()) },
@@ -245,6 +309,13 @@ class ImportViewModel @Inject constructor(
     }
 
     // --- Review ----------------------------------------------------------------------------
+    private suspend fun showExtraction(extraction: Extraction) {
+        val lang = language
+        val swapped = lang != null &&
+            ReviewLogic.looksSwapped(extraction.sourceLocale, extraction.targetLocale, lang.sourceLocale, lang.targetLocale)
+        showReview(ReviewLogic.fromCandidates(extraction.candidates), swapped, fromCsv = false)
+    }
+
     private suspend fun showReview(rows: List<ReviewRow>, swapped: Boolean, fromCsv: Boolean) {
         val existing = library.getVocabForLanguage(route.languageId)
         _step.value = ImportStep.Review(ReviewLogic.markDuplicates(rows, existing), swapped, fromCsv)

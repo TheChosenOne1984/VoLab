@@ -117,6 +117,7 @@ fun ImportScreen(onClose: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                 is ImportStep.Crop -> CropStep(s, vm)
                 ImportStep.Redacting -> Progress(stringResource(R.string.import_redacting), stringResource(R.string.import_redacting_local))
                 is ImportStep.Preview -> PreviewStep(s, vm, onCancel = close)
+                is ImportStep.Handoff -> HandoffStep(s, vm, onCancel = close)
                 ImportStep.Sending -> Progress(stringResource(R.string.import_sending), stringResource(R.string.import_sending_hint))
                 is ImportStep.Failed -> FailedStep(s, onRetry = vm::retry, onClose = close)
                 is ImportStep.Review -> ReviewStep(s, vm)
@@ -183,6 +184,7 @@ private fun PreviewStep(p: ImportStep.Preview, vm: ImportViewModel, onCancel: ()
     var drawMode by rememberSaveable { mutableStateOf(false) }
     val image = remember(p.redaction, p.extraBoxes) { vm.finalPreviewImage(p) }
     val isImage = p.mode is AiImportMode.Image
+    val viaApp by vm.viaApp.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
@@ -240,7 +242,12 @@ private fun PreviewStep(p: ImportStep.Preview, vm: ImportViewModel, onCancel: ()
             OutlinedButton(onClick = onCancel, modifier = Modifier.heightIn(min = KidTouchTarget)) {
                 Text(stringResource(R.string.action_cancel))
             }
-            BigButton(stringResource(R.string.preview_send), onClick = vm::send, icon = Icons.Filled.Send, modifier = Modifier.weight(1f))
+            BigButton(
+                stringResource(if (viaApp) R.string.preview_to_app else R.string.preview_send),
+                onClick = vm::send,
+                icon = Icons.Filled.Send,
+                modifier = Modifier.weight(1f),
+            )
         }
     }
 }

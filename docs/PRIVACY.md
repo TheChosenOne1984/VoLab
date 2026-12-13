@@ -38,6 +38,10 @@ Nur diese drei Dinge, und nur wenn ein Elternteil sie einschaltet:
      Anbieter des gewählten Modells weiter. Es gelten die Nutzungsbedingungen und Datenschutzbestimmungen von
      OpenRouter und vom Modellanbieter. VoLab bittet OpenRouter, nur Anbieter zu nutzen, die die Daten nicht
      speichern und nicht zum Training verwenden.
+   - Mit **„Eigene KI-App (Abo)“** sendet VoLab selbst nichts. Ein Elternteil gibt nach PIN-Eingabe das geschwärzte
+     Foto (oder nur den Text) und eine Anweisung an eine installierte KI-App weiter (ChatGPT, Claude, Gemini, Le Chat,
+     Perplexity) und fügt die Antwort wieder ein. Es gelten die Bedingungen des eigenen Kontos bei dieser App. Das
+     geteilte Foto liegt nur kurz im App-Cache und wird beim Schließen des Imports gelöscht.
    - Alternativ lässt sich **EUrouter** (EUrouter B.V., Niederlande) wählen. EUrouter leitet nur an Anbieter mit
      Servern in der EU weiter und speichert nach eigenen Angaben keine Anfragen und Antworten. Auch hier bittet VoLab
      zusätzlich um Anbieter ohne Speicherung und ohne Training. Es gelten die Bedingungen von EUrouter
