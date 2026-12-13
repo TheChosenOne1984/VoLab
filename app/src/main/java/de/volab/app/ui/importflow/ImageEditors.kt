@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -103,8 +104,13 @@ fun CropEditor(image: Bitmap, rect: CropRect, onRect: (CropRect) -> Unit, modifi
         val cw = constraints.maxWidth.toFloat()
         val ch = constraints.maxHeight.toFloat()
         val f = fit(cw, ch, image.width, image.height)
-        var current by remember(rect) { mutableStateOf(rect) }
+        // ONE state for the editor's lifetime: the gesture coroutine (keyed only on the layout) keeps writing to it.
+        // A `remember(rect)` here would create a new state after every drag, and from the second drag on the
+        // gesture would move a frame that is no longer drawn (it only jumped into place when the finger lifted).
+        var current by remember { mutableStateOf(rect) }
         var dragging by remember { mutableStateOf(Handle.NONE) }
+        // Changes from outside (new photo, rotation, reset) – never while a finger is down.
+        LaunchedEffect(rect) { if (dragging == Handle.NONE) current = rect }
         var finger by remember { mutableStateOf(Offset.Zero) }
         val latestOnRect by rememberUpdatedState(onRect)
         Image(bmp, contentDescription = contentDescription, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())

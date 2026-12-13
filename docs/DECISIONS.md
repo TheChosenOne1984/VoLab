@@ -251,6 +251,13 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
   (eigener `graphicsLayer`), nicht das Foto.
 - **Lupe:** Beim Ziehen einer Ecke zeigt ein Kreis über dem Finger den Bereich darunter 2,5-fach vergrößert, mit
   Rahmen und Fadenkreuz. Der Finger verdeckt sonst genau die Stelle, die man treffen will.
+- **Fehler „nur das erste Verschieben klappt“ (Kai, Dez. 2026):** Der Rahmen lag in `remember(rect) { … }`. Nach
+  jedem Loslassen meldet der Editor den Rahmen nach außen, dadurch entstand ein *neuer* Zustand. Die Gesten-Coroutine
+  (nur am Layout geschlüsselt) schrieb aber weiter in den alten: Ab dem zweiten Ziehen bewegte sich ein unsichtbarer
+  Rahmen, der sichtbare sprang erst beim Loslassen. Jetzt gibt es einen Zustand für die ganze Lebensdauer des Editors;
+  Änderungen von außen (neues Foto, Drehen) werden nur übernommen, wenn kein Finger unten ist. Der UI-Test prüft
+  den *gezeichneten* Rahmen während des zweiten Ziehens und beim zweimaligen Verschieben (der alte Test prüfte nur
+  das Ergebnis nach dem Loslassen und konnte den Fehler deshalb nicht sehen).
 
 ## Sprache (STT/TTS)
 
@@ -346,7 +353,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden.
-- **Instrumentierte Tests (27):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+- **Instrumentierte Tests (28):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
