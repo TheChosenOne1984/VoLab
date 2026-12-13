@@ -20,11 +20,14 @@ internal object Prompts {
             - Transcribe exactly what is written. NEVER add, complete or invent words that are not visibly on the page,
               even if a phrase looks incomplete (e.g. write "to experience", not "to experience something").
             - Keep the spelling as written, including spelling mistakes. Do not translate, correct or improve entries.
+            - Spelling check: if a word in "source" or "target" is misspelled, put the correctly spelled entry into
+              "sourceCorrection" / "targetCorrection" (same words, only the spelling fixed, e.g. "to experiance" ->
+              "to experience"). Never add or change words there. If the spelling is correct, use "".
             - If a word is hard to read, give your best reading of the visible letters only.
             - Set "sourceLocale" and "targetLocale" to the detected BCP-47 language codes (e.g. "de", "en").
             - If there are no vocabulary pairs, return an empty "items" array.
             Answer with JSON only, no explanations, exactly in this shape:
-            {"sourceLocale":"de","targetLocale":"en","items":[{"source":"...","target":"...","alternatives":[],"notes":""}]}
+            {"sourceLocale":"de","targetLocale":"en","items":[{"source":"...","target":"...","alternatives":[],"notes":"","sourceCorrection":"","targetCorrection":""}]}
         """.trimIndent()
     }
 
@@ -50,9 +53,11 @@ internal object Prompts {
                   "source": {"type": "string"},
                   "target": {"type": "string"},
                   "alternatives": {"type": "array", "items": {"type": "string"}},
-                  "notes": {"type": "string"}
+                  "notes": {"type": "string"},
+                  "sourceCorrection": {"type": "string"},
+                  "targetCorrection": {"type": "string"}
                 },
-                "required": ["source", "target", "alternatives", "notes"],
+                "required": ["source", "target", "alternatives", "notes", "sourceCorrection", "targetCorrection"],
                 "additionalProperties": false
               }
             }

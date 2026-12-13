@@ -356,7 +356,13 @@ STRINGS = [
      "No words were found in the file. Expected: semicolon-separated, e.g. “source;target”."),
     ("import_default_batch", "Neue Vokabeln", "New words"),
     ("review_title", "Prüfen und speichern", "Check and save"),
-    ("review_hint", "Erst wenn du speicherst, kommen die Vokabeln in die Liste.", "The words are only added when you save."),
+    ("review_hint", "Tippe eine Zeile an, um sie zu bearbeiten. Nur angehakte Zeilen werden gespeichert.",
+     "Tap a row to edit it. Only ticked rows are saved."),
+    ("review_edit_row", "Zeile bearbeiten", "Edit row"),
+    ("review_spelling", "Richtig geschrieben? %1$s", "Correct spelling? %1$s"),
+    ("review_apply_fix", "Übernehmen", "Apply"),
+    ("review_apply_all", "Alle übernehmen", "Apply all"),
+    ("review_merge_short", "Mit nächster verbinden", "Join with next"),
     ("review_target_batch", "In welche Lektion?", "Into which lesson?"),
     ("review_new_batch", "Neue Lektion", "New lesson"),
     ("review_swapped_hint", "Die Spalten scheinen vertauscht zu sein.", "The columns seem to be swapped."),
@@ -416,6 +422,9 @@ STRINGS = [
 ]
 
 PLURALS = [
+    ("review_spelling_summary",
+     {"one": "%d Zeile hat vielleicht einen Rechtschreibfehler.", "other": "%d Zeilen haben vielleicht einen Rechtschreibfehler."},
+     {"one": "%d row may have a spelling mistake.", "other": "%d rows may have a spelling mistake."}),
     ("pin_entered_digits", {"one": "%d Ziffer eingegeben", "other": "%d Ziffern eingegeben"},
      {"one": "%d digit entered", "other": "%d digits entered"}),
     ("pin_wrong", {"one": "Falsche PIN. Noch %d Versuch, dann kurze Sperre.", "other": "Falsche PIN. Noch %d Versuche, dann kurze Sperre."},

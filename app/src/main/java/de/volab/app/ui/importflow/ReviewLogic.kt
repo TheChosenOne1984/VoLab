@@ -13,7 +13,19 @@ data class ReviewRow(
     val notes: String = "",
     val duplicate: Boolean = false,
     val include: Boolean = true,
+    /** AI spelling suggestion for [source] / [target] ("" = none). Shown, never applied automatically. */
+    val sourceFix: String = "",
+    val targetFix: String = "",
 ) {
+    val hasSpellingHint get() = sourceFix.isNotEmpty() || targetFix.isNotEmpty()
+
+    fun applyFixes() = copy(
+        source = sourceFix.ifEmpty { source },
+        target = targetFix.ifEmpty { target },
+        sourceFix = "",
+        targetFix = "",
+    )
+
     val isValid get() = source.isNotBlank() && target.isNotBlank()
 
     fun alternativeList() = alternatives.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }
@@ -24,7 +36,15 @@ object ReviewLogic {
     private val normalizer = AnswerMatcher(ignoreArticles = false)
 
     fun fromCandidates(candidates: List<VocabCandidate>, startKey: Int = 0) = candidates.mapIndexed { i, c ->
-        ReviewRow(startKey + i, c.source, c.target, c.alternatives.joinToString(", "), c.notes)
+        ReviewRow(
+            key = startKey + i,
+            source = c.source,
+            target = c.target,
+            alternatives = c.alternatives.joinToString(", "),
+            notes = c.notes,
+            sourceFix = c.sourceFix,
+            targetFix = c.targetFix,
+        )
     }
 
     private fun key(source: String, target: String) = normalizer.normalize(source, "und") + "\u0000" + normalizer.normalize(target, "und")
@@ -49,7 +69,14 @@ object ReviewLogic {
     /** Swaps the columns. Alternatives belong to the target side, so they join the new source. */
     fun swapAll(rows: List<ReviewRow>) = rows.map { r ->
         val newSource = (listOf(r.target) + r.alternativeList()).joinToString(", ")
-        r.copy(source = newSource, target = r.source, alternatives = "")
+        r.copy(
+            source = newSource,
+            target = r.source,
+            alternatives = "",
+            // The old target fix only fits the new source if no alternatives were appended to it.
+            sourceFix = if (r.alternativeList().isEmpty()) r.targetFix else "",
+            targetFix = r.sourceFix,
+        )
     }
 
     /** Merges row [index] with the next one (e.g. an entry that was split over two lines). */
@@ -62,6 +89,8 @@ object ReviewLogic {
             target = listOf(a.target, b.target).filter { it.isNotBlank() }.joinToString(" "),
             alternatives = (a.alternativeList() + b.alternativeList()).distinct().joinToString(", "),
             notes = listOf(a.notes, b.notes).filter { it.isNotBlank() }.joinToString("; "),
+            sourceFix = "",
+            targetFix = "",
         )
         return rows.toMutableList().apply {
             set(index, merged)

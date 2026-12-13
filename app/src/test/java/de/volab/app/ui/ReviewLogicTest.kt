@@ -66,4 +66,23 @@ class ReviewLogicTest {
         assertThat(ReviewLogic.looksSwapped("de", "en", "de", "en")).isFalse()
         assertThat(ReviewLogic.looksSwapped(null, null, "de", "en")).isFalse()
     }
+
+    @Test
+    fun `spelling suggestions are carried and applied only on request`() {
+        val rows = ReviewLogic.fromCandidates(listOf(VocabCandidate("erleben", "to experiance", targetFix = "to experience")))
+        assertThat(rows.single().target).isEqualTo("to experiance")
+        assertThat(rows.single().hasSpellingHint).isTrue()
+        val fixed = rows.single().applyFixes()
+        assertThat(fixed.target).isEqualTo("to experience")
+        assertThat(fixed.hasSpellingHint).isFalse()
+    }
+
+    @Test
+    fun `swap moves spelling suggestions with their column`() {
+        val row = ReviewRow(0, "Hund", "dgo", targetFix = "dog")
+        val swapped = ReviewLogic.swapAll(listOf(row)).single()
+        assertThat(swapped.source).isEqualTo("dgo")
+        assertThat(swapped.sourceFix).isEqualTo("dog")
+        assertThat(swapped.targetFix).isEmpty()
+    }
 }

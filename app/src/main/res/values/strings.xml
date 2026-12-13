@@ -298,7 +298,12 @@
     <string name="import_csv_empty">In der Datei wurden keine Vokabeln gefunden. Erwartet: Semikolon-getrennt, z. B. „source;target“.</string>
     <string name="import_default_batch">Neue Vokabeln</string>
     <string name="review_title">Prüfen und speichern</string>
-    <string name="review_hint">Erst wenn du speicherst, kommen die Vokabeln in die Liste.</string>
+    <string name="review_hint">Tippe eine Zeile an, um sie zu bearbeiten. Nur angehakte Zeilen werden gespeichert.</string>
+    <string name="review_edit_row">Zeile bearbeiten</string>
+    <string name="review_spelling">Richtig geschrieben? %1$s</string>
+    <string name="review_apply_fix">Übernehmen</string>
+    <string name="review_apply_all">Alle übernehmen</string>
+    <string name="review_merge_short">Mit nächster verbinden</string>
     <string name="review_target_batch">In welche Lektion?</string>
     <string name="review_new_batch">Neue Lektion</string>
     <string name="review_swapped_hint">Die Spalten scheinen vertauscht zu sein.</string>
@@ -347,6 +352,10 @@
     <string name="about_not">Keine Werbung, keine In-App-Käufe, keine Benachrichtigungen, kein Standort, keine Geräte-Kennungen, keine Cloud-Backups.</string>
     <string name="about_h_rights">Deine Kontrolle</string>
     <string name="about_rights">Du kannst jederzeit alles exportieren oder löschen (Elternbereich → Daten). Wenn du die App deinstallierst, werden alle Daten gelöscht.</string>
+    <plurals name="review_spelling_summary">
+        <item quantity="one">%d Zeile hat vielleicht einen Rechtschreibfehler.</item>
+        <item quantity="other">%d Zeilen haben vielleicht einen Rechtschreibfehler.</item>
+    </plurals>
     <plurals name="pin_entered_digits">
         <item quantity="one">%d Ziffer eingegeben</item>
         <item quantity="other">%d Ziffern eingegeben</item>

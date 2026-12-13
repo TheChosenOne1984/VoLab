@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,8 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Brush
@@ -25,7 +29,9 @@ import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.MergeType
 import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
@@ -33,6 +39,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -282,6 +289,7 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
     val newName by vm.newBatchName.collectAsStateWithLifecycle()
     val lang = vm.languagePair()
     val included = s.rows.count { it.include && it.isValid }
+    var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
@@ -312,17 +320,52 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
                     Text(stringResource(R.string.review_swap))
                 }
             }
-            itemsIndexed(s.rows, key = { _, r -> r.key }) { i, row ->
-                ReviewRowCard(
-                    row = row,
+            val fixes = s.rows.count { it.hasSpellingHint }
+            if (fixes > 0) {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Spellcheck, contentDescription = null)
+                            Spacer(Modifier.size(8.dp))
+                            Text(pluralStringResource(R.plurals.review_spelling_summary, fixes, fixes), modifier = Modifier.weight(1f))
+                            TextButton(onClick = vm::applyAllFixes) { Text(stringResource(R.string.review_apply_all)) }
+                        }
+                    }
+                }
+            }
+            item {
+                TableHeader(
                     sourceLabel = lang?.let { Languages.displayName(it.sourceLocale) } ?: "",
                     targetLabel = lang?.let { Languages.displayName(it.targetLocale) } ?: "",
-                    canMerge = i < s.rows.lastIndex,
-                    onChange = vm::editRow,
-                    onDelete = { vm.deleteRow(row.key) },
-                    onMerge = { vm.mergeWithNext(row.key) },
                 )
             }
+            itemsIndexed(s.rows, key = { _, r -> r.key }) { _, row ->
+                ReviewTableRow(row, onToggle = { vm.toggleInclude(row.key) }, onClick = { editing = row.key })
+                HorizontalDivider()
+            }
+        }
+        val editRow = s.rows.firstOrNull { it.key == editing }
+        if (editRow != null) {
+            val index = s.rows.indexOf(editRow)
+            RowEditDialog(
+                row = editRow,
+                sourceLabel = lang?.let { Languages.displayName(it.sourceLocale) } ?: "",
+                targetLabel = lang?.let { Languages.displayName(it.targetLocale) } ?: "",
+                canMerge = index < s.rows.lastIndex,
+                onSave = {
+                    vm.saveRow(it)
+                    editing = null
+                },
+                onDelete = {
+                    vm.deleteRow(editRow.key)
+                    editing = null
+                },
+                onMerge = {
+                    vm.mergeWithNext(editRow.key)
+                    editing = null
+                },
+                onDismiss = { editing = null },
+            )
         }
         Row(Modifier.fillMaxWidth().padding(16.dp)) {
             BigButton(
@@ -370,60 +413,153 @@ private fun BatchPicker(batches: List<BatchEntity>, target: Long, newName: Strin
 }
 
 @Composable
-private fun ReviewRowCard(
+private fun TableHeader(sourceLabel: String, targetLabel: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Spacer(Modifier.width(48.dp))
+        Text(sourceLabel, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+        Text(targetLabel, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+    }
+    HorizontalDivider(thickness = 2.dp)
+}
+
+/** One compact table row: checkbox | source | target. Tap the row to edit it. */
+@Composable
+private fun ReviewTableRow(row: ReviewRow, onToggle: () -> Unit, onClick: () -> Unit) {
+    val dim = !row.include
+    val textColor = if (dim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
+    val editLabel = stringResource(R.string.review_edit_row)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .clickable(onClickLabel = editLabel, onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(checked = row.include, onCheckedChange = { onToggle() })
+        Column(Modifier.weight(1f).padding(end = 8.dp)) {
+            Text(row.source.ifBlank { "–" }, color = textColor, style = MaterialTheme.typography.bodyLarge)
+            SpellingHint(row.sourceFix)
+        }
+        Column(Modifier.weight(1f).padding(end = 4.dp)) {
+            Text(row.target.ifBlank { "–" }, color = textColor, style = MaterialTheme.typography.bodyLarge)
+            SpellingHint(row.targetFix)
+            if (row.alternatives.isNotBlank()) {
+                Text(row.alternatives, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (row.duplicate) {
+                Text(
+                    stringResource(R.string.review_duplicate),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.secondary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SpellingHint(fix: String) {
+    if (fix.isEmpty()) return
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            Icons.Filled.Spellcheck,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.tertiary,
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            stringResource(R.string.review_spelling, fix),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.tertiary,
+        )
+    }
+}
+
+@Composable
+private fun RowEditDialog(
     row: ReviewRow,
     sourceLabel: String,
     targetLabel: String,
     canMerge: Boolean,
-    onChange: (ReviewRow) -> Unit,
+    onSave: (ReviewRow) -> Unit,
     onDelete: () -> Unit,
     onMerge: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (row.include) {
-                MaterialTheme.colorScheme.surfaceContainerHigh
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            },
-        ),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = row.include, onCheckedChange = { onChange(row.copy(include = it)) })
-                Text(
-                    if (row.duplicate) stringResource(R.string.review_duplicate) else stringResource(R.string.review_include),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (row.duplicate) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
+    var draft by remember(row.key) { mutableStateOf(row) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.review_edit_row)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    draft.source,
+                    { draft = draft.copy(source = it) },
+                    label = { Text(sourceLabel) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
-                if (canMerge) {
-                    IconButton(onClick = onMerge, modifier = Modifier.size(48.dp)) {
-                        Icon(Icons.Filled.MergeType, contentDescription = stringResource(R.string.review_merge))
+                FixSuggestion(draft.sourceFix) { draft = draft.copy(source = draft.sourceFix, sourceFix = "") }
+                OutlinedTextField(
+                    draft.target,
+                    { draft = draft.copy(target = it) },
+                    label = { Text(targetLabel) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                FixSuggestion(draft.targetFix) { draft = draft.copy(target = draft.targetFix, targetFix = "") }
+                OutlinedTextField(
+                    draft.alternatives,
+                    { draft = draft.copy(alternatives = it) },
+                    label = { Text(stringResource(R.string.vocab_alternatives)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    draft.notes,
+                    { draft = draft.copy(notes = it) },
+                    label = { Text(stringResource(R.string.vocab_notes)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = draft.include, onCheckedChange = { draft = draft.copy(include = it) })
+                    Text(stringResource(R.string.review_include))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (canMerge) {
+                        OutlinedButton(onClick = onMerge) {
+                            Icon(Icons.Filled.MergeType, contentDescription = null)
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.review_merge_short))
+                        }
+                    }
+                    OutlinedButton(onClick = onDelete) {
+                        Icon(Icons.Filled.Delete, contentDescription = null)
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(R.string.action_delete))
                     }
                 }
-                IconButton(onClick = onDelete, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
-                }
             }
-            OutlinedTextField(row.source, {
-                onChange(row.copy(source = it))
-            }, label = { Text(sourceLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(row.target, {
-                onChange(row.copy(target = it))
-            }, label = { Text(targetLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(
-                row.alternatives,
-                { onChange(row.copy(alternatives = it)) },
-                label = { Text(stringResource(R.string.vocab_alternatives)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            if (row.notes.isNotBlank()) {
-                OutlinedTextField(row.notes, {
-                    onChange(row.copy(notes = it))
-                }, label = { Text(stringResource(R.string.vocab_notes)) }, modifier = Modifier.fillMaxWidth())
-            }
+        },
+        confirmButton = { TextButton(onClick = { onSave(draft) }, enabled = draft.isValid) { Text(stringResource(R.string.action_done)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun FixSuggestion(fix: String, onApply: () -> Unit) {
+    if (fix.isEmpty()) return
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
+        Row(Modifier.padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Spellcheck, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.review_spelling, fix), modifier = Modifier.weight(1f))
+            TextButton(onClick = onApply) { Text(stringResource(R.string.review_apply_fix)) }
         }
     }
 }

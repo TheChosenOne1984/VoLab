@@ -66,4 +66,16 @@ class LlmJsonParserTest {
     fun `empty items list is a valid empty result`() {
         assertThat(LlmJsonParser.parse("""{"items":[]}""")!!.candidates).isEmpty()
     }
+
+    @Test
+    fun `spelling corrections are read and guarded`() {
+        val raw = """{"items":[""" +
+            """{"source":"erleben","target":"to experiance","sourceCorrection":"","targetCorrection":"to experience"},""" +
+            """{"source":"Freude","target":"pleasur","targetCorrection":"pleasure and joy"}]}"""
+        val r = LlmJsonParser.parse(raw)!!
+        assertThat(r.candidates[0].targetFix).isEqualTo("to experience")
+        assertThat(r.candidates[0].sourceFix).isEmpty()
+        // Adds words -> discarded by SpellingGuard.
+        assertThat(r.candidates[1].targetFix).isEmpty()
+    }
 }

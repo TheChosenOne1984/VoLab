@@ -12,7 +12,16 @@ sealed interface ExtractionInput {
     class Text(val ocrJson: String, override val sourceLocaleHint: String?, override val targetLocaleHint: String?) : ExtractionInput
 }
 
-data class VocabCandidate(val source: String, val target: String, val alternatives: List<String> = emptyList(), val notes: String = "")
+data class VocabCandidate(
+    val source: String,
+    val target: String,
+    val alternatives: List<String> = emptyList(),
+    val notes: String = "",
+    /** Suggested correct spelling of [source] if it looks misspelled, else "". Never applied automatically. */
+    val sourceFix: String = "",
+    /** Suggested correct spelling of [target] if it looks misspelled, else "". */
+    val targetFix: String = "",
+)
 
 /**
  * Result of one extraction. The spec's `List<VocabCandidate>` is extended by the detected

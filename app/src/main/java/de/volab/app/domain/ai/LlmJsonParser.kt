@@ -115,7 +115,14 @@ object LlmJsonParser {
             .map { it.trim() }
             .filter { it.isNotEmpty() && !it.equals(target, ignoreCase = true) }
             .distinct()
-        return VocabCandidate(source, target, alts, o.string("notes", "note")?.trim().orEmpty())
+        return VocabCandidate(
+            source = source,
+            target = target,
+            alternatives = alts,
+            notes = o.string("notes", "note")?.trim().orEmpty(),
+            sourceFix = SpellingGuard.accept(source, o.string("sourceCorrection", "source_correction", "sourceFix")),
+            targetFix = SpellingGuard.accept(target, o.string("targetCorrection", "target_correction", "targetFix")),
+        )
     }
 
     private fun JsonObject.string(vararg keys: String): String? = keys.firstNotNullOfOrNull { k ->

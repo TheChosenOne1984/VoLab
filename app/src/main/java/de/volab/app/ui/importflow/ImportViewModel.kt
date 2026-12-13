@@ -257,6 +257,19 @@ class ImportViewModel @Inject constructor(
 
     fun editRow(row: ReviewRow) = updateRows { rows -> rows.map { if (it.key == row.key) row else it } }
 
+    /** Saves a row from the edit dialog; text changes can create or resolve duplicates. */
+    fun saveRow(row: ReviewRow) {
+        editRow(row)
+        recheckDuplicates()
+    }
+
+    fun toggleInclude(key: Int) = updateRows { rows -> rows.map { if (it.key == key) it.copy(include = !it.include) else it } }
+
+    fun applyAllFixes() {
+        updateRows { rows -> rows.map { if (it.hasSpellingHint) it.applyFixes() else it } }
+        recheckDuplicates()
+    }
+
     fun deleteRow(key: Int) = updateRows { rows -> rows.filterNot { it.key == key } }
 
     fun mergeWithNext(key: Int) = updateRows { rows -> ReviewLogic.mergeWithNext(rows, rows.indexOfFirst { it.key == key }) }

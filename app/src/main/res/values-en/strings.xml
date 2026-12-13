@@ -297,7 +297,12 @@
     <string name="import_csv_empty">No words were found in the file. Expected: semicolon-separated, e.g. “source;target”.</string>
     <string name="import_default_batch">New words</string>
     <string name="review_title">Check and save</string>
-    <string name="review_hint">The words are only added when you save.</string>
+    <string name="review_hint">Tap a row to edit it. Only ticked rows are saved.</string>
+    <string name="review_edit_row">Edit row</string>
+    <string name="review_spelling">Correct spelling? %1$s</string>
+    <string name="review_apply_fix">Apply</string>
+    <string name="review_apply_all">Apply all</string>
+    <string name="review_merge_short">Join with next</string>
     <string name="review_target_batch">Into which lesson?</string>
     <string name="review_new_batch">New lesson</string>
     <string name="review_swapped_hint">The columns seem to be swapped.</string>
@@ -346,6 +351,10 @@
     <string name="about_not">No ads, no in-app purchases, no notifications, no location, no device IDs, no cloud backups.</string>
     <string name="about_h_rights">Your control</string>
     <string name="about_rights">You can export or delete everything at any time (parent area → Data). Uninstalling the app deletes all data.</string>
+    <plurals name="review_spelling_summary">
+        <item quantity="one">%d row may have a spelling mistake.</item>
+        <item quantity="other">%d rows may have a spelling mistake.</item>
+    </plurals>
     <plurals name="pin_entered_digits">
         <item quantity="one">%d digit entered</item>
         <item quantity="other">%d digits entered</item>
