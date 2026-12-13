@@ -69,7 +69,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.volab.app.R
 import de.volab.app.data.settings.AnswerType
 import de.volab.app.domain.match.MatchQuality
-import de.volab.app.domain.srs.Grade
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.Centered
 import de.volab.app.ui.common.EmptyState
@@ -119,6 +118,16 @@ fun LearnSessionScreen(onClose: () -> Unit, onRepeat: (LearnSessionRoute) -> Uni
 
 @Composable
 private fun CardContent(card: CardUi, vm: LearnSessionViewModel) {
+    if (card.answerType == AnswerType.FLASHCARD) {
+        SwipeFlashcardContent(
+            card,
+            onReveal = vm::reveal,
+            onGrade = { vm.gradeFlashcard(it) },
+            onSpeakPrompt = vm::speakPrompt,
+            onSpeakAnswer = vm::speakAnswer,
+        )
+        return
+    }
     val progress = (card.index.toFloat() / card.total).coerceIn(0f, 1f)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -154,7 +163,7 @@ private fun CardContent(card: CardUi, vm: LearnSessionViewModel) {
         }
         Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             when (card.answerType) {
-                AnswerType.FLASHCARD -> Flashcard(card, vm)
+                AnswerType.FLASHCARD -> Unit // own layout above
                 AnswerType.TYPED -> Typed(card, vm)
                 AnswerType.MULTIPLE_CHOICE -> Choice(card, vm)
                 AnswerType.SPEECH -> if (card.typedFallback) Typed(card, vm) else Speech(card, vm)
@@ -162,38 +171,6 @@ private fun CardContent(card: CardUi, vm: LearnSessionViewModel) {
             }
         }
     }
-}
-
-@Composable
-private fun Flashcard(card: CardUi, vm: LearnSessionViewModel) {
-    if (card.phase == Phase.Asking) {
-        BigButton(stringResource(R.string.learn_reveal), onClick = vm::reveal, modifier = Modifier.fillMaxWidth())
-        return
-    }
-    AnswerReveal(card, vm)
-    Spacer(Modifier.size(16.dp))
-    Text(stringResource(R.string.learn_did_you_know), style = MaterialTheme.typography.titleMedium)
-    Spacer(Modifier.size(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-        GradeButton(stringResource(R.string.grade_again), Modifier.weight(1f), MaterialTheme.colorScheme.errorContainer) {
-            vm.gradeFlashcard(Grade.AGAIN)
-        }
-        GradeButton(stringResource(R.string.grade_hard), Modifier.weight(1f), MaterialTheme.colorScheme.secondaryContainer) {
-            vm.gradeFlashcard(Grade.HARD)
-        }
-        GradeButton(stringResource(R.string.grade_good), Modifier.weight(1f), MaterialTheme.colorScheme.primaryContainer) {
-            vm.gradeFlashcard(Grade.GOOD)
-        }
-    }
-}
-
-@Composable
-private fun GradeButton(text: String, modifier: Modifier, color: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 64.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = MaterialTheme.colorScheme.onSurface),
-    ) { Text(text, textAlign = TextAlign.Center) }
 }
 
 @Composable

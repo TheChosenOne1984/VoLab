@@ -154,6 +154,20 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## Lernen
 
+- **Lern-Einstellung kompakt, „Los!“ immer sichtbar** (Kai): Der Start-Knopf (mit Anzahl der Wörter) sitzt in
+  einer festen Leiste unten. So ist er ohne Scrollen erreichbar, egal was gewählt ist – auch bei vielen Lektionen
+  oder großer Schrift (dann scrollen nur die Optionen). Reihenfolge und Richtung sind einzeilige Segment-Schalter,
+  die Antwortarten Kacheln mit Symbol (zwei Reihen). Hinweise stehen klein darunter.
+- **Karteikarte mit Wischgesten** (Kai):
+  - Antippen oder seitlich wischen dreht die Karte um (3D-Drehung). Danach: nach rechts wischen = „Ja!“, nach
+    links = „Nein“. Die Karte kippt beim Ziehen, ein „Ja!“/„Nein“-Stempel und ein farbiger Rand blenden ein. Ab
+    ~28 % der Breite fliegt sie raus, sonst federt sie zurück. Darunter ein kleiner Stapel für die nächsten Karten.
+  - „Fast“ gibt es nur als Knopf. Ein dritter Wisch-Weg (nach oben) wäre schwer zu entdecken und würde mit dem
+    Scrollen langer Karten kollidieren. Die drei Knöpfe bleiben als sichtbare und barrierefreie Alternative
+    (zusätzlich Bedienhilfen-Aktionen für TalkBack).
+  - Die Gesten liegen außerhalb der Dreh-Transformation, sonst wäre die Wischrichtung auf der Rückseite
+    gespiegelt (im Test aufgefallen).
+
 - **SM-2** hinter dem Interface `SrsScheduler` (FSRS später möglich). Noten: Nochmal/Schwer/Gut/Leicht.
 - **Antwortprüfung** (`AnswerMatcher`): Groß/Klein, Satzzeichen, Akzente, ß→ss werden normalisiert; Artikel optional
   ignorierbar (auch englisches „to“); Alternativen in Klammern werden *vorher* entfernt, sodass bei „to go (went, gone)“
@@ -237,11 +251,12 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung.
-- **Instrumentierte Tests (18):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+- **Instrumentierte Tests (20):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
   fast richtig/nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich, Latein in der
-  Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
+  Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen), Karteikarte per Wischen, „Los!“ ohne
+  Scrollen sichtbar. Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
 - **Nicht automatisiert:** Kamera-/Galerie-Import mit echtem Foto (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

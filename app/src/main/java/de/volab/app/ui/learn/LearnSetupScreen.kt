@@ -1,29 +1,50 @@
 package de.volab.app.ui.learn
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Style
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -45,7 +66,6 @@ import de.volab.app.speech.AnswerListener
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.KidTouchTarget
 import de.volab.app.ui.common.Languages
-import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.nav.LearnSessionRoute
 import de.volab.app.ui.nav.LearnSetupRoute
@@ -153,111 +173,167 @@ class LearnSetupViewModel @Inject constructor(
     }
 }
 
+/**
+ * Compact layout: "Los!" sits in a fixed bar at the bottom, so it is reachable without scrolling whatever is chosen.
+ * Order and direction are one-line segmented switches, answer types are icon tiles (two rows). Only the lesson
+ * chips can grow; if they do, the options scroll – the button stays.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, vm: LearnSetupViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val lang = ui.language
-    Scaffold(topBar = { VoTopBar(stringResource(R.string.learn_setup_title), onBack = onBack) }) { padding ->
+    Scaffold(
+        topBar = { VoTopBar(stringResource(R.string.learn_setup_title), onBack = onBack) },
+        bottomBar = { StartBar(ui.selectedCount) { vm.start(onStart) } },
+    ) { padding ->
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SectionTitle(stringResource(R.string.learn_what), Modifier.padding(0.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                SetupLabel(stringResource(R.string.learn_what))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                     val all = ui.batches.isNotEmpty() && ui.selected.size == ui.batches.size
                     Choice(stringResource(R.string.learn_all_batches), all) { vm.selectAll(!all) }
                     ui.batches.forEach { b -> Choice(b.name, b.id in ui.selected) { vm.toggle(b.id) } }
                 }
-                Text(
-                    pluralStringResource(R.plurals.vocab_count, ui.selectedCount, ui.selectedCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
 
-                SectionTitle(stringResource(R.string.learn_order), Modifier.padding(0.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Choice(stringResource(R.string.order_spaced), ui.order == StudyOrder.SPACED) { vm.setOrder(StudyOrder.SPACED) }
-                    Choice(stringResource(R.string.order_sequential), ui.order == StudyOrder.SEQUENTIAL) {
-                        vm.setOrder(StudyOrder.SEQUENTIAL)
-                    }
-                    Choice(stringResource(R.string.order_random), ui.order == StudyOrder.RANDOM) { vm.setOrder(StudyOrder.RANDOM) }
-                }
-                if (ui.order == StudyOrder.SPACED) {
-                    Text(
-                        stringResource(R.string.order_spaced_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                SetupLabel(stringResource(R.string.learn_order))
+                Segments(
+                    listOf(
+                        stringResource(R.string.order_spaced) to StudyOrder.SPACED,
+                        stringResource(R.string.order_sequential) to StudyOrder.SEQUENTIAL,
+                        stringResource(R.string.order_random) to StudyOrder.RANDOM,
+                    ),
+                    ui.order,
+                    vm::setOrder,
+                )
+                if (ui.order == StudyOrder.SPACED) Hint(stringResource(R.string.order_spaced_desc))
 
                 if (lang != null) {
                     val src = Languages.displayName(lang.sourceLocale)
                     val tgt = Languages.displayName(lang.targetLocale)
-                    SectionTitle(stringResource(R.string.learn_direction), Modifier.padding(0.dp))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Choice("$src → $tgt", ui.direction == StudyDirection.SRC_TO_TGT) { vm.setDirection(StudyDirection.SRC_TO_TGT) }
-                        Choice("$tgt → $src", ui.direction == StudyDirection.TGT_TO_SRC) { vm.setDirection(StudyDirection.TGT_TO_SRC) }
-                        Choice(stringResource(R.string.direction_mixed), ui.direction == StudyDirection.MIXED) {
-                            vm.setDirection(StudyDirection.MIXED)
-                        }
-                    }
+                    SetupLabel(stringResource(R.string.learn_direction))
+                    Segments(
+                        listOf(
+                            "$src → $tgt" to StudyDirection.SRC_TO_TGT,
+                            "$tgt → $src" to StudyDirection.TGT_TO_SRC,
+                            stringResource(R.string.direction_mixed) to StudyDirection.MIXED,
+                        ),
+                        ui.direction,
+                        vm::setDirection,
+                    )
                 }
 
-                SectionTitle(stringResource(R.string.learn_answer), Modifier.padding(0.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Choice(stringResource(R.string.answer_flashcard), ui.answerType == AnswerType.FLASHCARD) {
-                        vm.setAnswerType(AnswerType.FLASHCARD)
-                    }
-                    Choice(stringResource(R.string.answer_typed), ui.answerType == AnswerType.TYPED) { vm.setAnswerType(AnswerType.TYPED) }
-                    Choice(stringResource(R.string.answer_choice), ui.answerType == AnswerType.MULTIPLE_CHOICE) {
-                        vm.setAnswerType(AnswerType.MULTIPLE_CHOICE)
-                    }
+                SetupLabel(stringResource(R.string.learn_answer))
+                val types = buildList {
+                    add(Triple(AnswerType.FLASHCARD, R.string.answer_flashcard, Icons.Filled.Style))
+                    add(Triple(AnswerType.TYPED, R.string.answer_typed, Icons.Filled.Keyboard))
+                    add(Triple(AnswerType.MULTIPLE_CHOICE, R.string.answer_choice, Icons.Filled.Checklist))
                     if (ui.speechChoices) {
-                        Choice(stringResource(R.string.answer_speech), ui.answerType == AnswerType.SPEECH) {
-                            vm.setAnswerType(AnswerType.SPEECH)
-                        }
-                        Choice(stringResource(R.string.answer_listen), ui.answerType == AnswerType.LISTEN) {
-                            vm.setAnswerType(AnswerType.LISTEN)
-                        }
+                        add(Triple(AnswerType.SPEECH, R.string.answer_speech, Icons.Filled.Mic))
+                        add(Triple(AnswerType.LISTEN, R.string.answer_listen, Icons.Filled.Headphones))
                     }
+                }
+                types.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { (type, label, icon) ->
+                            AnswerTile(stringResource(label), icon, ui.answerType == type, Modifier.weight(1f)) { vm.setAnswerType(type) }
+                        }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                if (ui.answerType == AnswerType.LISTEN) Hint(stringResource(R.string.answer_listen_desc))
+                val noSpeechLang = ui.unrecognizableAnswerLanguage
+                if (ui.speechAvailable && noSpeechLang != null && lang != null) {
+                    val other = if (noSpeechLang == lang.targetLocale) lang.sourceLocale else lang.targetLocale
+                    Hint(
+                        stringResource(R.string.speech_not_for_language, Languages.displayName(noSpeechLang), Languages.displayName(other)),
+                    )
                 }
                 listOfNotNull(lang?.sourceLocale, lang?.targetLocale)
                     .firstNotNullOfOrNull { tag -> LanguageSupport.voiceSubstitute(tag)?.let { tag to it } }
                     ?.let { (tag, voice) ->
-                        Text(
-                            stringResource(R.string.tts_substitute_voice, Languages.displayName(tag), Languages.displayName(voice)),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Hint(stringResource(R.string.tts_substitute_voice, Languages.displayName(tag), Languages.displayName(voice)))
                     }
-                val noSpeechLang = ui.unrecognizableAnswerLanguage
-                if (ui.speechAvailable && noSpeechLang != null && lang != null) {
-                    val other = if (noSpeechLang == lang.targetLocale) lang.sourceLocale else lang.targetLocale
-                    Text(
-                        stringResource(R.string.speech_not_for_language, Languages.displayName(noSpeechLang), Languages.displayName(other)),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (ui.answerType == AnswerType.LISTEN) {
-                    Text(
-                        stringResource(R.string.answer_listen_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Row(Modifier.fillMaxWidth().padding(top = 24.dp)) {
-                    BigButton(
-                        stringResource(R.string.learn_start),
-                        onClick = { vm.start(onStart) },
-                        icon = Icons.Filled.PlayArrow,
-                        enabled = ui.selectedCount > 0,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
             }
+        }
+    }
+}
+
+@Composable
+private fun StartBar(count: Int, onStart: () -> Unit) {
+    Surface(tonalElevation = 3.dp, shadowElevation = 8.dp) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                pluralStringResource(R.plurals.vocab_count, count, count),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(6.dp))
+            BigButton(
+                stringResource(R.string.learn_start),
+                onClick = onStart,
+                icon = Icons.Filled.PlayArrow,
+                enabled = count > 0,
+                modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SetupLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 6.dp).semantics { heading() })
+}
+
+@Composable
+private fun Hint(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> Segments(options: List<Pair<String, T>>, selected: T, onSelect: (T) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        options.forEachIndexed { i, (label, value) ->
+            SegmentedButton(
+                selected = value == selected,
+                onClick = { onSelect(value) },
+                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                icon = {},
+                modifier = Modifier.heightIn(min = KidTouchTarget),
+            ) {
+                Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnswerTile(label: String, icon: ImageVector, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        selected = selected,
+        shape = MaterialTheme.shapes.medium,
+        color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
+        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        border = if (selected) BorderStroke(2.dp, colors.primary) else null,
+        modifier = modifier.heightIn(min = 72.dp).semantics { role = Role.RadioButton },
+    ) {
+        Column(
+            Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(icon, contentDescription = null)
+            Spacer(Modifier.height(4.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center, maxLines = 2)
         }
     }
 }

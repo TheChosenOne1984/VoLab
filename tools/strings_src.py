@@ -310,6 +310,8 @@ STRINGS = [
     ("learn_listen_prompt", "Frage anhören", "Listen to the question"),
     ("learn_listen_answer", "Lösung anhören", "Listen to the answer"),
     ("learn_reveal", "Lösung zeigen", "Show answer"),
+    ("flashcard_turn_hint", "Antippen oder wischen zum Umdrehen", "Tap or swipe to turn over"),
+    ("flashcard_swipe_hint", "← Nein · wischen · Ja! →", "← No · swipe · Yes! →"),
     ("learn_did_you_know", "Wusstest du es?", "Did you know it?"),
     ("grade_again", "Nein", "No"),
     ("grade_hard", "Fast", "Almost"),

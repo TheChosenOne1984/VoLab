@@ -259,6 +259,8 @@
     <string name="learn_listen_prompt">Frage anhören</string>
     <string name="learn_listen_answer">Lösung anhören</string>
     <string name="learn_reveal">Lösung zeigen</string>
+    <string name="flashcard_turn_hint">Antippen oder wischen zum Umdrehen</string>
+    <string name="flashcard_swipe_hint">← Nein · wischen · Ja! →</string>
     <string name="learn_did_you_know">Wusstest du es?</string>
     <string name="grade_again">Nein</string>
     <string name="grade_hard">Fast</string>
