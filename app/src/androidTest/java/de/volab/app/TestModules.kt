@@ -63,11 +63,15 @@ object FakeVoice : Speaker, AnswerListener {
     val status = java.util.concurrent.ConcurrentHashMap<String, OnDeviceStatus>()
     val downloads = CopyOnWriteArrayList<String>()
 
+    /** When set, "listen" waits for it, so a test can look at the screen while the app is listening. */
+    @Volatile var listenGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
+
     fun reset() {
         spoken.clear()
         answers.clear()
         downloads.clear()
         status.clear()
+        listenGate = null
     }
 
     override suspend fun speak(text: String, localeTag: String, rate: Float) = true.also { spoken += text }
@@ -80,7 +84,10 @@ object FakeVoice : Speaker, AnswerListener {
 
     override fun onDeviceAvailable() = true
 
-    override suspend fun listen(localeTag: String, cloudAllowed: Boolean): SpeechResult = answers.poll() ?: SpeechResult.NothingHeard
+    override suspend fun listen(localeTag: String, cloudAllowed: Boolean): SpeechResult {
+        listenGate?.await()
+        return answers.poll() ?: SpeechResult.NothingHeard
+    }
 
     override suspend fun onDeviceStatus(localeTag: String) = status[localeTag] ?: OnDeviceStatus.INSTALLED
 

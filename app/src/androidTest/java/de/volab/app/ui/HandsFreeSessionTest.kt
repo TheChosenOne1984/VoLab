@@ -77,6 +77,19 @@ class HandsFreeSessionTest : UiTestBase() {
     }
 
     @Test
+    fun screenStaysOnWhileRunning_butNotWhenPaused() {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        FakeVoice.listenGate = gate
+        startSession()
+        compose.waitUntil(5_000) { FakeVoice.spoken.contains("Hund") }
+        assertThat(screenKeptOn()).isTrue()
+
+        gate.complete(Unit) // nothing heard twice → pause
+        compose.waitUntilExists(str(R.string.learn_auto_nothing))
+        assertThat(screenKeptOn()).isFalse()
+    }
+
+    @Test
     fun almostRight_countsButTheAnswerIsReadAloud() {
         runBlocking { library.addVocab(batchId, "Schmetterling", "butterfly") }
         FakeVoice.answers += heard("dog")

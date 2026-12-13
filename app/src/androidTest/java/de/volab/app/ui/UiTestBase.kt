@@ -57,6 +57,20 @@ abstract class UiTestBase {
         compose.waitForIdle()
     }
 
+    /** True if any view of the activity asks to keep the display on. */
+    protected fun screenKeptOn(): Boolean {
+        compose.waitForIdle()
+        var on = false
+        scenario!!.onActivity { activity ->
+            fun walk(v: android.view.View) {
+                if (v.keepScreenOn) on = true
+                if (v is android.view.ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+            }
+            walk(activity.window.decorView)
+        }
+        return on
+    }
+
     protected fun clickText(text: String) {
         compose.waitUntilExists(text)
         // Large font sizes push buttons below the fold: scroll there first (if inside a scrollable).

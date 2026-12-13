@@ -230,6 +230,9 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
   - Hört die App zweimal nichts, **pausiert** sie, statt die ganze Liste ohne Kind durchzulaufen.
   - Beim Verlassen der App (Hintergrund) pausiert sie ebenfalls – sie spricht und lauscht nie unsichtbar.
   - Pause-Knopf immer sichtbar; „Tippen statt Sprechen“ für die aktuelle Karte.
+  - **Bildschirm bleibt an**, solange der Modus läuft (niemand tippt aufs Display). Sobald er pausiert, gilt wieder
+    die normale Bildschirm-Zeit – liegt das Handy unbeachtet, geht es also trotzdem aus. Umgesetzt mit
+    `View.keepScreenOn` (keine Berechtigung nötig, endet automatisch beim Verlassen des Bildschirms).
   - Geht Spracherkennung auf dem Gerät gar nicht, wechselt die Sitzung auf Tippen (wie im Sprechen-Modus).
   - Online-Erkennung gilt wie überall nur mit Eltern-Erlaubnis, mit Wolken-Symbol.
   - Vorlesen und Zuhören laufen über die Interfaces `Speaker` / `AnswerListener`, damit der Ablauf im UI-Test mit
@@ -282,7 +285,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden.
-- **Instrumentierte Tests (24):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+- **Instrumentierte Tests (25):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/

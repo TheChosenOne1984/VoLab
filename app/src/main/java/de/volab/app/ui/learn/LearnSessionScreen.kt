@@ -316,6 +316,8 @@ private fun HandsFree(card: CardUi, vm: LearnSessionViewModel) {
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.pauseAuto() }
 
     val auto = card.auto
+    // Nobody taps the screen in this mode, so keep it on while it runs. When paused, the normal timeout applies.
+    KeepScreenOn(auto !is AutoStep.Paused)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -520,5 +522,15 @@ internal fun SummaryContent(s: SessionUi.Summary, onRepeat: () -> Unit, onDone: 
         FilledTonalButton(onClick = onDone, modifier = Modifier.heightIn(min = KidTouchTarget)) {
             Text(stringResource(R.string.action_done))
         }
+    }
+}
+
+/** Keeps the display on while [enabled] and this composable is shown. Uses View.keepScreenOn: no permission needed. */
+@Composable
+internal fun KeepScreenOn(enabled: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view, enabled) {
+        view.keepScreenOn = enabled
+        onDispose { view.keepScreenOn = false }
     }
 }
