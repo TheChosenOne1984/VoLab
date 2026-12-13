@@ -1,0 +1,166 @@
+# Entscheidungen
+
+Dieses Dokument hält fest, welche Entscheidungen beim Bau von VoLab getroffen wurden und warum. Grundlage sind
+`AGENT_INSTRUCTIONS.md` und Kais Vorgaben aus der Abstimmung (lokal vor Cloud, Cloud-Nutzung kurz und verständlich
+erklären, „Mehr“ für Details, PIN-Reset löscht alles, gepflegte Bibliotheken statt Eigenbau-Krypto).
+
+Jeder Eintrag: **Entscheidung** – Begründung – ggf. verworfene Alternative.
+
+---
+
+## Offene Punkte zur Prüfung durch Kai
+
+Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
+
+1. **Zusätzliche Berechtigungen im fertigen Manifest.** Erlaubt sind nur `CAMERA`, `INTERNET`, `RECORD_AUDIO`.
+   Bibliotheken fügen hinzu:
+   - `USE_BIOMETRIC`, `USE_FINGERPRINT` (androidx.biometric). Nötig für die gewünschte Biometrie-Entsperrung;
+     `USE_FINGERPRINT` deckt Android 8.x ab. Beides sind normale Berechtigungen ohne Rückfrage an den Nutzer.
+   - `ACCESS_NETWORK_STATE` (ML Kit Telemetrie-Transport, außerdem CameraX → media3). **Bewusst behalten:** ML Kit
+     plant seine Uploads mit einer Netzwerkbedingung im JobScheduler; ab Android 14 wirft das ohne diese Berechtigung
+     eine `SecurityException`. Entfernen würde Abstürze riskieren. Normale Berechtigung, kein Zugriff auf persönliche
+     Daten.
+   - `de.volab.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx.core). App-interne Signatur-Berechtigung,
+     technisch unvermeidbar.
+   - `AD_ID` wird von Play-Services-Bibliotheken eingeschleust und per `tools:node="remove"` **entfernt**.
+2. **ML Kit Telemetrie.** Laut Google sendet ML Kit anonyme Nutzungs-/Diagnosedaten (keine Bilder, keine Texte).
+   Kai hat das unter der Bedingung erlaubt, dass darauf hingewiesen wird → Hinweis in Datenschutz-Einstellungen und
+   „Über VoLab“. Für die Play-Datensicherheitsangaben siehe `docs/PLAY_DATA_SAFETY.md`.
+3. **applicationId `de.volab.app`** ist ein Platzhalter. Vor dem Play-Release durch eine eigene, dauerhaft
+   reservierte ID ersetzen (lässt sich danach nie mehr ändern).
+4. **Standardmodell `openai/gpt-5-mini`** (OpenRouter) – günstig, kann Bilder und strukturierte Ausgabe. Modelle
+   kommen und gehen; der Verbindungstest prüft, ob das Modell existiert. Bei Bedarf anderes Standardmodell wählen.
+5. **APK-Größe.** Die gebündelten ML-Kit-Modelle (Text + Gesichter, alle CPU-Architekturen) machen das Universal-APK
+   ~84 MB groß. Als App Bundle (AAB) liefert Play pro Gerät nur eine Architektur aus (~25 MB). Alternative wären die
+   unbundled Varianten über Google Play Services – dann lädt das Gerät die Modelle nach, was der Vorgabe „lokal,
+   ohne Nachladen“ widerspricht. Daher: gebündelt.
+
+---
+
+## Architektur & Projekt
+
+- **Ein Gradle-Modul (`app`).** Paketstruktur `data/ domain/ privacy/ ui/ di/` trennt die Schichten. Mehrere Module
+  lohnen sich erst bei mehreren Apps oder sehr langen Buildzeiten. Verworfen: Feature-Module (mehr Build-Konfiguration
+  ohne echten Nutzen in dieser Größe).
+- **Single-Activity, MVVM, StateFlow, Hilt** – wie vorgegeben. `MainActivity` ist eine `FragmentActivity`, weil
+  `BiometricPrompt` eine braucht.
+- **Typsichere Navigation** (Navigation Compose 2.10, `@Serializable`-Routen). Alle Elternbildschirme laufen über einen
+  gemeinsamen `ParentGate`-Wrapper; so kann kein Elternbildschirm versehentlich ungeschützt erreichbar sein.
+- **compileSdk 37.2.** Compose 1.13 (BOM 2026.12) verlangt mindestens 37.1. targetSdk 37, minSdk 26.
+- **ktlint statt detekt.** detekt 2.x ist für Kotlin 2.5 nur als Alpha verfügbar; die Vorgabe erlaubt „detekt/ktlint“.
+  ktlint läuft im `android_studio`-Stil, max. 140 Zeichen pro Zeile.
+- **Android Lint mit `abortOnError`.** Einzige Unterdrückung: `ObsoleteSdkInt` für `mipmap-anydpi-v26` – AAPT2
+  versioniert `<adaptive-icon>` intern auf v26; ohne den Qualifier findet der Build das Launcher-Icon nicht
+  (ausprobiert).
+- **Strings aus einer Quelle.** `tools/strings_src.py` enthält jeden Text auf Deutsch und Englisch;
+  `tools/gen_strings.py` erzeugt `values/` (Deutsch, Standard) und `values-en/` und prüft, dass Platzhalter in beiden
+  Sprachen übereinstimmen. So fehlt nie eine Übersetzung. Mengenangaben mit einer Zahl sind echte Plurals; Texte mit
+  mehreren Zahlen sind als „Label: Zahl“ formuliert, damit sie grammatisch immer stimmen.
+- **Ansprache „du“** in der ganzen App – für Kinder natürlich, und für Eltern in einer Familien-App üblich.
+
+## Bibliotheken (jeweils mit Begründung)
+
+| Bibliothek | Wofür | Warum diese |
+|---|---|---|
+| Jetpack (Compose, M3, Adaptive, Navigation, Room, DataStore, Lifecycle, Hilt) | Grundgerüst | Vorgabe |
+| OkHttp 5 | HTTP | Vorgabe; Standard auf Android |
+| kotlinx.serialization | JSON, Routen, Backup | Vorgabe; kein Reflection, R8-freundlich |
+| **Tink 1.24** (Google) | Verschlüsselung von API-Schlüssel und PIN-Hash | Gepflegte Google-Bibliothek, Keystore-gestützter Master-Key (`AndroidKeysetManager`, AES-256-GCM). Vorgabe nennt Tink; Kai wollte eine gepflegte Bibliothek statt Eigenbau. |
+| **Bouncy Castle (bcprov-jdk18on 1.87)** | Argon2id für den PIN-Hash | Android hat kein Argon2 eingebaut. Bouncy Castle ist die verbreitetste, aktiv gepflegte Java-Krypto-Bibliothek, reines Java (keine nativen Libs). Verworfen: PBKDF2 (eingebaut, aber bei kurzen PINs deutlich schwächer gegen GPU-Angriffe); argon2-jvm/libsodium (native Abhängigkeiten). |
+| androidx.biometric | Fingerabdruck/Gesicht für den Elternbereich | Kai: „wenn möglich biometrische Authentifizierung anbieten“ |
+| CameraX | Kamera | Vorgabe |
+| ML Kit Text Recognition v2 + Face Detection (gebündelt) | Schwärzen auf dem Gerät | Vorgabe; gebündelt = keine Modell-Downloads |
+| Robolectric, Truth, Turbine, MockWebServer, espresso-intents | nur Tests | Standardwerkzeuge; espresso-intents stubbt den System-Dateiauswahldialog im Import-Test |
+
+## Datenschutz & Sicherheit
+
+- **Standard ist „Nur auf dem Gerät“.** Der KI-Import ist ab Werk aus. Damit er läuft, müssen *alle* zustimmen:
+  Eltern-Einwilligung (eigener Erklärbildschirm), globaler Datenschutzmodus ≠ „nur lokal“, API-Schlüssel gesetzt und
+  Import-Erlaubnis für das jeweilige Kind. Es gilt immer die strengere Einstellung (`ImportPolicy`, getestet).
+- **Mit der Einwilligung wird „Nur Text“ vorausgewählt** (empfohlen): Fotos bleiben auf dem Gerät, nur der lokal
+  erkannte und geschwärzte Text geht raus. „Geschwärztes Foto“ muss bewusst gewählt werden.
+- **Cloud-Hinweise nach Kais Muster:** kurzer Satz in einfachen Worten, Wolken-Symbol, darunter „Mehr“ mit den
+  Details, welche Daten wohin gehen. Beim API-Schlüssel steht klar, dass Daten an OpenRouter und den Modellanbieter
+  gehen und deren Nutzungsbedingungen gelten (mit Links). Hinweisfarben: Info (grün), Cloud (gelb),
+  Warnung/Datenverlust (rot).
+- **Vorschau vor jedem Senden.** Der Nutzer sieht genau das, was gesendet wird (geschwärztes Bild oder Text), und
+  kann selbst weitere Bereiche schwärzen.
+- **Entity Extraction ersetzt durch lokale Regeln.** Die Vorgabe nennt ML Kit Entity Extraction. Diese Bibliothek
+  lädt ihr Modell aus dem Netz nach und bringt WorkManager mit (zusätzlich `WAKE_LOCK`,
+  `RECEIVE_BOOT_COMPLETED`, `FOREGROUND_SERVICE`). Stattdessen erkennt `PiiDetector` E-Mail, URL, IBAN,
+  Telefonnummer, Datum, Straße, PLZ+Ort sowie Werte hinter Labels wie „Name:“, „Klasse:“, „Schule:“ per Regeln –
+  komplett offline, getestet. Nachteil: weniger robust bei ungewöhnlichen Formaten; die Vorschau mit manuellem
+  Schwärzen fängt das ab.
+- **Fotos werden nie auf den Speicher geschrieben.** Kamera-Aufnahmen bleiben im Arbeitsspeicher; der Upload ist ein
+  neu kodiertes JPEG (≤ 1600 px, Qualität 85) ohne EXIF.
+- **PIN:** 4–8 Ziffern, Argon2id (3 Iterationen, 19 MiB, Salt 16 Byte; Parameter stehen im gespeicherten Hash, damit
+  sie später erhöht werden können). Nach 5 Fehlversuchen Sperre ab 30 s, verdoppelt bis max. 1 h. Der Elternbereich
+  sperrt sich nach 60 s im Hintergrund und beim Verlassen.
+- **PIN-Reset löscht alles** (Kai). Sonst könnte ein Kind die PIN zurücksetzen und mit der neuen PIN den KI-Import
+  einschalten. Der Reset ist zweistufig bestätigt, beim Anlegen der PIN steht eine rote Warnung.
+- **Biometrie nur `BIOMETRIC_STRONG`, ohne Geräte-PIN als Ausweichweg.** Kinder kennen oft die Bildschirmsperre des
+  Familien-Tablets; die darf nicht in den Elternbereich führen. Beim Einschalten wird gewarnt, dass *jeder*
+  registrierte Fingerabdruck entsperrt.
+- **Secrets:** Tink-AEAD mit Keystore-Master-Key, Ablage in einer eigenen SharedPreferences-Datei, Schlüsselname als
+  Associated Data. Kein `EncryptedSharedPreferences`. Der API-Schlüssel wird nie exportiert, nie geloggt; Release-Builds
+  entfernen zusätzlich `Log.v/d/i` per R8.
+- **Unverschlüsseltes `http://` nur im lokalen Netz** (localhost, private IP-Bereiche, `.local`, `.lan`) – für Ollama/
+  LM Studio. Alles andere muss `https://` sein.
+- **Backups:** `allowBackup=false`, `dataExtractionRules` schließen alles aus. Sichern nur über Export (SAF).
+
+## KI-Anbindung (OpenRouter, gegen die Doku geprüft)
+
+- `provider: { data_collection: "deny", zdr: true }` ist Standard (abschaltbar in den Einstellungen, nur bei
+  OpenRouter angezeigt). Bei strukturierter Ausgabe zusätzlich `require_parameters: true`, damit nur Anbieter
+  gewählt werden, die das JSON-Schema wirklich unterstützen.
+- Strukturierte Ausgabe über `response_format: { type: "json_schema", json_schema: { name, strict: true, schema } }`.
+  Lehnt ein Endpunkt das ab, folgt automatisch ein zweiter Versuch mit reinem JSON-Prompting; der Parser ist
+  tolerant (Code-Fences, nackte Arrays, abgeschnittenes JSON wird repariert).
+- OpenRouter meldet Fehler teils mit HTTP 200 (`error` im Body oder in `choices[0]`) – wird erkannt.
+- Fehlerzuordnung: 401 → Schlüssel ungültig, 402 → Guthaben, 403 → Schlüssel ungültig bzw. vom Anbieter blockiert,
+  404 mit „model“ → Modell nicht gefunden, 429 → Ratenlimit (oder Guthaben, wenn „quota“ im Text), 408/504/524 →
+  Zeitüberschreitung, 503 mit Routing-Hinweis → kein Anbieter erfüllt die Datenschutz-Anforderungen (mit Hinweis). Wiederholung bei
+  Zeitüberschreitung/Ratenlimit/Serverfehler: 3 Versuche mit exponentiellem Backoff.
+- **Verbindungstest ohne Nutzerdaten:** `GET /key` (nur OpenRouter, kostet kein Guthaben) und `GET /models` mit
+  Prüfung, ob das Modell existiert.
+- `HTTP-Referer`/`X-Title` werden nicht gesendet (optional, würden nur App-Infos an OpenRouter geben).
+- **Abweichung von der Vorgabe:** `extract()` liefert `Result<Extraction>` statt `Result<List<VocabCandidate>>`, weil
+  die erkannten Sprachen (`sourceLocale`/`targetLocale`) mitkommen müssen, um vertauschte Spalten zu erkennen.
+
+## Lernen
+
+- **SM-2** hinter dem Interface `SrsScheduler` (FSRS später möglich). Noten: Nochmal/Schwer/Gut/Leicht.
+- **Antwortprüfung** (`AnswerMatcher`): Groß/Klein, Satzzeichen, Akzente, ß→ss werden normalisiert; Artikel optional
+  ignorierbar (auch englisches „to“); Alternativen in Klammern werden *vorher* entfernt, sodass bei „to go (went, gone)“
+  nicht „gone“ als richtig zählt; Tippfehler-Toleranz nach Wortlänge (≤3: 0, ≤6: 1, ≤10: 2, sonst 3). Bei Sprache
+  werden alle N-best-Ergebnisse geprüft; „Als richtig zählen“ ist immer möglich.
+- **Kein Zeitdruck, keine Streaks, keine Benachrichtigungen.**
+
+## Sprache (STT/TTS)
+
+- **Spracherkennung zuerst auf dem Gerät** (API 31+ `createOnDeviceSpeechRecognizer`, ab 33 mit Modell-Check und
+  -Download über das System). **Online-Erkennung nur nach ausdrücklicher Erlaubnis im Elternbereich** (Kai);
+  während sie läuft, zeigt die App ein Wolken-Symbol. Tippen ist immer als Ausweg da.
+- **Vorlesen nur mit Offline-Stimmen.** Fehlt eine Stimme, gibt es einen Hinweis mit Link zu den
+  System-Einstellungen.
+
+## Export / Import
+
+- **ZIP mit `data.json`** (`schemaVersion`, migrierbar) plus eine CSV pro Lektion (mit BOM, damit Excel Umlaute
+  richtig liest). Import mit Vorschau, „Zusammenführen“ (Duplikate per normalisiertem Quell- + Zielwort) oder
+  „Ersetzen“ (ersetzt nur Lernende, nie Einstellungen oder Schlüssel). 50-MB-Grenze gegen Zip-Bomben.
+- **CSV:** Semikolon, Kopfzeile `source;target;alternatives;notes` (deutsche Spaltennamen werden beim Import auch
+  erkannt), Alternativen mit ` | ` getrennt, RFC-4180-Quoting. Felder werden beim Import getrimmt.
+
+## Tests
+
+- **Unit-Tests (87):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+  mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
+  Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
+  Migrations-Abdeckung.
+- **Instrumentierte Tests (9):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
+  Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
+  Datenschutz-Sperre des KI-Imports (3 Fälle). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
+- **Nicht automatisiert:** Kamera-/Galerie-Import mit echtem Foto (System-UI, Kamera-Hardware) – manuell testen, siehe
+  README.
