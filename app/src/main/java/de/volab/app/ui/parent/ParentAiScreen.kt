@@ -60,6 +60,7 @@ import de.volab.app.domain.ai.BaseUrlPolicy
 import de.volab.app.domain.ai.VocabExtractor
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.NoticeCard
+import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.common.messageRes
@@ -189,7 +190,7 @@ private fun ConsentSection(onConsent: () -> Unit) {
     NoticeCard(
         title = stringResource(R.string.ai_local_first_title),
         short = stringResource(R.string.ai_local_first_short),
-        cloud = false,
+        kind = NoticeKind.INFO,
     )
     Button(onClick = onConsent, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.ai_consent_accept)) }
 }

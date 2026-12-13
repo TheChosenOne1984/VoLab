@@ -36,6 +36,7 @@ import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.tts.TtsManager
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.NoticeCard
+import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
 import javax.inject.Inject
@@ -80,7 +81,7 @@ fun ParentPrivacyScreen(onBack: () -> Unit, vm: ParentSettingsViewModel = hiltVi
                 title = stringResource(R.string.privacy_overview_title),
                 short = stringResource(R.string.privacy_overview_short),
                 details = stringResource(R.string.privacy_overview_more),
-                cloud = false,
+                kind = NoticeKind.INFO,
             )
             if (s.aiConsentGiven) {
                 ModeSection(s.privacyMode, vm::setMode)

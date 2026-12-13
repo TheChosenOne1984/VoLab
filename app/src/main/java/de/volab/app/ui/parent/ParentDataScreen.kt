@@ -50,6 +50,7 @@ import de.volab.app.domain.backup.ImportStrategy
 import de.volab.app.domain.backup.summary
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.NoticeCard
+import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
 import java.time.LocalDate
@@ -186,7 +187,7 @@ fun ParentDataScreen(onBack: () -> Unit, onWiped: () -> Unit, vm: ParentDataView
                 title = stringResource(R.string.data_export_notice_title),
                 short = stringResource(R.string.data_export_notice),
                 details = stringResource(R.string.data_export_notice_more),
-                cloud = false,
+                kind = NoticeKind.INFO,
             )
             Button(
                 onClick = {

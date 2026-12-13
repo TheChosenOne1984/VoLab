@@ -33,6 +33,7 @@ import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.ui.common.Biometrics
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.NoticeCard
+import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.VoTopBar
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -103,7 +104,7 @@ fun ParentSecurityScreen(onBack: () -> Unit, onLocked: () -> Unit, vm: ParentSec
             NoticeCard(
                 title = stringResource(R.string.pin_forget_title),
                 short = stringResource(R.string.pin_forget_short),
-                cloud = false,
+                kind = NoticeKind.WARNING,
             )
             OutlinedButton(
                 onClick = {
@@ -145,7 +146,7 @@ fun PinSetupFlow(title: String, onBack: (() -> Unit)?, onPinChosen: (String) -> 
             NoticeCard(
                 title = stringResource(R.string.pin_warning_title),
                 short = stringResource(R.string.pin_warning_short),
-                cloud = false,
+                kind = NoticeKind.WARNING,
             )
             Text(
                 stringResource(if (first == null) R.string.pin_choose else R.string.pin_repeat),

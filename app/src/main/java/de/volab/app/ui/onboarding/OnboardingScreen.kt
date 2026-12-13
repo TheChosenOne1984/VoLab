@@ -43,6 +43,7 @@ import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.Biometrics
 import de.volab.app.ui.common.NoticeCard
+import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.parent.PinSetupFlow
 import javax.inject.Inject
@@ -114,7 +115,7 @@ private fun Welcome(onNext: () -> Unit) {
                 title = stringResource(R.string.onboarding_privacy_title),
                 short = stringResource(R.string.onboarding_privacy_short),
                 details = stringResource(R.string.onboarding_privacy_more),
-                cloud = false,
+                kind = NoticeKind.INFO,
                 modifier = Modifier.widthIn(max = 600.dp),
             )
             Text(stringResource(R.string.onboarding_parent_hint), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
@@ -138,7 +139,11 @@ private fun BiometricStep(onEnable: () -> Unit, onSkip: () -> Unit) {
                 tint = MaterialTheme.colorScheme.primary,
             )
             Text(stringResource(R.string.bio_offer), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            NoticeCard(title = stringResource(R.string.bio_warning_title), short = stringResource(R.string.bio_warning), cloud = false)
+            NoticeCard(
+                title = stringResource(R.string.bio_warning_title),
+                short = stringResource(R.string.bio_warning),
+                kind = NoticeKind.WARNING,
+            )
             BigButton(stringResource(R.string.bio_enable), onClick = onEnable, icon = Icons.Filled.Fingerprint)
             TextButton(onClick = onSkip) { Text(stringResource(R.string.action_skip)) }
         }

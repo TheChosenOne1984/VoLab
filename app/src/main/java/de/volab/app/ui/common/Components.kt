@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -100,17 +101,33 @@ fun EmptyState(icon: ImageVector, text: String, modifier: Modifier = Modifier, a
  * Used wherever data may leave the device.
  */
 @Composable
-fun NoticeCard(title: String, short: String, modifier: Modifier = Modifier, details: String? = null, cloud: Boolean = true) {
+fun NoticeCard(title: String, short: String, modifier: Modifier = Modifier, details: String? = null, kind: NoticeKind = NoticeKind.CLOUD) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = if (cloud) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer,
+            containerColor = when (kind) {
+                NoticeKind.INFO -> MaterialTheme.colorScheme.primaryContainer
+                NoticeKind.CLOUD -> MaterialTheme.colorScheme.secondaryContainer
+                NoticeKind.WARNING -> MaterialTheme.colorScheme.errorContainer
+            },
+            contentColor = when (kind) {
+                NoticeKind.INFO -> MaterialTheme.colorScheme.onPrimaryContainer
+                NoticeKind.CLOUD -> MaterialTheme.colorScheme.onSecondaryContainer
+                NoticeKind.WARNING -> MaterialTheme.colorScheme.onErrorContainer
+            },
         ),
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(if (cloud) Icons.Filled.Cloud else Icons.Filled.Info, contentDescription = null)
+                Icon(
+                    when (kind) {
+                        NoticeKind.INFO -> Icons.Filled.Info
+                        NoticeKind.CLOUD -> Icons.Filled.Cloud
+                        NoticeKind.WARNING -> Icons.Filled.Warning
+                    },
+                    contentDescription = null,
+                )
                 Spacer(Modifier.width(8.dp))
                 Text(title, style = MaterialTheme.typography.titleMedium)
             }
@@ -127,6 +144,9 @@ fun NoticeCard(title: String, short: String, modifier: Modifier = Modifier, deta
         }
     }
 }
+
+/** INFO: neutral hint. CLOUD: something may leave the device. WARNING: possible data loss. */
+enum class NoticeKind { INFO, CLOUD, WARNING }
 
 @Composable
 fun ConfirmDialog(
