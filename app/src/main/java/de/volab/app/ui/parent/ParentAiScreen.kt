@@ -59,11 +59,13 @@ import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.domain.ai.BaseUrlPolicy
 import de.volab.app.domain.ai.VocabExtractor
 import de.volab.app.ui.common.ConfirmDialog
+import de.volab.app.ui.common.ErrorDetails
 import de.volab.app.ui.common.NoticeCard
 import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.common.messageRes
+import de.volab.app.ui.common.technicalDetail
 import java.net.URI
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -79,7 +81,7 @@ sealed interface TestState {
 
     data object Ok : TestState
 
-    data class Failed(val messageRes: Int) : TestState
+    data class Failed(val messageRes: Int, val detail: String? = null) : TestState
 }
 
 @HiltViewModel
@@ -124,7 +126,7 @@ class ParentAiViewModel @Inject constructor(
         _test.value = TestState.Running
         _test.value = extractor.testConnection().fold(
             onSuccess = { TestState.Ok },
-            onFailure = { TestState.Failed(it.messageRes()) },
+            onFailure = { TestState.Failed(it.messageRes(), it.technicalDetail()) },
         )
     }
 }
@@ -389,6 +391,7 @@ private fun TestSection(state: TestState, enabled: Boolean, onTest: () -> Unit) 
             Spacer(Modifier.size(8.dp))
             Text(text, modifier = Modifier.widthIn(max = 600.dp))
         }
+        if (state is TestState.Failed) ErrorDetails(state.detail)
     }
     Text(
         stringResource(R.string.provider_test_hint),

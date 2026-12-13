@@ -108,7 +108,14 @@ class OpenAiCompatibleExtractor internal constructor(
             val msg = body.lowercase()
             if (structured &&
                 resp.code in setOf(400, 404, 422, 503) &&
-                (msg.contains("response_format") || msg.contains("json_schema") || msg.contains("structured") || resp.code == 503)
+                !isPrivacyRouting(msg) &&
+                (
+                    msg.contains("response_format") ||
+                        msg.contains("json_schema") ||
+                        msg.contains("structured") ||
+                        msg.contains("requested parameters") ||
+                        resp.code == 503
+                    )
             ) {
                 throw StructuredOutputUnsupported()
             }
@@ -138,7 +145,8 @@ class OpenAiCompatibleExtractor internal constructor(
 
     internal fun buildRequest(config: ProviderConfig, input: ExtractionInput, structured: Boolean): JsonObject = buildJsonObject {
         put("model", config.model)
-        put("temperature", 0)
+        // No "temperature": reasoning models (e.g. gpt-5-mini) reject it, and together with
+        // require_parameters OpenRouter would then find no provider at all.
         putJsonArray("messages") {
             addJsonObject {
                 put("role", "system")
@@ -219,21 +227,44 @@ class OpenAiCompatibleExtractor internal constructor(
 
     internal fun mapError(code: Int, body: String, retryAfter: String? = null): ExtractionError {
         val msg = body.lowercase()
+        if (code in setOf(404, 503) && isPrivacyRouting(msg)) return ExtractionError.NoPrivateProvider()
+        val detail = shortDetail(body)
         return when (code) {
             401 -> ExtractionError.InvalidKey()
             402 -> ExtractionError.Quota()
             403 -> if (msg.contains("key") && msg.contains("invalid")) ExtractionError.InvalidKey() else ExtractionError.Blocked()
-            404 -> if (msg.contains("model")) ExtractionError.ModelNotFound() else ExtractionError.Other(code)
+            404 -> if (msg.contains("model") && !msg.contains("no endpoints")) {
+                ExtractionError.ModelNotFound()
+            } else {
+                ExtractionError.Other(code, detail)
+            }
             408, 504, 524 -> ExtractionError.Timeout()
             429 -> if (msg.contains("quota") || msg.contains("insufficient")) ExtractionError.Quota() else ExtractionError.RateLimited()
             503 -> if (msg.contains("routing") || msg.contains("provider") || msg.contains("zdr") || msg.contains("data policy")) {
                 ExtractionError.NoPrivateProvider()
             } else {
-                ExtractionError.Server(code)
+                ExtractionError.Server(code, detail)
             }
-            in 500..599 -> ExtractionError.Server(code)
-            else -> ExtractionError.Other(code)
+            in 500..599 -> ExtractionError.Server(code, detail)
+            else -> ExtractionError.Other(code, detail)
         }
+    }
+
+    /** OpenRouter: no endpoint matches the data policy (data_collection deny / ZDR). */
+    private fun isPrivacyRouting(msg: String) =
+        msg.contains("data policy") || msg.contains("zdr") || msg.contains("zero data retention") || msg.contains("data_collection")
+
+    /**
+     * Short, human-readable server message for the "More" details of an error. Only the error
+     * message the server returned – never request data, never the key.
+     */
+    internal fun shortDetail(body: String): String? {
+        val message = runCatching {
+            val root = Json.parseToJsonElement(body).jsonObject
+            val err = root["error"] as? JsonObject
+            (err?.get("message") as? JsonPrimitive)?.contentOrNull ?: (root["message"] as? JsonPrimitive)?.contentOrNull
+        }.getOrNull() ?: body
+        return message.trim().take(MAX_DETAIL).ifBlank { null }
     }
 
     private class StructuredOutputUnsupported : Exception()
@@ -241,6 +272,7 @@ class OpenAiCompatibleExtractor internal constructor(
     companion object {
         private val JSON = "application/json".toMediaType()
         private const val MAX_ATTEMPTS = 3
+        private const val MAX_DETAIL = 300
         private val IMAGE_HINTS = listOf("image", "vision", "modalit", "multimodal")
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()

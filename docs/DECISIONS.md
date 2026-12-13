@@ -116,6 +116,15 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 - Strukturierte Ausgabe über `response_format: { type: "json_schema", json_schema: { name, strict: true, schema } }`.
   Lehnt ein Endpunkt das ab, folgt automatisch ein zweiter Versuch mit reinem JSON-Prompting; der Parser ist
   tolerant (Code-Fences, nackte Arrays, abgeschnittenes JSON wird repariert).
+- **Kein `temperature`-Parameter.** Reasoning-Modelle wie `gpt-5-mini` lehnen ihn ab. Zusammen mit
+  `require_parameters: true` fand OpenRouter dann gar keinen Anbieter (HTTP 404 „No endpoints found that can handle
+  the requested parameters“). Das war der Fehler beim ersten Test auf einem echten Gerät; der Verbindungstest hatte
+  ihn nicht gezeigt, weil er keine echte Anfrage stellt. Schema und Prompt reichen für stabile Ausgabe.
+- „No endpoints found … requested parameters“ führt jetzt zum Zweitversuch ohne strukturierte Ausgabe;
+  „… data policy / ZDR“ zur Meldung „kein Anbieter erfüllt die Datenschutz-Anforderungen“.
+- **Technische Details unter „Mehr“.** Bei unbekannten Fehlern zeigen Import und Verbindungstest den HTTP-Code und
+  die Fehlermeldung des Servers (max. 300 Zeichen, markierbar zum Kopieren). Es wird nichts geloggt und nie der
+  Schlüssel oder Anfrageinhalt angezeigt.
 - OpenRouter meldet Fehler teils mit HTTP 200 (`error` im Body oder in `choices[0]`) – wird erkannt.
 - Fehlerzuordnung: 401 → Schlüssel ungültig, 402 → Guthaben, 403 → Schlüssel ungültig bzw. vom Anbieter blockiert,
   404 mit „model“ → Modell nicht gefunden, 429 → Ratenlimit (oder Guthaben, wenn „quota“ im Text), 408/504/524 →
@@ -154,7 +163,7 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## Tests
 
-- **Unit-Tests (87):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (91):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung.

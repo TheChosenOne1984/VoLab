@@ -40,11 +40,11 @@ sealed class ExtractionError(message: String) : Exception(message) {
 
     class Blocked : ExtractionError("request blocked by provider (moderation or permissions)")
 
-    class Server(val code: Int) : ExtractionError("server error $code")
+    class Server(val code: Int, val detail: String? = null) : ExtractionError("server error $code")
 
     class BadResponse : ExtractionError("unreadable response")
 
-    class Other(val code: Int) : ExtractionError("http $code")
+    class Other(val code: Int, val detail: String? = null) : ExtractionError("http $code")
 }
 
 interface VocabExtractor {

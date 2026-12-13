@@ -63,6 +63,7 @@ import de.volab.app.R
 import de.volab.app.data.db.BatchEntity
 import de.volab.app.domain.ai.AiImportMode
 import de.volab.app.ui.common.BigButton
+import de.volab.app.ui.common.ErrorDetails
 import de.volab.app.ui.common.KidTouchTarget
 import de.volab.app.ui.common.Languages
 import de.volab.app.ui.common.NoticeCard
@@ -251,6 +252,7 @@ private fun FailedStep(s: ImportStep.Failed, onRetry: () -> Unit, onClose: () ->
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
         )
+        ErrorDetails(s.detail)
         if (s.canRetry) BigButton(stringResource(R.string.action_retry), onClick = onRetry)
         TextButton(onClick = onClose) { Text(stringResource(R.string.action_close)) }
     }

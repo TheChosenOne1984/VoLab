@@ -145,6 +145,27 @@ fun NoticeCard(title: String, short: String, modifier: Modifier = Modifier, deta
     }
 }
 
+/** Collapsible, selectable technical details under an error message (for parents and bug reports). */
+@Composable
+fun ErrorDetails(detail: String?, modifier: Modifier = Modifier) {
+    if (detail.isNullOrBlank()) return
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(if (expanded) R.string.action_less else R.string.action_more))
+        }
+        AnimatedVisibility(expanded) {
+            androidx.compose.foundation.text.selection.SelectionContainer {
+                Text(
+                    detail,
+                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
 /** INFO: neutral hint. CLOUD: something may leave the device. WARNING: possible data loss. */
 enum class NoticeKind { INFO, CLOUD, WARNING }
 

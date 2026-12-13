@@ -26,6 +26,7 @@ import de.volab.app.privacy.OcrLine
 import de.volab.app.privacy.RedactionResult
 import de.volab.app.privacy.Redactor
 import de.volab.app.ui.common.messageRes
+import de.volab.app.ui.common.technicalDetail
 import de.volab.app.ui.nav.ImportRoute
 import de.volab.app.ui.nav.ImportSource
 import de.volab.app.ui.nav.NO_ID
@@ -59,7 +60,7 @@ sealed interface ImportStep {
 
     data object Sending : ImportStep
 
-    data class Failed(val messageRes: Int, val canRetry: Boolean) : ImportStep
+    data class Failed(val messageRes: Int, val canRetry: Boolean, val detail: String? = null) : ImportStep
 
     data class Review(val rows: List<ReviewRow>, val swappedHint: Boolean = false, val fromCsv: Boolean = false) : ImportStep
 
@@ -207,7 +208,7 @@ class ImportViewModel @Inject constructor(
                         showReview(ReviewLogic.fromCandidates(extraction.candidates), swapped, fromCsv = false)
                     }
                 },
-                onFailure = { _step.value = ImportStep.Failed(it.messageRes(), canRetry = true) },
+                onFailure = { _step.value = ImportStep.Failed(it.messageRes(), canRetry = true, detail = it.technicalDetail()) },
             )
             // The input (image bytes / text) is no longer needed after a successful call.
             if (_step.value is ImportStep.Review) lastInput = null

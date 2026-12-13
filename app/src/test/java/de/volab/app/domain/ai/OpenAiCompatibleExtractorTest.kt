@@ -104,6 +104,45 @@ class OpenAiCompatibleExtractorTest {
     }
 
     @Test
+    fun `no temperature is sent (reasoning models reject it)`() = runTest {
+        server.enqueue(json(200, okBody))
+        extractor().extract(text()).getOrThrow()
+        val body = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+        assertThat(body.containsKey("temperature")).isFalse()
+    }
+
+    @Test
+    fun `openrouter no endpoint for requested parameters falls back to prompt-only json`() = runTest {
+        server.enqueue(
+            json(404, """{"error":{"code":404,"message":"No endpoints found that can handle the requested parameters."}}"""),
+        )
+        server.enqueue(json(200, okBody))
+        assertThat(extractor().extract(text()).isSuccess).isTrue()
+        server.takeRequest()
+        val second = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+        assertThat(second.containsKey("response_format")).isFalse()
+        assertThat(second["provider"]!!.jsonObject.containsKey("require_parameters")).isFalse()
+    }
+
+    @Test
+    fun `openrouter no endpoint for data policy is a privacy error`() = runTest {
+        server.enqueue(
+            json(404, """{"error":{"code":404,"message":"No endpoints found matching your data policy (Zero data retention)."}}"""),
+        )
+        val e = extractor().extract(text()).exceptionOrNull()
+        assertThat(e).isInstanceOf(ExtractionError.NoPrivateProvider::class.java)
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `unknown errors carry the server message as detail`() = runTest {
+        server.enqueue(json(418, """{"error":{"code":418,"message":"I'm a teapot"}}"""))
+        val e = extractor().extract(text()).exceptionOrNull() as ExtractionError.Other
+        assertThat(e.code).isEqualTo(418)
+        assertThat(e.detail).isEqualTo("I'm a teapot")
+    }
+
+    @Test
     fun `maps errors to clear types`() = runTest {
         // Retryable errors are attempted 3 times, others once.
         suspend fun errorFor(code: Int, attempts: Int = 1): Throwable? {
