@@ -11,12 +11,13 @@ import de.volab.app.data.db.VocabEntity
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.secure.SecretStore
 import de.volab.app.data.settings.SettingsRepository
-import de.volab.app.domain.ai.AiImportMode
 import de.volab.app.domain.ai.AiBlockReason
+import de.volab.app.domain.ai.AiImportMode
 import de.volab.app.domain.ai.ImportPolicy
 import de.volab.app.tts.TtsAvailability
 import de.volab.app.tts.TtsManager
 import de.volab.app.ui.nav.LanguageRoute
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,7 +29,6 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class LanguageViewModel @Inject constructor(
@@ -99,8 +99,10 @@ class LanguageViewModel @Inject constructor(
 
     fun speak(text: String, localeTag: String) = viewModelScope.launch {
         val rate = settings.settings.first().ttsRate
-        if (!tts.speak(text, localeTag, rate)) _ttsHint.value = tts.availability(localeTag).takeIf { it != TtsAvailability.READY }
-            ?: TtsAvailability.MISSING_DATA
+        if (!tts.speak(text, localeTag, rate)) {
+            _ttsHint.value = tts.availability(localeTag).takeIf { it != TtsAvailability.READY }
+                ?: TtsAvailability.MISSING_DATA
+        }
     }
 
     fun dismissTtsHint() {

@@ -50,12 +50,12 @@ import de.volab.app.ui.nav.LearnSessionRoute
 import de.volab.app.ui.nav.LearnSetupRoute
 import de.volab.app.ui.nav.NO_ID
 import de.volab.app.ui.nav.toIdString
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class SetupUi(
     val language: LanguageEntity? = null,
@@ -84,7 +84,13 @@ class LearnSetupViewModel @Inject constructor(
         viewModelScope.launch {
             val s = settings.settings.first()
             val batches = repo.observeBatches(route.languageId).first().filter { it.vocabCount > 0 }
-            val selected = if (route.batchId != NO_ID && batches.any { it.id == route.batchId }) setOf(route.batchId) else batches.map { it.id }.toSet()
+            val selected = if (route.batchId != NO_ID &&
+                batches.any { it.id == route.batchId }
+            ) {
+                setOf(route.batchId)
+            } else {
+                batches.map { it.id }.toSet()
+            }
             _ui.value = _ui.value.copy(
                 language = repo.getLanguage(route.languageId),
                 batches = batches,
@@ -158,7 +164,9 @@ fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, v
                 SectionTitle(stringResource(R.string.learn_order), Modifier.padding(0.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Choice(stringResource(R.string.order_spaced), ui.order == StudyOrder.SPACED) { vm.setOrder(StudyOrder.SPACED) }
-                    Choice(stringResource(R.string.order_sequential), ui.order == StudyOrder.SEQUENTIAL) { vm.setOrder(StudyOrder.SEQUENTIAL) }
+                    Choice(stringResource(R.string.order_sequential), ui.order == StudyOrder.SEQUENTIAL) {
+                        vm.setOrder(StudyOrder.SEQUENTIAL)
+                    }
                     Choice(stringResource(R.string.order_random), ui.order == StudyOrder.RANDOM) { vm.setOrder(StudyOrder.RANDOM) }
                 }
                 if (ui.order == StudyOrder.SPACED) {
@@ -176,19 +184,25 @@ fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, v
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Choice("$src → $tgt", ui.direction == StudyDirection.SRC_TO_TGT) { vm.setDirection(StudyDirection.SRC_TO_TGT) }
                         Choice("$tgt → $src", ui.direction == StudyDirection.TGT_TO_SRC) { vm.setDirection(StudyDirection.TGT_TO_SRC) }
-                        Choice(stringResource(R.string.direction_mixed), ui.direction == StudyDirection.MIXED) { vm.setDirection(StudyDirection.MIXED) }
+                        Choice(stringResource(R.string.direction_mixed), ui.direction == StudyDirection.MIXED) {
+                            vm.setDirection(StudyDirection.MIXED)
+                        }
                     }
                 }
 
                 SectionTitle(stringResource(R.string.learn_answer), Modifier.padding(0.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Choice(stringResource(R.string.answer_flashcard), ui.answerType == AnswerType.FLASHCARD) { vm.setAnswerType(AnswerType.FLASHCARD) }
+                    Choice(stringResource(R.string.answer_flashcard), ui.answerType == AnswerType.FLASHCARD) {
+                        vm.setAnswerType(AnswerType.FLASHCARD)
+                    }
                     Choice(stringResource(R.string.answer_typed), ui.answerType == AnswerType.TYPED) { vm.setAnswerType(AnswerType.TYPED) }
                     Choice(stringResource(R.string.answer_choice), ui.answerType == AnswerType.MULTIPLE_CHOICE) {
                         vm.setAnswerType(AnswerType.MULTIPLE_CHOICE)
                     }
                     if (ui.speechAvailable) {
-                        Choice(stringResource(R.string.answer_speech), ui.answerType == AnswerType.SPEECH) { vm.setAnswerType(AnswerType.SPEECH) }
+                        Choice(stringResource(R.string.answer_speech), ui.answerType == AnswerType.SPEECH) {
+                            vm.setAnswerType(AnswerType.SPEECH)
+                        }
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 24.dp)) {

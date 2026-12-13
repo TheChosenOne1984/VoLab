@@ -30,12 +30,12 @@ import de.volab.app.tts.TtsManager
 import de.volab.app.ui.nav.LearnSessionRoute
 import de.volab.app.ui.nav.toIdList
 import de.volab.app.ui.nav.toIdString
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 sealed interface Phase {
     data object Asking : Phase

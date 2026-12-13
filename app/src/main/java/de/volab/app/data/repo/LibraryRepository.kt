@@ -9,17 +9,14 @@ import de.volab.app.data.db.LanguageWithCount
 import de.volab.app.data.db.LearnerEntity
 import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.data.db.VocabEntity
-import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
+import kotlinx.coroutines.flow.Flow
 
 /** CRUD for learners, languages, batches and vocabulary. */
 @Singleton
-class LibraryRepository @Inject constructor(
-    private val db: VoLabDatabase,
-    private val clock: Clock,
-) {
+class LibraryRepository @Inject constructor(private val db: VoLabDatabase, private val clock: Clock) {
     private val learners = db.learnerDao()
     private val languages = db.languageDao()
     private val batches = db.batchDao()
@@ -58,15 +55,14 @@ class LibraryRepository @Inject constructor(
 
     suspend fun getLanguages(learnerId: Long): List<LanguageEntity> = languages.getForLearner(learnerId)
 
-    suspend fun addLanguage(learnerId: Long, sourceLocale: String, targetLocale: String, displayName: String): Long =
-        languages.insert(
-            LanguageEntity(
-                learnerId = learnerId,
-                sourceLocale = sourceLocale,
-                targetLocale = targetLocale,
-                displayName = displayName.trim(),
-            ),
-        )
+    suspend fun addLanguage(learnerId: Long, sourceLocale: String, targetLocale: String, displayName: String): Long = languages.insert(
+        LanguageEntity(
+            learnerId = learnerId,
+            sourceLocale = sourceLocale,
+            targetLocale = targetLocale,
+            displayName = displayName.trim(),
+        ),
+    )
 
     suspend fun updateLanguage(language: LanguageEntity) = languages.update(language.copy(displayName = language.displayName.trim()))
 
@@ -81,15 +77,14 @@ class LibraryRepository @Inject constructor(
 
     suspend fun getBatches(languageId: Long): List<BatchEntity> = batches.getForLanguage(languageId)
 
-    suspend fun addBatch(languageId: Long, name: String): Long =
-        batches.insert(
-            BatchEntity(
-                languageId = languageId,
-                name = name.trim(),
-                createdAt = clock.now(),
-                sortIndex = batches.nextSortIndex(languageId),
-            ),
-        )
+    suspend fun addBatch(languageId: Long, name: String): Long = batches.insert(
+        BatchEntity(
+            languageId = languageId,
+            name = name.trim(),
+            createdAt = clock.now(),
+            sortIndex = batches.nextSortIndex(languageId),
+        ),
+    )
 
     suspend fun renameBatch(id: Long, name: String) {
         batches.get(id)?.let { batches.update(it.copy(name = name.trim())) }

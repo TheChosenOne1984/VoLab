@@ -2,6 +2,7 @@ package de.volab.app.domain.ai
 
 import com.google.common.truth.Truth.assertThat
 import de.volab.app.data.settings.ProviderConfig
+import java.net.InetAddress
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -15,7 +16,6 @@ import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
-import java.net.InetAddress
 
 /** Runs against a local MockWebServer: no real network traffic in tests. */
 class OpenAiCompatibleExtractorTest {
@@ -33,7 +33,8 @@ class OpenAiCompatibleExtractorTest {
 
     private fun extractor() = OpenAiCompatibleExtractor(source, client, backoffBaseMs = 1, allowUrl = { true })
 
-    private val okBody = """{"choices":[{"message":{"content":"{\"sourceLocale\":\"de\",\"targetLocale\":\"en\",\"items\":[{\"source\":\"Hund\",\"target\":\"dog\",\"alternatives\":[],\"notes\":\"\"}]}"}}]}"""
+    private val okBody = """{"choices":[{"message":{"content":"{\"sourceLocale\":\"de\",\"targetLocale\":\"en\",""" +
+        """\"items\":[{\"source\":\"Hund\",\"target\":\"dog\",\"alternatives\":[],\"notes\":\"\"}]}"}}]}"""
 
     @Before
     fun setUp() {

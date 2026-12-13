@@ -6,13 +6,13 @@ import android.content.Intent
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.Locale
-import javax.inject.Inject
-import javax.inject.Singleton
 
 enum class TtsAvailability { READY, MISSING_DATA, NOT_SUPPORTED, NO_ENGINE }
 
@@ -72,7 +72,11 @@ class TtsManager @Inject constructor(@ApplicationContext private val context: Co
             .filter { !it.isNetworkConnectionRequired }
             .filter { TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty() }
             .sortedWith(
-                compareByDescending<Voice> { it.locale.country == wanted.country || wanted.country.isEmpty() && it.locale == engine.defaultVoice?.locale }
+                compareByDescending<Voice> {
+                    it.locale.country == wanted.country ||
+                        wanted.country.isEmpty() &&
+                        it.locale == engine.defaultVoice?.locale
+                }
                     .thenByDescending { it.quality }
                     .thenBy { it.latency },
             )

@@ -6,15 +6,28 @@ import de.volab.app.data.db.ReviewStateEntity
 import de.volab.app.data.db.VocabEntity
 import de.volab.app.data.settings.StudyDirection
 import de.volab.app.data.settings.StudyOrder
-import org.junit.Test
 import kotlin.random.Random
+import org.junit.Test
 
 class SessionPlannerTest {
     private val now = 10_000L
-    private val vocab = (1L..10L).map { VocabEntity(id = it, batchId = if (it <= 5) 1 else 2, sourceText = "s$it", targetText = "t$it", createdAt = it) }
+    private val vocab = (1L..10L).map {
+        VocabEntity(
+            id = it,
+            batchId = if (it <=
+                5
+            ) {
+                1
+            } else {
+                2
+            },
+            sourceText = "s$it",
+            targetText = "t$it",
+            createdAt = it,
+        )
+    }
 
-    private fun state(id: Long, due: Long, dir: Direction = Direction.SRC_TO_TGT) =
-        ReviewStateEntity(id, dir, 2.5, 1, due, 1, 0, 4)
+    private fun state(id: Long, due: Long, dir: Direction = Direction.SRC_TO_TGT) = ReviewStateEntity(id, dir, 2.5, 1, due, 1, 0, 4)
 
     @Test
     fun `sequential keeps order and uses whole scope`() {

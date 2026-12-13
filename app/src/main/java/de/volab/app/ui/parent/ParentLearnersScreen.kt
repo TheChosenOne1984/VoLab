@@ -15,8 +15,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -55,18 +55,15 @@ import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.EmptyState
 import de.volab.app.ui.common.TextInputDialog
 import de.volab.app.ui.common.VoTopBar
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
-class ParentLearnersViewModel @Inject constructor(
-    private val repo: LibraryRepository,
-    settings: SettingsRepository,
-) : ViewModel() {
+class ParentLearnersViewModel @Inject constructor(private val repo: LibraryRepository, settings: SettingsRepository) : ViewModel() {
     val learners: StateFlow<List<LearnerEntity>?> =
         repo.observeLearners().map<List<LearnerEntity>, List<LearnerEntity>?> { it }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

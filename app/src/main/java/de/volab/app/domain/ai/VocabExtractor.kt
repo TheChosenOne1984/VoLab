@@ -6,36 +6,19 @@ sealed interface ExtractionInput {
     val targetLocaleHint: String?
 
     /** Redacted, downscaled JPEG without EXIF. */
-    class Image(
-        val jpeg: ByteArray,
-        override val sourceLocaleHint: String?,
-        override val targetLocaleHint: String?,
-    ) : ExtractionInput
+    class Image(val jpeg: ByteArray, override val sourceLocaleHint: String?, override val targetLocaleHint: String?) : ExtractionInput
 
     /** OCR result as JSON (lines with bounding boxes); no image leaves the device. */
-    class Text(
-        val ocrJson: String,
-        override val sourceLocaleHint: String?,
-        override val targetLocaleHint: String?,
-    ) : ExtractionInput
+    class Text(val ocrJson: String, override val sourceLocaleHint: String?, override val targetLocaleHint: String?) : ExtractionInput
 }
 
-data class VocabCandidate(
-    val source: String,
-    val target: String,
-    val alternatives: List<String> = emptyList(),
-    val notes: String = "",
-)
+data class VocabCandidate(val source: String, val target: String, val alternatives: List<String> = emptyList(), val notes: String = "")
 
 /**
  * Result of one extraction. The spec's `List<VocabCandidate>` is extended by the detected
  * locales (also part of the requested schema) so the review screen can warn on a mismatch.
  */
-data class Extraction(
-    val candidates: List<VocabCandidate>,
-    val sourceLocale: String? = null,
-    val targetLocale: String? = null,
-)
+data class Extraction(val candidates: List<VocabCandidate>, val sourceLocale: String? = null, val targetLocale: String? = null)
 
 /** Errors with a clear, user-facing meaning. */
 sealed class ExtractionError(message: String) : Exception(message) {

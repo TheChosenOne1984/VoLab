@@ -34,18 +34,16 @@ import de.volab.app.ui.common.Biometrics
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.NoticeCard
 import de.volab.app.ui.common.VoTopBar
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
-class ParentSecurityViewModel @Inject constructor(
-    private val pinManager: PinManager,
-    private val settings: SettingsRepository,
-) : ViewModel() {
+class ParentSecurityViewModel @Inject constructor(private val pinManager: PinManager, private val settings: SettingsRepository) :
+    ViewModel() {
     val biometricEnabled: StateFlow<Boolean> =
         settings.settings.map { it.biometricEnabled }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 

@@ -3,6 +3,12 @@ package de.volab.app.domain.ai
 import de.volab.app.data.secure.SecretStore
 import de.volab.app.data.settings.ProviderConfig
 import de.volab.app.data.settings.SettingsRepository
+import java.io.IOException
+import java.io.InterruptedIOException
+import java.net.UnknownHostException
+import java.util.concurrent.TimeUnit
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -11,11 +17,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -27,12 +31,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
-import java.io.IOException
-import java.io.InterruptedIOException
-import java.net.UnknownHostException
-import java.util.concurrent.TimeUnit
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** Supplies the current provider configuration and API key (abstracted for tests). */
 interface ProviderSource {
@@ -41,10 +39,8 @@ interface ProviderSource {
     suspend fun apiKey(): String?
 }
 
-class StoredProviderSource @Inject constructor(
-    private val settings: SettingsRepository,
-    private val secrets: SecretStore,
-) : ProviderSource {
+class StoredProviderSource @Inject constructor(private val settings: SettingsRepository, private val secrets: SecretStore) :
+    ProviderSource {
     override suspend fun config() = settings.current().provider
 
     override suspend fun apiKey() = secrets.apiKey()
@@ -80,7 +76,9 @@ class OpenAiCompatibleExtractor internal constructor(
         if (!allowUrl(config.baseUrl)) throw ExtractionError.Other(0)
         if (config.isOpenRouter) {
             // Validates the key without spending credits.
-            execute(get("${config.baseUrl}/key", key)).use { resp -> if (!resp.isSuccessful) throw mapError(resp.code, resp.peekBody(4096).string()) }
+            execute(get("${config.baseUrl}/key", key)).use { resp ->
+                if (!resp.isSuccessful) throw mapError(resp.code, resp.peekBody(4096).string())
+            }
         }
         execute(get("${config.baseUrl}/models", key)).use { resp ->
             val body = resp.body.string()
@@ -108,7 +106,8 @@ class OpenAiCompatibleExtractor internal constructor(
         val body = resp.body.string()
         if (!resp.isSuccessful) {
             val msg = body.lowercase()
-            if (structured && resp.code in setOf(400, 404, 422, 503) &&
+            if (structured &&
+                resp.code in setOf(400, 404, 422, 503) &&
                 (msg.contains("response_format") || msg.contains("json_schema") || msg.contains("structured") || resp.code == 503)
             ) {
                 throw StructuredOutputUnsupported()
@@ -120,13 +119,19 @@ class OpenAiCompatibleExtractor internal constructor(
         }
         val root = runCatching { Json.parseToJsonElement(body).jsonObject }.getOrNull() ?: throw ExtractionError.BadResponse()
         // Errors can arrive with HTTP 200 (OpenRouter: after generation started).
-        (root["error"] as? JsonObject)?.let { err -> throw mapError(err["code"]?.let { (it as? JsonPrimitive)?.intOrNull } ?: 500, err.toString()) }
+        (root["error"] as? JsonObject)?.let { err ->
+            throw mapError(err["code"]?.let { (it as? JsonPrimitive)?.intOrNull } ?: 500, err.toString())
+        }
         val choice = (root["choices"] as? JsonArray)?.firstOrNull() as? JsonObject ?: throw ExtractionError.BadResponse()
-        (choice["error"] as? JsonObject)?.let { err -> throw mapError(err["code"]?.let { (it as? JsonPrimitive)?.intOrNull } ?: 500, err.toString()) }
+        (choice["error"] as? JsonObject)?.let { err ->
+            throw mapError(err["code"]?.let { (it as? JsonPrimitive)?.intOrNull } ?: 500, err.toString())
+        }
         val content = (choice["message"] as? JsonObject)?.get("content") ?: throw ExtractionError.BadResponse()
         return when (content) {
             is JsonPrimitive -> content.contentOrNull.orEmpty()
-            is JsonArray -> content.joinToString("") { part -> ((part as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull.orEmpty() }
+            is JsonArray -> content.joinToString("") { part ->
+                ((part as? JsonObject)?.get("text") as? JsonPrimitive)?.contentOrNull.orEmpty()
+            }
             else -> ""
         }.ifBlank { throw ExtractionError.BadResponse() }
     }

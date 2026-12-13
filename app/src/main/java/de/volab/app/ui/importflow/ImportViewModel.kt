@@ -29,6 +29,7 @@ import de.volab.app.ui.common.messageRes
 import de.volab.app.ui.nav.ImportRoute
 import de.volab.app.ui.nav.ImportSource
 import de.volab.app.ui.nav.NO_ID
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 sealed interface ImportStep {
     /** Waiting for the system picker (gallery / CSV) or showing the camera. */
@@ -61,11 +61,7 @@ sealed interface ImportStep {
 
     data class Failed(val messageRes: Int, val canRetry: Boolean) : ImportStep
 
-    data class Review(
-        val rows: List<ReviewRow>,
-        val swappedHint: Boolean = false,
-        val fromCsv: Boolean = false,
-    ) : ImportStep
+    data class Review(val rows: List<ReviewRow>, val swappedHint: Boolean = false, val fromCsv: Boolean = false) : ImportStep
 
     data class Saved(val count: Int) : ImportStep
 }

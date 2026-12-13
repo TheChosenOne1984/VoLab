@@ -14,7 +14,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -46,8 +45,8 @@ import de.volab.app.ui.common.Biometrics
 import de.volab.app.ui.common.NoticeCard
 import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.parent.PinSetupFlow
-import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
@@ -130,7 +129,12 @@ private fun BiometricStep(onEnable: () -> Unit, onSkip: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Icon(Icons.Filled.Fingerprint, contentDescription = null, modifier = Modifier.size(80.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(
+                Icons.Filled.Fingerprint,
+                contentDescription = null,
+                modifier = Modifier.size(80.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
             Text(stringResource(R.string.bio_offer), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
             NoticeCard(title = stringResource(R.string.bio_warning_title), short = stringResource(R.string.bio_warning), cloud = false)
             BigButton(stringResource(R.string.bio_enable), onClick = onEnable, icon = Icons.Filled.Fingerprint)
@@ -157,7 +161,11 @@ private fun FirstLearner(onDone: (String?) -> Unit) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 modifier = Modifier.fillMaxWidth().widthIn(max = 480.dp),
             )
-            Text(stringResource(R.string.onboarding_learner_privacy), style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center)
+            Text(
+                stringResource(R.string.onboarding_learner_privacy),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+            )
             BigButton(stringResource(R.string.action_continue), onClick = { onDone(name) }, enabled = name.isNotBlank())
             TextButton(onClick = { onDone(null) }) { Text(stringResource(R.string.action_later)) }
         }

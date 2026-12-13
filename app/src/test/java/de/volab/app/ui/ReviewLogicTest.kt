@@ -37,7 +37,12 @@ class ReviewLogicTest {
 
     @Test
     fun `merge joins a split entry`() {
-        val rows = listOf(ReviewRow(0, "to look", "sich freuen", notes = "a"), ReviewRow(1, "forward to", "auf", notes = "b"), ReviewRow(2, "x", "y"))
+        val rows =
+            listOf(
+                ReviewRow(0, "to look", "sich freuen", notes = "a"),
+                ReviewRow(1, "forward to", "auf", notes = "b"),
+                ReviewRow(2, "x", "y"),
+            )
         val merged = ReviewLogic.mergeWithNext(rows, 0)
         assertThat(merged).hasSize(2)
         assertThat(merged[0].source).isEqualTo("to look forward to")

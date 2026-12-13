@@ -1,9 +1,9 @@
 package de.volab.app.domain.ai
 
+import java.util.Locale
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
-import java.util.Locale
 
 internal object Prompts {
     fun system(sourceHint: String?, targetHint: String?): String {

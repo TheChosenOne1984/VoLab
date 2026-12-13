@@ -27,8 +27,7 @@ object ReviewLogic {
         ReviewRow(startKey + i, c.source, c.target, c.alternatives.joinToString(", "), c.notes)
     }
 
-    private fun key(source: String, target: String) =
-        normalizer.normalize(source, "und") + "\u0000" + normalizer.normalize(target, "und")
+    private fun key(source: String, target: String) = normalizer.normalize(source, "und") + "\u0000" + normalizer.normalize(target, "und")
 
     /**
      * Marks rows that already exist in [existing] or earlier in the list. Duplicates are

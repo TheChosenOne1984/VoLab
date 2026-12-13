@@ -2,25 +2,22 @@ package de.volab.app.data.secure
 
 import android.content.Context
 import android.content.SharedPreferences
-import java.util.Base64
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Base64
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /**
  * Stores the API key and the PIN hash encrypted with [SecretCipher].
  * Values are never logged and never exported.
  */
 @Singleton
-class SecretStore internal constructor(
-    private val prefs: SharedPreferences,
-    private val cipher: SecretCipher,
-) {
+class SecretStore internal constructor(private val prefs: SharedPreferences, private val cipher: SecretCipher) {
     @Inject constructor(@ApplicationContext context: Context, cipher: SecretCipher) :
         this(context.getSharedPreferences(PREF_FILE, Context.MODE_PRIVATE), cipher)
 

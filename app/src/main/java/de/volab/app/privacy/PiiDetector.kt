@@ -10,7 +10,12 @@ data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     fun expanded(fraction: Float, maxW: Int, maxH: Int): Box {
         val dx = (width * fraction).toInt()
         val dy = (height * fraction).toInt()
-        return Box((left - dx).coerceAtLeast(0), (top - dy).coerceAtLeast(0), (right + dx).coerceAtMost(maxW), (bottom + dy).coerceAtMost(maxH))
+        return Box(
+            (left - dx).coerceAtLeast(0),
+            (top - dy).coerceAtLeast(0),
+            (right + dx).coerceAtMost(maxW),
+            (bottom + dy).coerceAtMost(maxH),
+        )
     }
 }
 
@@ -33,7 +38,8 @@ enum class PiiKind { EMAIL, PHONE, IBAN, URL, DATE, ADDRESS, LABELLED }
  */
 object PiiDetector {
     private val EMAIL = Regex("[\\p{L}0-9._%+-]+@[\\p{L}0-9.-]+\\.[\\p{L}]{2,}")
-    private val URL = Regex("(https?://\\S+|www\\.\\S+|\\b[\\p{L}0-9-]+\\.(de|com|org|net|at|ch|eu|io)(/\\S*)?\\b)", RegexOption.IGNORE_CASE)
+    private val URL =
+        Regex("(https?://\\S+|www\\.\\S+|\\b[\\p{L}0-9-]+\\.(de|com|org|net|at|ch|eu|io)(/\\S*)?\\b)", RegexOption.IGNORE_CASE)
     private val IBAN = Regex("\\b[A-Z]{2}\\d{2}(?:\\s?[A-Z0-9]{4}){2,7}(?:\\s?[A-Z0-9]{1,4})?\\b")
     private val PHONE = Regex("(?<![\\p{L}\\d])(\\+\\d{1,3}|0)[\\d\\s/()\\-.]{6,}\\d")
     private val DATE = Regex(

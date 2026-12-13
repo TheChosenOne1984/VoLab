@@ -65,13 +65,7 @@ fun VoTopBar(title: String, onBack: (() -> Unit)?, actions: @Composable () -> Un
 }
 
 @Composable
-fun BigButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    enabled: Boolean = true,
-) {
+fun BigButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, icon: ImageVector? = null, enabled: Boolean = true) {
     Button(
         onClick = onClick,
         enabled = enabled,
@@ -106,13 +100,7 @@ fun EmptyState(icon: ImageVector, text: String, modifier: Modifier = Modifier, a
  * Used wherever data may leave the device.
  */
 @Composable
-fun NoticeCard(
-    title: String,
-    short: String,
-    modifier: Modifier = Modifier,
-    details: String? = null,
-    cloud: Boolean = true,
-) {
+fun NoticeCard(title: String, short: String, modifier: Modifier = Modifier, details: String? = null, cloud: Boolean = true) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Card(
         modifier = modifier.fillMaxWidth(),

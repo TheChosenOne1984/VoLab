@@ -63,13 +63,13 @@ import de.volab.app.ui.common.NoticeCard
 import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.common.messageRes
+import java.net.URI
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.net.URI
-import javax.inject.Inject
 
 sealed interface TestState {
     data object Idle : TestState
@@ -210,7 +210,9 @@ fun ModeSection(mode: PrivacyMode, onMode: (PrivacyMode) -> Unit) {
 @Composable
 private fun ModeOption(value: PrivacyMode, selected: PrivacyMode, title: Int, desc: Int, onMode: (PrivacyMode) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().selectable(selected = value == selected, role = Role.RadioButton) { onMode(value) }.padding(vertical = 4.dp),
+        Modifier.fillMaxWidth().selectable(selected = value == selected, role = Role.RadioButton) {
+            onMode(value)
+        }.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = value == selected, onClick = null)
@@ -387,5 +389,9 @@ private fun TestSection(state: TestState, enabled: Boolean, onTest: () -> Unit) 
             Text(text, modifier = Modifier.widthIn(max = 600.dp))
         }
     }
-    Text(stringResource(R.string.provider_test_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(
+        stringResource(R.string.provider_test_hint),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

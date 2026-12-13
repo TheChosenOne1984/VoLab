@@ -1,10 +1,10 @@
 package de.volab.app.data.secure
 
-import org.bouncycastle.crypto.generators.Argon2BytesGenerator
-import org.bouncycastle.crypto.params.Argon2Parameters
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.security.SecureRandom
+import org.bouncycastle.crypto.generators.Argon2BytesGenerator
+import org.bouncycastle.crypto.params.Argon2Parameters
 
 /**
  * Argon2id PIN hashing (Bouncy Castle). Encoded format:

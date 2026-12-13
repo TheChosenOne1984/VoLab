@@ -85,7 +85,9 @@ fun ImportScreen(onClose: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
             launched = true
             when (vm.source) {
                 ImportSource.GALLERY -> gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
-                ImportSource.CSV -> csv.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/csv", "text/*"))
+                ImportSource.CSV -> csv.launch(
+                    arrayOf("text/csv", "text/comma-separated-values", "text/plain", "application/csv", "text/*"),
+                )
                 else -> Unit
             }
         }
@@ -146,7 +148,11 @@ private fun CropStep(s: ImportStep.Crop, vm: ImportViewModel) {
             contentDescription = stringResource(R.string.crop_image_desc),
             modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp),
         )
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             OutlinedButton(onClick = vm::rotate, modifier = Modifier.heightIn(min = KidTouchTarget)) {
                 Icon(Icons.Filled.RotateRight, contentDescription = null)
                 Spacer(Modifier.size(8.dp))
@@ -182,7 +188,11 @@ private fun PreviewStep(p: ImportStep.Preview, vm: ImportViewModel, onCancel: ()
             )
         }
         if (isImage) {
-            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 FilterChip(
                     selected = drawMode,
                     onClick = { drawMode = !drawMode },
@@ -219,7 +229,9 @@ private fun PreviewStep(p: ImportStep.Preview, vm: ImportViewModel, onCancel: ()
             }
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onCancel, modifier = Modifier.heightIn(min = KidTouchTarget)) { Text(stringResource(R.string.action_cancel)) }
+            OutlinedButton(onClick = onCancel, modifier = Modifier.heightIn(min = KidTouchTarget)) {
+                Text(stringResource(R.string.action_cancel))
+            }
             BigButton(stringResource(R.string.preview_send), onClick = vm::send, icon = Icons.Filled.Send, modifier = Modifier.weight(1f))
         }
     }
@@ -252,7 +264,11 @@ private fun SavedStep(count: Int, onClose: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(64.dp))
-        Text(pluralStringResource(R.plurals.import_saved, count, count), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Text(
+            pluralStringResource(R.plurals.import_saved, count, count),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
         BigButton(stringResource(R.string.action_done), onClick = onClose)
     }
 }
@@ -274,7 +290,9 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
                 Text(stringResource(R.string.review_title), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.review_hint), style = MaterialTheme.typography.bodyMedium)
             }
-            item { BatchPicker(batches, target, newName, onTarget = { vm.targetBatch.value = it }, onNewName = { vm.newBatchName.value = it }) }
+            item {
+                BatchPicker(batches, target, newName, onTarget = { vm.targetBatch.value = it }, onNewName = { vm.newBatchName.value = it })
+            }
             if (s.swappedHint) {
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
@@ -316,13 +334,7 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
 }
 
 @Composable
-private fun BatchPicker(
-    batches: List<BatchEntity>,
-    target: Long,
-    newName: String,
-    onTarget: (Long) -> Unit,
-    onNewName: (String) -> Unit,
-) {
+private fun BatchPicker(batches: List<BatchEntity>, target: Long, newName: String, onTarget: (Long) -> Unit, onNewName: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.review_target_batch), style = MaterialTheme.typography.titleSmall)
@@ -367,7 +379,11 @@ private fun ReviewRowCard(
 ) {
     Card(
         colors = CardDefaults.cardColors(
-            containerColor = if (row.include) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerLow,
+            containerColor = if (row.include) {
+                MaterialTheme.colorScheme.surfaceContainerHigh
+            } else {
+                MaterialTheme.colorScheme.surfaceContainerLow
+            },
         ),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -388,8 +404,12 @@ private fun ReviewRowCard(
                     Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
                 }
             }
-            OutlinedTextField(row.source, { onChange(row.copy(source = it)) }, label = { Text(sourceLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(row.target, { onChange(row.copy(target = it)) }, label = { Text(targetLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(row.source, {
+                onChange(row.copy(source = it))
+            }, label = { Text(sourceLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(row.target, {
+                onChange(row.copy(target = it))
+            }, label = { Text(targetLabel) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(
                 row.alternatives,
                 { onChange(row.copy(alternatives = it)) },
@@ -398,7 +418,9 @@ private fun ReviewRowCard(
                 modifier = Modifier.fillMaxWidth(),
             )
             if (row.notes.isNotBlank()) {
-                OutlinedTextField(row.notes, { onChange(row.copy(notes = it)) }, label = { Text(stringResource(R.string.vocab_notes)) }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(row.notes, {
+                    onChange(row.copy(notes = it))
+                }, label = { Text(stringResource(R.string.vocab_notes)) }, modifier = Modifier.fillMaxWidth())
             }
         }
     }

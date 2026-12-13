@@ -51,13 +51,13 @@ import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.NoticeCard
 import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
+import java.time.LocalDate
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import javax.inject.Inject
 
 sealed interface DataStatus {
     data object Idle : DataStatus
@@ -170,7 +170,14 @@ fun ParentDataScreen(onBack: () -> Unit, onWiped: () -> Unit, vm: ParentDataView
         ) {
             when (val s = status) {
                 DataStatus.Busy -> CircularProgressIndicator()
-                is DataStatus.Message -> Text(s.text, color = MaterialTheme.colorScheme.primary, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                is DataStatus.Message -> Text(
+                    s.text,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics {
+                        liveRegion =
+                            LiveRegionMode.Polite
+                    },
+                )
                 DataStatus.Idle -> Unit
             }
             SectionTitle(stringResource(R.string.data_export_title), Modifier.padding(0.dp))
@@ -226,7 +233,9 @@ fun ParentDataScreen(onBack: () -> Unit, onWiped: () -> Unit, vm: ParentDataView
                     Text(stringResource(R.string.data_import_replace_desc), style = MaterialTheme.typography.bodySmall)
                 }
             },
-            confirmButton = { TextButton(onClick = { vm.applyImport(ImportStrategy.MERGE) }) { Text(stringResource(R.string.data_import_merge)) } },
+            confirmButton = {
+                TextButton(onClick = { vm.applyImport(ImportStrategy.MERGE) }) { Text(stringResource(R.string.data_import_merge)) }
+            },
             dismissButton = {
                 Column {
                     TextButton(onClick = { confirmReplace = true }) {

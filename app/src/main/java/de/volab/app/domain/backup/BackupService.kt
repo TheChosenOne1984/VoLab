@@ -15,8 +15,6 @@ import de.volab.app.data.repo.Clock
 import de.volab.app.domain.ai.VocabCandidate
 import de.volab.app.domain.csv.CsvCodec
 import de.volab.app.domain.match.AnswerMatcher
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -24,6 +22,8 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 enum class ImportStrategy { MERGE, REPLACE }
 
@@ -31,10 +31,7 @@ data class ImportReport(val learners: Int, val vocabAdded: Int, val vocabSkipped
 
 /** Export/import of all learner data as ZIP (data.json + one CSV per batch). */
 @Singleton
-class BackupService @Inject constructor(
-    private val db: VoLabDatabase,
-    private val clock: Clock,
-) {
+class BackupService @Inject constructor(private val db: VoLabDatabase, private val clock: Clock) {
     private val normalizer = AnswerMatcher(ignoreArticles = false)
 
     /** @param learnerId export a single learner, or all if null. */
@@ -70,7 +67,15 @@ class BackupService @Inject constructor(
                                             notes = v.notes,
                                             createdAt = v.createdAt,
                                             reviews = reviews[v.id].orEmpty().map { r ->
-                                                BackupReview(r.direction.name, r.ease, r.intervalDays, r.dueAt, r.reps, r.lapses, r.lastResult)
+                                                BackupReview(
+                                                    r.direction.name,
+                                                    r.ease,
+                                                    r.intervalDays,
+                                                    r.dueAt,
+                                                    r.reps,
+                                                    r.lapses,
+                                                    r.lastResult,
+                                                )
                                             },
                                         )
                                     },
@@ -78,7 +83,9 @@ class BackupService @Inject constructor(
                             },
                         )
                     },
-                    sessions = db.sessionDao().getForLearner(l.id).map { BackupSession(it.mode, it.startedAt, it.endedAt, it.correct, it.wrong) },
+                    sessions = db.sessionDao().getForLearner(l.id).map {
+                        BackupSession(it.mode, it.startedAt, it.endedAt, it.correct, it.wrong)
+                    },
                 )
             },
         )
@@ -98,7 +105,7 @@ class BackupService @Inject constructor(
                         while (!used.add(path)) path = path.removeSuffix(".csv") + "_${n++}.csv"
                         zip.putNextEntry(ZipEntry(path))
                         val csv = CsvCodec.vocabToCsv(b.vocab.map { VocabCandidate(it.source, it.target, it.alternatives, it.notes) })
-                        zip.write(("﻿" + csv).toByteArray(Charsets.UTF_8))
+                        zip.write(("" + csv).toByteArray(Charsets.UTF_8))
                         zip.closeEntry()
                     }
                 }
@@ -143,11 +150,17 @@ class BackupService @Inject constructor(
             )
             bl.languages.forEach { blang ->
                 val existingLang = db.languageDao().getForLearner(learnerId).firstOrNull {
-                    it.sourceLocale == blang.sourceLocale && it.targetLocale == blang.targetLocale &&
+                    it.sourceLocale == blang.sourceLocale &&
+                        it.targetLocale == blang.targetLocale &&
                         it.displayName.equals(blang.displayName, ignoreCase = true)
                 }
                 val languageId = existingLang?.id ?: db.languageDao().insert(
-                    LanguageEntity(learnerId = learnerId, sourceLocale = blang.sourceLocale, targetLocale = blang.targetLocale, displayName = blang.displayName),
+                    LanguageEntity(
+                        learnerId = learnerId,
+                        sourceLocale = blang.sourceLocale,
+                        targetLocale = blang.targetLocale,
+                        displayName = blang.displayName,
+                    ),
                 )
                 val knownVocab = db.vocabDao().getForLanguage(languageId).map { key(it.sourceText, it.targetText) }.toMutableSet()
                 blang.batches.sortedBy { it.sortIndex }.forEach { bb ->
@@ -188,7 +201,14 @@ class BackupService @Inject constructor(
             val knownSessions = db.sessionDao().getForLearner(learnerId).map { it.startedAt }.toSet()
             db.sessionDao().insertAll(
                 bl.sessions.filter { it.startedAt !in knownSessions }.map {
-                    SessionEntity(learnerId = learnerId, mode = it.mode, startedAt = it.startedAt, endedAt = it.endedAt, correct = it.correct, wrong = it.wrong)
+                    SessionEntity(
+                        learnerId = learnerId,
+                        mode = it.mode,
+                        startedAt = it.startedAt,
+                        endedAt = it.endedAt,
+                        correct = it.correct,
+                        wrong = it.wrong,
+                    )
                 },
             )
         }

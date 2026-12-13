@@ -2,13 +2,13 @@ package de.volab.app.data.secure
 
 import de.volab.app.data.repo.Clock
 import de.volab.app.data.settings.SettingsRepository
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
 sealed interface PinCheck {
     data object Ok : PinCheck

@@ -13,7 +13,10 @@ import kotlinx.serialization.json.jsonPrimitive
  * instead of the object, alternative field names, and truncated output (keeps complete items).
  */
 object LlmJsonParser {
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
 
     fun parse(raw: String): Extraction? {
         val text = stripFences(raw).trim()
@@ -115,9 +118,10 @@ object LlmJsonParser {
         return VocabCandidate(source, target, alts, o.string("notes", "note")?.trim().orEmpty())
     }
 
-    private fun JsonObject.string(vararg keys: String): String? =
-        keys.firstNotNullOfOrNull { k -> (this[k] as? JsonPrimitive)?.takeIf { it.isString || it.contentOrNull != "null" }?.jsonPrimitive?.contentOrNull }
-            ?.takeIf { it.isNotBlank() && it != "null" }
+    private fun JsonObject.string(vararg keys: String): String? = keys.firstNotNullOfOrNull { k ->
+        (this[k] as? JsonPrimitive)?.takeIf { it.isString || it.contentOrNull != "null" }?.jsonPrimitive?.contentOrNull
+    }
+        ?.takeIf { it.isNotBlank() && it != "null" }
 
     private val ITEM_KEYS = listOf("items", "vocabulary", "vocab", "pairs", "entries", "words")
 }

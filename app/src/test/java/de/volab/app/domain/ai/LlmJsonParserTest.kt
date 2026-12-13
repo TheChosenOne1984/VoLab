@@ -35,7 +35,8 @@ class LlmJsonParserTest {
 
     @Test
     fun `repairs truncated output by keeping complete items`() {
-        val raw = """{"sourceLocale":"de","targetLocale":"en","items":[{"source":"eins","target":"one"},{"source":"zwei","target":"two"},{"source":"dr"""
+        val raw = """{"sourceLocale":"de","targetLocale":"en","items":[""" +
+            """{"source":"eins","target":"one"},{"source":"zwei","target":"two"},{"source":"dr"""
         val r = LlmJsonParser.parse(raw)!!
         assertThat(r.candidates.map { it.source }).containsExactly("eins", "zwei").inOrder()
     }
@@ -49,7 +50,9 @@ class LlmJsonParserTest {
 
     @Test
     fun `drops incomplete pairs and duplicates of target in alternatives`() {
-        val r = LlmJsonParser.parse("""{"items":[{"source":"","target":"x"},{"source":"rot","target":"red","alternatives":["red","Red",""]}]}""")!!
+        val r = LlmJsonParser.parse(
+            """{"items":[{"source":"","target":"x"},{"source":"rot","target":"red","alternatives":["red","Red",""]}]}""",
+        )!!
         assertThat(r.candidates).containsExactly(VocabCandidate("rot", "red", emptyList(), ""))
     }
 

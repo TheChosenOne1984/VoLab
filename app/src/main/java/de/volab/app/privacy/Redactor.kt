@@ -11,13 +11,13 @@ import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 data class RedactionResult(
     /** Copy of the input with all sensitive areas painted black. */
@@ -79,7 +79,10 @@ class Redactor @Inject constructor() {
 
         val out = input.copy(Bitmap.Config.ARGB_8888, true)
         val canvas = Canvas(out)
-        val paint = Paint().apply { color = Color.BLACK; style = Paint.Style.FILL }
+        val paint = Paint().apply {
+            color = Color.BLACK
+            style = Paint.Style.FILL
+        }
         (faceBoxes + textBoxes).forEach { canvas.drawRect(Rect(it.left, it.top, it.right, it.bottom), paint) }
 
         RedactionResult(

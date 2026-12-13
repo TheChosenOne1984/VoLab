@@ -23,8 +23,14 @@ import androidx.compose.ui.unit.sp
 import kotlin.random.Random
 
 private val Backgrounds = listOf(
-    Color(0xFF1F6B5B), Color(0xFF3F5AA8), Color(0xFF8E3B8C), Color(0xFFB4442D),
-    Color(0xFF6B5B1F), Color(0xFF2B6E8F), Color(0xFF5A4FB0), Color(0xFF7D3C3C),
+    Color(0xFF1F6B5B),
+    Color(0xFF3F5AA8),
+    Color(0xFF8E3B8C),
+    Color(0xFFB4442D),
+    Color(0xFF6B5B1F),
+    Color(0xFF2B6E8F),
+    Color(0xFF5A4FB0),
+    Color(0xFF7D3C3C),
 )
 
 /** Avatar: random pattern (from [seed]) behind the large first letter of [name]. Decorative only. */
@@ -56,7 +62,8 @@ private fun DrawScope.drawPattern(kind: Int, r: Random) {
     val w = size.width
     val h = size.height
     when (kind) {
-        0 -> repeat(14) { // dots
+        0 -> repeat(14) {
+            // dots
             drawCircle(overlay, radius = w * (0.04f + r.nextFloat() * 0.08f), center = Offset(r.nextFloat() * w, r.nextFloat() * h))
         }
         1 -> { // stripes
@@ -67,7 +74,8 @@ private fun DrawScope.drawPattern(kind: Int, r: Random) {
                 x += step
             }
         }
-        2 -> repeat(4) { i -> // waves
+        2 -> repeat(4) { i ->
+            // waves
             val path = Path()
             val y0 = h * (0.15f + i * 0.25f)
             path.moveTo(0f, y0)
@@ -75,7 +83,8 @@ private fun DrawScope.drawPattern(kind: Int, r: Random) {
             for (k in 0..8) path.quadraticTo(w * (k + 0.5f) / 8, y0 + if (k % 2 == 0) amp else -amp, w * (k + 1) / 8, y0)
             drawPath(path, overlay, style = Stroke(width = w * 0.05f))
         }
-        else -> repeat(8) { // triangles
+        else -> repeat(8) {
+            // triangles
             val cx = r.nextFloat() * w
             val cy = r.nextFloat() * h
             val s = w * (0.08f + r.nextFloat() * 0.12f)

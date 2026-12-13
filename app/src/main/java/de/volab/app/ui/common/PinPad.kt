@@ -84,4 +84,3 @@ private fun Digit(d: String, enabled: Boolean, onClick: () -> Unit) {
         Text(d, style = MaterialTheme.typography.headlineSmall)
     }
 }
-

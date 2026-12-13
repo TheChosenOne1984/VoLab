@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -80,7 +81,6 @@ import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.nav.ImportSource
 import de.volab.app.ui.nav.NO_ID
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.text.KeyboardOptions
 
 @Composable
 fun LanguageScreen(
@@ -408,7 +408,9 @@ private fun VocabPane(
                     },
                     trailingContent = {
                         Row {
-                            IconButton(onClick = { onSpeak(v.targetText, language.targetLocale) }, modifier = Modifier.size(KidTouchTarget)) {
+                            IconButton(onClick = {
+                                onSpeak(v.targetText, language.targetLocale)
+                            }, modifier = Modifier.size(KidTouchTarget)) {
                                 Icon(
                                     Icons.AutoMirrored.Filled.VolumeUp,
                                     contentDescription = stringResource(R.string.action_speak_word, v.targetText),

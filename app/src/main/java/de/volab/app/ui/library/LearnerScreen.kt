@@ -1,8 +1,8 @@
 package de.volab.app.ui.library
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -62,17 +62,14 @@ import de.volab.app.ui.common.Languages
 import de.volab.app.ui.common.TextInputDialog
 import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.nav.LearnerRoute
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
-class LearnerViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
-    private val repo: LibraryRepository,
-) : ViewModel() {
+class LearnerViewModel @Inject constructor(savedStateHandle: SavedStateHandle, private val repo: LibraryRepository) : ViewModel() {
     val learnerId = savedStateHandle.toRoute<LearnerRoute>().learnerId
 
     val learner: StateFlow<LearnerEntity?> =
@@ -92,11 +89,7 @@ class LearnerViewModel @Inject constructor(
 }
 
 @Composable
-fun LearnerScreen(
-    onBack: () -> Unit,
-    onLanguage: (Long) -> Unit,
-    viewModel: LearnerViewModel = hiltViewModel(),
-) {
+fun LearnerScreen(onBack: () -> Unit, onLanguage: (Long) -> Unit, viewModel: LearnerViewModel = hiltViewModel()) {
     val learner by viewModel.learner.collectAsStateWithLifecycle()
     val languages by viewModel.languages.collectAsStateWithLifecycle()
     var showAdd by rememberSaveable { mutableStateOf(false) }

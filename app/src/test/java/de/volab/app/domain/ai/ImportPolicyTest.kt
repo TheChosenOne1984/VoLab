@@ -31,7 +31,9 @@ class ImportPolicyTest {
     @Test
     fun `the stricter setting wins`() {
         assertThat(ImportPolicy.effective(ImportPermission.IMAGE, PrivacyMode.TEXT_ONLY, true, true)).isEqualTo(AiImportMode.TextOnly)
-        assertThat(ImportPolicy.effective(ImportPermission.TEXT_ONLY, PrivacyMode.IMAGES_ALLOWED, true, true)).isEqualTo(AiImportMode.TextOnly)
+        assertThat(
+            ImportPolicy.effective(ImportPermission.TEXT_ONLY, PrivacyMode.IMAGES_ALLOWED, true, true),
+        ).isEqualTo(AiImportMode.TextOnly)
         assertThat(ImportPolicy.effective(ImportPermission.IMAGE, PrivacyMode.IMAGES_ALLOWED, true, true)).isEqualTo(AiImportMode.Image)
     }
 }

@@ -6,10 +6,10 @@ import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.data.secure.PinManager
 import de.volab.app.data.secure.SecretStore
 import de.volab.app.data.settings.SettingsRepository
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Deletes everything the app stores. Used by "delete all data" and by the PIN reset. */
 @Singleton

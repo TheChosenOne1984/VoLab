@@ -25,7 +25,12 @@ class BackupMigratorTest {
 
     @Test
     fun `write then read is identity`() {
-        val f = BackupFile(appVersion = "1", exportedAt = 5, learners = listOf(BackupLearner("A", languages = listOf(BackupLanguage("de", "en", "x")))))
+        val f =
+            BackupFile(
+                appVersion = "1",
+                exportedAt = 5,
+                learners = listOf(BackupLearner("A", languages = listOf(BackupLanguage("de", "en", "x")))),
+            )
         assertThat(BackupMigrator.read(BackupMigrator.write(f))).isEqualTo(f)
     }
 }

@@ -16,12 +16,7 @@ sealed interface AiImportMode {
 
 object ImportPolicy {
     /** The stricter of learner permission and global privacy mode wins. */
-    fun effective(
-        learner: ImportPermission,
-        privacy: PrivacyMode,
-        consentGiven: Boolean,
-        hasApiKey: Boolean,
-    ): AiImportMode {
+    fun effective(learner: ImportPermission, privacy: PrivacyMode, consentGiven: Boolean, hasApiKey: Boolean): AiImportMode {
         if (privacy == PrivacyMode.LOCAL_ONLY) return AiImportMode.Blocked(AiBlockReason.PRIVACY_LOCAL_ONLY)
         if (learner == ImportPermission.OFF) return AiImportMode.Blocked(AiBlockReason.LEARNER_OFF)
         if (!consentGiven) return AiImportMode.Blocked(AiBlockReason.NO_CONSENT)

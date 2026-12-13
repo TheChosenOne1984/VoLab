@@ -11,14 +11,14 @@ import de.volab.app.data.db.ReviewStateEntity
 import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.data.repo.Clock
 import de.volab.app.data.repo.LibraryRepository
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipInputStream
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.ByteArrayInputStream
-import java.io.ByteArrayOutputStream
-import java.util.zip.ZipInputStream
 
 @RunWith(AndroidJUnit4::class)
 class BackupRoundTripTest {
@@ -118,7 +118,14 @@ class BackupRoundTripTest {
 
         val extended = file.copy(
             learners = file.learners.map { l ->
-                l.copy(languages = l.languages.map { lang -> lang.copy(batches = lang.batches + BackupBatch("Unit 3", vocab = listOf(BackupVocab("neu", "new")))) })
+                l.copy(
+                    languages = l.languages.map { lang ->
+                        lang.copy(
+                            batches =
+                            lang.batches + BackupBatch("Unit 3", vocab = listOf(BackupVocab("neu", "new"))),
+                        )
+                    },
+                )
             },
         )
         // One new word per language (Anna and Ben each have one language).

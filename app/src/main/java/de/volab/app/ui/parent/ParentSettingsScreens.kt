@@ -37,18 +37,15 @@ import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.NoticeCard
 import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
+import javax.inject.Inject
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import kotlin.math.roundToInt
 
 @HiltViewModel
-class ParentSettingsViewModel @Inject constructor(
-    private val repo: SettingsRepository,
-    private val tts: TtsManager,
-) : ViewModel() {
+class ParentSettingsViewModel @Inject constructor(private val repo: SettingsRepository, private val tts: TtsManager) : ViewModel() {
     val settings: StateFlow<AppSettings?> = repo.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun setMode(mode: PrivacyMode) = viewModelScope.launch { repo.setPrivacyMode(mode) }
@@ -63,7 +60,9 @@ class ParentSettingsViewModel @Inject constructor(
 
     fun setSessionSize(size: Int) = viewModelScope.launch { repo.setSessionSize(size) }
 
-    fun previewTts(text: String, rate: Float) = viewModelScope.launch { tts.speak(text, java.util.Locale.getDefault().toLanguageTag(), rate) }
+    fun previewTts(text: String, rate: Float) = viewModelScope.launch {
+        tts.speak(text, java.util.Locale.getDefault().toLanguageTag(), rate)
+    }
 }
 
 @Composable

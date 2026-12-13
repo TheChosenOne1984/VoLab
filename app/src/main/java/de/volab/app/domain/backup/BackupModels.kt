@@ -37,12 +37,7 @@ data class BackupLanguage(
 )
 
 @Serializable
-data class BackupBatch(
-    val name: String,
-    val createdAt: Long = 0,
-    val sortIndex: Int = 0,
-    val vocab: List<BackupVocab> = emptyList(),
-)
+data class BackupBatch(val name: String, val createdAt: Long = 0, val sortIndex: Int = 0, val vocab: List<BackupVocab> = emptyList())
 
 @Serializable
 data class BackupVocab(
@@ -66,13 +61,7 @@ data class BackupReview(
 )
 
 @Serializable
-data class BackupSession(
-    val mode: String,
-    val startedAt: Long,
-    val endedAt: Long? = null,
-    val correct: Int = 0,
-    val wrong: Int = 0,
-)
+data class BackupSession(val mode: String, val startedAt: Long, val endedAt: Long? = null, val correct: Int = 0, val wrong: Int = 0)
 
 data class BackupSummary(val learners: Int, val languages: Int, val batches: Int, val vocab: Int)
 

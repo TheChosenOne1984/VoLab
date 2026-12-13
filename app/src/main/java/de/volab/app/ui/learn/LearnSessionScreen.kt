@@ -73,11 +73,7 @@ import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.nav.LearnSessionRoute
 
 @Composable
-fun LearnSessionScreen(
-    onClose: () -> Unit,
-    onRepeat: (LearnSessionRoute) -> Unit,
-    vm: LearnSessionViewModel = hiltViewModel(),
-) {
+fun LearnSessionScreen(onClose: () -> Unit, onRepeat: (LearnSessionRoute) -> Unit, vm: LearnSessionViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val inSession = ui is SessionUi.Card
     Scaffold(
@@ -225,7 +221,9 @@ private fun Typed(card: CardUi, vm: LearnSessionViewModel) {
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.size(12.dp))
-        BigButton(stringResource(R.string.learn_check), onClick = { vm.submitTyped(text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth())
+        BigButton(stringResource(R.string.learn_check), onClick = {
+            vm.submitTyped(text)
+        }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth())
     } else {
         CheckedResult(card, vm)
     }
@@ -254,7 +252,12 @@ private fun Choice(card: CardUi, vm: LearnSessionViewModel) {
                 enabled = !checked,
             ) {
                 if (checked && isAnswer) Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.learn_correct_answer))
-                if (checked && !isAnswer && option == card.chosen) Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.learn_your_answer))
+                if (checked &&
+                    !isAnswer &&
+                    option == card.chosen
+                ) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.learn_your_answer))
+                }
                 Spacer(Modifier.size(8.dp))
                 Text(option, style = MaterialTheme.typography.titleLarge)
             }
@@ -282,7 +285,15 @@ private fun Speech(card: CardUi, vm: LearnSessionViewModel) {
     val listening = card.speech is SpeechUi.Listening
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LargeFloatingActionButton(onClick = { if (!listening) vm.listen() }) {
-            if (listening) CircularProgressIndicator() else Icon(Icons.Filled.Mic, contentDescription = stringResource(R.string.learn_speak), modifier = Modifier.size(40.dp))
+            if (listening) {
+                CircularProgressIndicator()
+            } else {
+                Icon(
+                    Icons.Filled.Mic,
+                    contentDescription = stringResource(R.string.learn_speak),
+                    modifier = Modifier.size(40.dp),
+                )
+            }
         }
         Text(
             stringResource(if (listening) R.string.learn_listening else R.string.learn_tap_to_speak),
@@ -382,6 +393,8 @@ private fun SummaryContent(s: SessionUi.Summary, onRepeat: () -> Unit, onDone: (
             }
             BigButton(stringResource(R.string.summary_repeat), onClick = onRepeat, icon = Icons.Filled.Replay)
         }
-        FilledTonalButton(onClick = onDone, modifier = Modifier.heightIn(min = KidTouchTarget)) { Text(stringResource(R.string.action_done)) }
+        FilledTonalButton(onClick = onDone, modifier = Modifier.heightIn(min = KidTouchTarget)) {
+            Text(stringResource(R.string.action_done))
+        }
     }
 }

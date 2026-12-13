@@ -43,11 +43,11 @@ import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.EmptyState
 import de.volab.app.ui.common.KidTouchTarget
 import de.volab.app.ui.common.VoTopBar
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import javax.inject.Inject
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(repo: LibraryRepository) : ViewModel() {
@@ -58,11 +58,7 @@ class HomeViewModel @Inject constructor(repo: LibraryRepository) : ViewModel() {
 }
 
 @Composable
-fun HomeScreen(
-    onLearner: (Long) -> Unit,
-    onParent: () -> Unit,
-    viewModel: HomeViewModel = hiltViewModel(),
-) {
+fun HomeScreen(onLearner: (Long) -> Unit, onParent: () -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
     val learners by viewModel.learners.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {

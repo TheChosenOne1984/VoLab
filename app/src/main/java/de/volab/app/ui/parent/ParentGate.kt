@@ -45,6 +45,7 @@ import de.volab.app.ui.common.Biometrics
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.PinPad
 import de.volab.app.ui.common.VoTopBar
+import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -53,13 +54,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
-data class GateUi(
-    val busy: Boolean = false,
-    val attemptsLeft: Int? = null,
-    val lockedUntil: Long? = null,
-)
+data class GateUi(val busy: Boolean = false, val attemptsLeft: Int? = null, val lockedUntil: Long? = null)
 
 @HiltViewModel
 class ParentGateViewModel @Inject constructor(
