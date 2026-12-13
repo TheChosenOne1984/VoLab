@@ -17,7 +17,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Abc
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Mic
@@ -199,17 +202,19 @@ fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, v
                     ui.batches.forEach { b -> Choice(b.name, b.id in ui.selected) { vm.toggle(b.id) } }
                 }
 
-                SetupLabel(stringResource(R.string.learn_order))
-                Segments(
-                    listOf(
-                        stringResource(R.string.order_spaced) to StudyOrder.SPACED,
-                        stringResource(R.string.order_sequential) to StudyOrder.SEQUENTIAL,
-                        stringResource(R.string.order_random) to StudyOrder.RANDOM,
-                    ),
-                    ui.order,
-                    vm::setOrder,
-                )
-                if (ui.order == StudyOrder.SPACED) Hint(stringResource(R.string.order_spaced_desc))
+                if (ui.answerType != AnswerType.BLITZ) SetupLabel(stringResource(R.string.learn_order))
+                if (ui.answerType != AnswerType.BLITZ) {
+                    Segments(
+                        listOf(
+                            stringResource(R.string.order_spaced) to StudyOrder.SPACED,
+                            stringResource(R.string.order_sequential) to StudyOrder.SEQUENTIAL,
+                            stringResource(R.string.order_random) to StudyOrder.RANDOM,
+                        ),
+                        ui.order,
+                        vm::setOrder,
+                    )
+                }
+                if (ui.order == StudyOrder.SPACED && ui.answerType != AnswerType.BLITZ) Hint(stringResource(R.string.order_spaced_desc))
 
                 if (lang != null) {
                     val src = Languages.displayName(lang.sourceLocale)
@@ -231,19 +236,24 @@ fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, v
                     add(Triple(AnswerType.FLASHCARD, R.string.answer_flashcard, Icons.Filled.Style))
                     add(Triple(AnswerType.TYPED, R.string.answer_typed, Icons.Filled.Keyboard))
                     add(Triple(AnswerType.MULTIPLE_CHOICE, R.string.answer_choice, Icons.Filled.Checklist))
+                    add(Triple(AnswerType.SCRAMBLE, R.string.answer_scramble, Icons.Filled.Abc))
                     if (ui.speechChoices) {
                         add(Triple(AnswerType.SPEECH, R.string.answer_speech, Icons.Filled.Mic))
                         add(Triple(AnswerType.LISTEN, R.string.answer_listen, Icons.Filled.Headphones))
                     }
                 }
-                types.chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        row.forEach { (type, label, icon) ->
-                            AnswerTile(stringResource(label), icon, ui.answerType == type, Modifier.weight(1f)) { vm.setAnswerType(type) }
-                        }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
+                TileGrid(types, ui.answerType, vm::setAnswerType)
+                SetupLabel(stringResource(R.string.learn_games))
+                TileGrid(
+                    listOf(
+                        Triple(AnswerType.MATCH, R.string.game_match, Icons.Filled.Extension),
+                        Triple(AnswerType.BLITZ, R.string.game_blitz, Icons.Filled.Bolt),
+                    ),
+                    ui.answerType,
+                    vm::setAnswerType,
+                )
+                if (ui.answerType == AnswerType.MATCH) Hint(stringResource(R.string.game_match_desc))
+                if (ui.answerType == AnswerType.BLITZ) Hint(stringResource(R.string.game_blitz_desc))
                 if (ui.answerType == AnswerType.LISTEN) Hint(stringResource(R.string.answer_listen_desc))
                 val noSpeechLang = ui.unrecognizableAnswerLanguage
                 if (ui.speechAvailable && noSpeechLang != null && lang != null) {
@@ -315,6 +325,18 @@ private fun <T> Segments(options: List<Pair<String, T>>, selected: T, onSelect: 
 }
 
 @Composable
+private fun TileGrid(types: List<Triple<AnswerType, Int, ImageVector>>, selected: AnswerType, onSelect: (AnswerType) -> Unit) {
+    types.chunked(3).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            row.forEach { (type, label, icon) ->
+                AnswerTile(stringResource(label), icon, selected == type, Modifier.weight(1f)) { onSelect(type) }
+            }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+@Composable
 private fun AnswerTile(label: String, icon: ImageVector, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
@@ -324,10 +346,10 @@ private fun AnswerTile(label: String, icon: ImageVector, selected: Boolean, modi
         color = if (selected) colors.primaryContainer else colors.surfaceContainerHigh,
         contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
         border = if (selected) BorderStroke(2.dp, colors.primary) else null,
-        modifier = modifier.heightIn(min = 72.dp).semantics { role = Role.RadioButton },
+        modifier = modifier.heightIn(min = 64.dp).semantics { role = Role.RadioButton },
     ) {
         Column(
-            Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

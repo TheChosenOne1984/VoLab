@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.School
@@ -57,6 +58,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -86,6 +88,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun LanguageScreen(
     onBack: () -> Unit,
+    onGarden: (languageId: Long) -> Unit,
     onLearn: (languageId: Long, batchId: Long) -> Unit,
     onImport: (languageId: Long, batchId: Long, source: ImportSource) -> Unit,
     viewModel: LanguageViewModel = hiltViewModel(),
@@ -115,6 +118,7 @@ fun LanguageScreen(
                     batches = batches,
                     selectedId = selected?.id,
                     onBack = onBack,
+                    onGarden = { onGarden(lang.id) },
                     onLearnAll = { onLearn(lang.id, NO_ID) },
                     onImport = { showImport = true },
                     onSelect = { id -> scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) } },
@@ -182,6 +186,7 @@ private fun BatchListPane(
     batches: List<BatchWithCount>?,
     selectedId: Long?,
     onBack: () -> Unit,
+    onGarden: () -> Unit,
     onLearnAll: () -> Unit,
     onImport: () -> Unit,
     onSelect: (Long) -> Unit,
@@ -194,7 +199,13 @@ private fun BatchListPane(
     var renaming by remember { mutableStateOf<BatchWithCount?>(null) }
     var deleting by remember { mutableStateOf<BatchWithCount?>(null) }
     Scaffold(
-        topBar = { VoTopBar(language.displayName, onBack = onBack) },
+        topBar = {
+            VoTopBar(language.displayName, onBack = onBack) {
+                IconButton(onClick = onGarden, modifier = Modifier.size(KidTouchTarget)) {
+                    Icon(Icons.Filled.LocalFlorist, contentDescription = stringResource(R.string.garden_open), tint = Color(0xFF43A047))
+                }
+            }
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showAdd = true },

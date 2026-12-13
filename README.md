@@ -77,7 +77,8 @@ Was die automatischen Tests nicht abdecken:
 
 1. **Erster Start:** Willkommen → PIN zweimal eingeben (rote Warnung lesen) → ggf. Fingerabdruck → erstes Kind.
 2. **Vokabeln anlegen:** Kind → „Sprache hinzufügen“ → „Neue Lektion“ → Vokabeln eintippen („Speichern & weiter“).
-3. **Lernen:** alle fünf Antwortarten durchprobieren. Bei „Hören & sprechen“: richtig → weiter, falsch → Antwort wird
+3. **Lernen:** alle Antwortarten (inkl. Buchstabensalat) und die Spiele „Paare finden“ und „Blitzrunde“
+   durchprobieren; danach Garten (Blumen-Symbol) und Sticker-Album (Pokal-Symbol) ansehen. Bei „Hören & sprechen“: richtig → weiter, falsch → Antwort wird
    vorgelesen, nichts sagen → Pause, App in den Hintergrund → Pause.
    Außerdem prüfen, ob auf dem Gerät erkannt wird. Ohne
    Offline-Erkennung muss ein Hinweis kommen, Online-Erkennung erst nach Erlaubnis im Elternbereich.

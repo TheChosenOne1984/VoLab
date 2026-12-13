@@ -1,0 +1,128 @@
+package de.volab.app.ui
+
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import dagger.hilt.android.testing.HiltAndroidTest
+import de.volab.app.R
+import de.volab.app.data.db.Direction
+import de.volab.app.data.db.ReviewStateEntity
+import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.data.repo.ReviewRepository
+import de.volab.app.data.secure.PinManager
+import de.volab.app.data.settings.AnswerType
+import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.data.settings.StudyDirection
+import de.volab.app.data.settings.StudyOrder
+import de.volab.app.domain.game.Sticker
+import de.volab.app.ui.progress.look
+import javax.inject.Inject
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+
+/** Buchstabensalat, Paare finden, Blitzrunde, Vokabel-Garten, Sticker-Album. */
+@HiltAndroidTest
+class GamesTest : UiTestBase() {
+    @Inject lateinit var pins: PinManager
+
+    @Inject lateinit var library: LibraryRepository
+
+    @Inject lateinit var reviews: ReviewRepository
+
+    @Inject lateinit var settings: SettingsRepository
+
+    private val words = mutableMapOf<String, Long>()
+
+    private fun seed(type: AnswerType, vararg pairs: Pair<String, String>) = runBlocking {
+        pins.setPin("2580")
+        pins.lock()
+        val learner = library.addLearner("Ella")
+        val lang = library.addLanguage(learner, "de", "en", "Englisch")
+        val batch = library.addBatch(lang, "Tiere")
+        pairs.forEach { (s, t) -> words[s] = library.addVocab(batch, s, t) }
+        settings.rememberStudyChoice(StudyOrder.SEQUENTIAL, StudyDirection.SRC_TO_TGT, type)
+        learner
+    }
+
+    private fun start() {
+        launch()
+        clickText("Ella")
+        clickText("Englisch")
+        clickText(str(R.string.learn_all))
+        clickText(str(R.string.learn_start))
+    }
+
+    private fun sticker(s: Sticker) = str(s.look().title)
+
+    private fun exists(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun scramble_tapLettersInOrder_givesStarsAndStickers() {
+        seed(AnswerType.SCRAMBLE, "Hund" to "dog")
+        start()
+        compose.waitUntilExists(str(R.string.scramble_hint))
+        "dog".forEach { compose.clickByDescription(str(R.string.scramble_tile_desc, it.toString())) }
+        compose.waitUntilExists(str(R.string.result_correct))
+        clickText(str(R.string.action_continue))
+        compose.waitUntilExists(str(R.string.summary_title))
+        compose.waitUntilExists(sticker(Sticker.FIRST_ROUND))
+        compose.waitUntilExists(sticker(Sticker.SCRAMBLE_FIRST))
+        compose.waitUntilExists(plural(R.plurals.reward_grown, 1))
+    }
+
+    @Test
+    fun match_wrongPairShakes_rightPairsFinishTheRound() {
+        seed(AnswerType.MATCH, "Hund" to "dog", "Katze" to "cat")
+        start()
+        compose.waitUntilExists("Hund")
+        compose.onNodeWithText("Hund").performClick()
+        compose.onNodeWithText("cat").performClick() // wrong
+        compose.waitForIdle()
+        Thread.sleep(900)
+        compose.onNodeWithText("Hund").performClick()
+        compose.onNodeWithText("dog").performClick()
+        compose.onNodeWithText("Katze").performClick()
+        compose.onNodeWithText("cat").performClick()
+        compose.waitUntilExists(str(R.string.match_round_done))
+        clickText(str(R.string.match_finish))
+        compose.waitUntilExists(str(R.string.summary_title))
+        compose.waitUntilExists(plural(R.plurals.summary_correct, 1)) // "Hund" had a mistake
+        compose.waitUntilExists(sticker(Sticker.MATCH_FIRST))
+    }
+
+    @Test
+    fun blitz_countsRightAnswers_andShowsTheResult() {
+        val answers = mapOf("Hund" to "dog", "Katze" to "cat", "Maus" to "mouse")
+        seed(AnswerType.BLITZ, *answers.toList().toTypedArray())
+        start()
+        compose.waitUntil(8_000) { answers.keys.any(::exists) }
+        val prompt = answers.keys.first(::exists)
+        compose.onNodeWithText(answers.getValue(prompt)).performClick()
+        compose.waitUntilExists(plural(R.plurals.blitz_score, 1))
+        clickText(str(R.string.learn_end))
+        compose.waitUntilExists(str(R.string.blitz_time_up))
+        compose.waitUntilExists(str(R.string.blitz_new_record))
+    }
+
+    @Test
+    fun garden_showsAFlowerForAWellKnownWord_andStickerAlbumCounts() {
+        val learner = seed(AnswerType.FLASHCARD, "Hund" to "dog", "Katze" to "cat")
+        runBlocking {
+            reviews.save(ReviewStateEntity(words.getValue("Hund"), Direction.SRC_TO_TGT, 2.5, 38, Long.MAX_VALUE, 4, 0, 4))
+            val id = reviews.startSession(learner, AnswerType.TYPED.name, 1_000)
+            reviews.finishSession(id, learner, AnswerType.TYPED.name, 1_000, 2_000, 3, 1)
+        }
+        launch()
+        clickText("Ella")
+        compose.clickByDescription(str(R.string.stickers_open))
+        compose.waitUntilExists(str(R.string.stickers_count, 2, Sticker.entries.size)) // first round + first flower
+        compose.waitUntilExists(sticker(Sticker.FIRST_ROUND))
+        androidx.test.espresso.Espresso.pressBack()
+
+        clickText("Englisch")
+        compose.clickByDescription(str(R.string.garden_open))
+        compose.waitUntilExists(str(R.string.garden_title))
+        compose.waitUntilExists(str(R.string.garden_stage_flower))
+        compose.waitUntilExists("Katze")
+    }
+}

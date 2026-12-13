@@ -9,13 +9,14 @@ import de.volab.app.data.db.Direction
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.db.VocabEntity
 import de.volab.app.data.repo.Clock
-import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.data.repo.ProgressRepository
 import de.volab.app.data.repo.ReviewRepository
 import de.volab.app.data.settings.AnswerType
 import de.volab.app.data.settings.AppSettings
-import de.volab.app.data.settings.SettingsRepository
-import de.volab.app.data.settings.StudyDirection
 import de.volab.app.data.settings.StudyOrder
+import de.volab.app.domain.game.Garden
+import de.volab.app.domain.game.Scramble
+import de.volab.app.domain.game.Sticker
 import de.volab.app.domain.learn.SessionPlanner
 import de.volab.app.domain.learn.StudyItem
 import de.volab.app.domain.match.AnswerMatcher
@@ -28,7 +29,6 @@ import de.volab.app.speech.RecognizerKind
 import de.volab.app.speech.SpeechResult
 import de.volab.app.tts.Speaker
 import de.volab.app.ui.nav.LearnSessionRoute
-import de.volab.app.ui.nav.toIdList
 import de.volab.app.ui.nav.toIdString
 import javax.inject.Inject
 import kotlinx.coroutines.Job
@@ -96,6 +96,8 @@ data class CardUi(
     val typedFallback: Boolean = false,
     /** Only in hands-free mode. */
     val auto: AutoStep? = null,
+    /** Buchstabensalat: the shuffled letters. */
+    val tiles: List<Char> = emptyList(),
 )
 
 sealed interface SessionUi {
@@ -105,17 +107,20 @@ sealed interface SessionUi {
 
     data object Empty : SessionUi
 
+    /** Games: the round is running (the game keeps its own board state). */
+    data object Playing : SessionUi
+
     data class Card(val card: CardUi, val language: LanguageEntity) : SessionUi
 
-    data class Summary(val correct: Int, val wrong: List<StudyItem>) : SessionUi
+    data class Summary(val correct: Int, val wrong: List<StudyItem>, val reward: RewardUi? = null) : SessionUi
 }
 
 @HiltViewModel
 class LearnSessionViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
-    private val library: LibraryRepository,
+    private val source: StudySource,
     private val reviews: ReviewRepository,
-    private val settingsRepo: SettingsRepository,
+    private val progress: ProgressRepository,
     private val tts: Speaker,
     private val speech: AnswerListener,
     private val clock: Clock,
@@ -138,6 +143,8 @@ class LearnSessionViewModel @Inject constructor(
     private var sessionId = 0L
     private var startedAt = 0L
     private var listenJob: Job? = null
+    private var stickersBefore: Set<Sticker> = emptySet()
+    private var grown = 0
     private var autoJob: Job? = null
 
     /** Speech recognition is not usable on this device: hands-free cards fall back to typing. */
@@ -148,41 +155,22 @@ class LearnSessionViewModel @Inject constructor(
     }
 
     private suspend fun load(practiceAll: Boolean) {
-        language = library.getLanguage(route.languageId) ?: run {
-            _ui.value = SessionUi.Empty
-            return
+        when (val r = source.load(route, practiceAll)) {
+            StudySource.Result.Empty -> _ui.value = SessionUi.Empty
+            StudySource.Result.NothingDue -> _ui.value = SessionUi.NothingDue
+            is StudySource.Result.Ready -> {
+                language = r.language
+                settings = r.settings
+                matcher = AnswerMatcher(ignoreArticles = settings.ignoreArticles)
+                pool = r.pool
+                items = r.items
+                stickersBefore = progress.stickers(language.learnerId)
+                startedAt = clock.now()
+                sessionId = reviews.startSession(language.learnerId, answerType.name, startedAt)
+                index = 0
+                showCard()
+            }
         }
-        settings = settingsRepo.current()
-        matcher = AnswerMatcher(ignoreArticles = settings.ignoreArticles)
-        pool = library.getVocabForLanguage(language.id)
-        val restrict = route.vocabIds.toIdList().toSet()
-        val vocab = if (restrict.isNotEmpty()) {
-            pool.filter { it.id in restrict }
-        } else {
-            library.getVocabForBatches(route.batchIds.toIdList())
-        }
-        if (vocab.isEmpty()) {
-            _ui.value = SessionUi.Empty
-            return
-        }
-        val states = reviews.statesFor(vocab.map { it.id }).associateBy { it.vocabId to it.direction }
-        items = SessionPlanner.plan(
-            vocab = vocab,
-            states = states,
-            order = StudyOrder.valueOf(route.order),
-            direction = StudyDirection.valueOf(route.direction),
-            sessionSize = settings.sessionSize,
-            now = clock.now(),
-            practiceAll = practiceAll,
-        )
-        if (items.isEmpty()) {
-            _ui.value = SessionUi.NothingDue
-            return
-        }
-        startedAt = clock.now()
-        sessionId = reviews.startSession(language.learnerId, answerType.name, startedAt)
-        index = 0
-        showCard()
     }
 
     fun practiceAnyway() = viewModelScope.launch { load(practiceAll = true) }
@@ -195,9 +183,14 @@ class LearnSessionViewModel @Inject constructor(
             val distractors = SessionPlanner.distractors(item, pool)
             if (distractors.isEmpty()) type = AnswerType.FLASHCARD else options = (distractors + item.answer).shuffled()
         }
+        var tiles = emptyList<Char>()
+        if (type == AnswerType.SCRAMBLE) {
+            // Very short or long answers make no good puzzle: type those.
+            if (Scramble.suitable(item.answer)) tiles = Scramble.tiles(item.answer) else type = AnswerType.TYPED
+        }
         val handsFree = type == AnswerType.LISTEN
         _ui.value = SessionUi.Card(
-            CardUi(item, index, items.size, type, options, typedFallback = handsFree && speechBroken),
+            CardUi(item, index, items.size, type, options, typedFallback = handsFree && speechBroken, tiles = tiles),
             language,
         )
         when {
@@ -315,6 +308,17 @@ class LearnSessionViewModel @Inject constructor(
 
     fun gradeFlashcard(grade: Grade) = viewModelScope.launch { advance(grade) }
 
+    // --- Buchstabensalat --------------------------------------------------------------------
+    /** [text]: the letters as placed (spaces kept). With help used, a right answer counts as "almost". */
+    fun submitScramble(text: String, usedHint: Boolean) {
+        val c = card() ?: return
+        if (c.phase != Phase.Asking) return
+        val q = matcher.match(listOf(text), listOf(c.item.answer), answerLocale(c.item)).quality
+        val quality = if (usedHint && q == MatchQuality.EXACT) MatchQuality.CLOSE else q
+        update { it.copy(phase = Phase.Checked(quality, text)) }
+        if (settings.ttsAutoPlay) speakAnswer()
+    }
+
     // --- Typed / speech --------------------------------------------------------------------
     fun submitTyped(text: String) {
         val c = card() ?: return
@@ -397,7 +401,10 @@ class LearnSessionViewModel @Inject constructor(
         val now = clock.now()
         val state = reviews.statesFor(listOf(c.item.vocab.id)).firstOrNull { it.direction == c.item.direction }
             ?: scheduler.initial(c.item.vocab.id, c.item.direction, now)
-        reviews.save(scheduler.next(state, grade, now))
+        val nextState = scheduler.next(state, grade, now)
+        reviews.save(nextState)
+        val otherDirections = reviews.statesFor(listOf(c.item.vocab.id)).filter { it.direction != c.item.direction }
+        if (Garden.stage(otherDirections + nextState) > Garden.stage(otherDirections + state)) grown++
         if (grade == Grade.AGAIN) wrong += c.item else correct++
         index++
         if (index >= items.size) finish() else showCard()
@@ -407,10 +414,12 @@ class LearnSessionViewModel @Inject constructor(
         autoJob?.cancel()
         listenJob?.cancel()
         tts.stop()
+        var reward: RewardUi? = null
         if (sessionId != 0L) {
             reviews.finishSession(sessionId, language.learnerId, answerType.name, startedAt, clock.now(), correct, wrong.size)
+            reward = progress.rewardAfter(language.learnerId, answerType.name, correct, wrong.size, stickersBefore, grown)
         }
-        _ui.value = SessionUi.Summary(correct, wrong.distinctBy { it.vocab.id })
+        _ui.value = SessionUi.Summary(correct, wrong.distinctBy { it.vocab.id }, reward)
     }
 
     fun repeatMistakesRoute(): LearnSessionRoute? {

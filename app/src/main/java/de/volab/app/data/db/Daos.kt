@@ -160,6 +160,22 @@ interface ReviewDao {
         """,
     )
     fun observeDueCount(languageId: Long, now: Long): Flow<Int>
+
+    @Query(
+        """
+        SELECT r.* FROM review_state r JOIN vocab v ON r.vocabId = v.id JOIN batch b ON v.batchId = b.id
+        JOIN language l ON b.languageId = l.id WHERE l.learnerId = :learnerId
+        """,
+    )
+    suspend fun getForLearner(learnerId: Long): List<ReviewStateEntity>
+
+    @Query(
+        """
+        SELECT r.* FROM review_state r JOIN vocab v ON r.vocabId = v.id JOIN batch b ON v.batchId = b.id
+        WHERE b.languageId = :languageId
+        """,
+    )
+    suspend fun getForLanguage(languageId: Long): List<ReviewStateEntity>
 }
 
 @Dao

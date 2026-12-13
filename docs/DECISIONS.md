@@ -237,6 +237,37 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 - **Vorlesen nur mit Offline-Stimmen.** Fehlt eine Stimme, gibt es einen Hinweis mit Link zu den
   System-Einstellungen.
 
+## Spiele & Belohnungen
+
+Ziel: Motivation ohne Druck (Families-Richtlinie, Kinder). Keine Bestenlisten, kein Vergleich mit anderen, nichts
+geht verloren, keine Käufe, keine Benachrichtigungen.
+
+- **Buchstabensalat** ist eine normale Antwortart: Buchstaben-Kacheln in die richtige Reihenfolge tippen (Tippen auf
+  einen gesetzten Buchstaben nimmt ihn zurück). Zählt für das Lernsystem (SM-2). „Hilfe“ entfernt falsche Buchstaben
+  ab dem ersten Fehler und setzt den nächsten richtigen; mit Hilfe zählt die Antwort als „fast richtig“. Wörter unter
+  2 oder über 24 Buchstaben passen nicht als Salat → automatisch Tippen. Die Mischung ist nie die Originalreihenfolge.
+- **Paare finden** und **Blitzrunde** sind *Spiele* und ändern das Lernsystem **nicht**. Begründung: Bei Zuordnen
+  und Multiple Choice unter Zeitdruck wird Wiedererkennen geprüft, nicht Erinnern. Würden sie SM-2 bewerten, wüchsen
+  Intervalle zu schnell. Gespielt werden darf immer, auch wenn nichts fällig ist. Sie werden trotzdem als Sitzung
+  gespeichert (Modus `MATCH`/`BLITZ`) und zählen für Sterne, Serie und Sticker.
+  - Paare finden: Runden mit 6 Paaren; in einer Runde kommt kein Wort und keine Antwort doppelt vor (sonst wäre die
+    Zuordnung mehrdeutig). Fehlversuch = kurzes Wackeln, kein Punktabzug sichtbar.
+  - Blitzrunde: 3-2-1, dann 60 s, 4 Antworten. Pausiert beim Verlassen der App. Verglichen wird nur mit dem eigenen
+    Rekord. Am Ende eine Liste der verpassten Wörter.
+- **Belohnungen werden berechnet, nicht gespeichert:** Sterne, Serie, Sticker und Garten ergeben sich aus den
+  Sitzungen und dem Lernstand. Begründung: keine DB-Migration, nichts kann inkonsistent werden, und Backups
+  enthalten alles automatisch.
+- **Sterne pro Runde:** ≥ 90 % richtig → 3, ≥ 70 % → 2, sonst 1 (für jede Runde gibt es mindestens einen Stern).
+  Blitzrunde: ≥ 15 → 3, ≥ 10 → 2, ≥ 5 → 1.
+- **Serie** (Tage in Folge) zählt, solange heute oder gestern gelernt wurde. Die längste Serie bleibt gespeichert,
+  einmal erreichte Sticker bleiben für immer. Kein „Serie verloren!“-Hinweis, um keine Verlustangst zu erzeugen.
+- **17 Sticker** (Sticker-Album über das Pokal-Symbol beim Kind): erste Runde; 10/50/200 Sterne; 3/7/30 Tage in Folge;
+  20 Lerntage; fehlerfreie Runde (mind. 5 Wörter) und 10 davon; 1/25/100 Blumen; 10/20 in der Blitzrunde; erstes
+  Paare-Spiel; erster Buchstabensalat. Neue Sticker erscheinen in der Zusammenfassung.
+- **Vokabel-Garten** (Blumen-Symbol auf der Sprachseite): jedes Wort ist eine Pflanze. Stufe nach SM-2-Intervall:
+  nie geübt → Samen, ≤ 1 Tag → Keimling, ≤ 6 Tage → Pflänzchen, ≤ 20 Tage → Knospe, darüber → Blume. Ein Tropfen
+  heißt „fällig“; „Jetzt gießen“ startet das Lernen. Gezeichnet mit Canvas, keine Bild-Bibliothek.
+
 ## Export / Import
 
 - **ZIP mit `data.json`** (`schemaVersion`, migrierbar) plus eine CSV pro Lektion (mit BOM, damit Excel Umlaute
@@ -247,16 +278,16 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ## Tests
 
-- **Unit-Tests (111):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (124):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
-  Migrations-Abdeckung.
-- **Instrumentierte Tests (20):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden.
+- **Instrumentierte Tests (24):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
   fast richtig/nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich, Latein in der
   Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen), Karteikarte per Wischen, „Los!“ ohne
-  Scrollen sichtbar. Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
+  Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album. Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
 - **Nicht automatisiert:** Kamera-/Galerie-Import mit echtem Foto (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

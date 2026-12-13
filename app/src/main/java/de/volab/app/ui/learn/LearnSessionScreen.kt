@@ -75,6 +75,7 @@ import de.volab.app.ui.common.EmptyState
 import de.volab.app.ui.common.KidTouchTarget
 import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.nav.LearnSessionRoute
+import de.volab.app.ui.progress.RewardBlock
 
 @Composable
 fun LearnSessionScreen(onClose: () -> Unit, onRepeat: (LearnSessionRoute) -> Unit, vm: LearnSessionViewModel = hiltViewModel()) {
@@ -106,6 +107,7 @@ fun LearnSessionScreen(onClose: () -> Unit, onRepeat: (LearnSessionRoute) -> Uni
                     }
                 }
                 is SessionUi.Card -> CardContent(s.card, vm)
+                SessionUi.Playing -> Unit
                 is SessionUi.Summary -> SummaryContent(
                     s,
                     onRepeat = { vm.repeatMistakesRoute()?.let(onRepeat) },
@@ -168,6 +170,8 @@ private fun CardContent(card: CardUi, vm: LearnSessionViewModel) {
                 AnswerType.MULTIPLE_CHOICE -> Choice(card, vm)
                 AnswerType.SPEECH -> if (card.typedFallback) Typed(card, vm) else Speech(card, vm)
                 AnswerType.LISTEN -> if (card.typedFallback) Typed(card, vm) else HandsFree(card, vm)
+                AnswerType.SCRAMBLE -> ScrambleAnswer(card, vm)
+                AnswerType.MATCH, AnswerType.BLITZ -> Unit // own screens
             }
         }
     }
@@ -449,7 +453,7 @@ internal fun speechErrorName(code: Int): String = when (code) {
 }
 
 @Composable
-private fun CheckedResult(card: CardUi, vm: LearnSessionViewModel) {
+internal fun CheckedResult(card: CardUi, vm: LearnSessionViewModel) {
     val phase = card.phase as Phase.Checked
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (phase.given != null) Text(stringResource(R.string.learn_you_said, phase.given), style = MaterialTheme.typography.bodyLarge)
@@ -486,14 +490,23 @@ private fun ResultLine(phase: Phase.Checked) {
 }
 
 @Composable
-private fun SummaryContent(s: SessionUi.Summary, onRepeat: () -> Unit, onDone: () -> Unit) {
+internal fun SummaryContent(s: SessionUi.Summary, onRepeat: () -> Unit, onDone: () -> Unit) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Icon(Icons.Filled.Celebration, contentDescription = null, modifier = Modifier.size(80.dp), tint = MaterialTheme.colorScheme.primary)
         Text(stringResource(R.string.summary_title), style = MaterialTheme.typography.headlineMedium)
+        if (s.reward != null) {
+            RewardBlock(s.reward)
+        } else {
+            Icon(
+                Icons.Filled.Celebration,
+                contentDescription = null,
+                modifier = Modifier.size(80.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
         Text(pluralStringResource(R.plurals.summary_correct, s.correct, s.correct), style = MaterialTheme.typography.titleLarge)
         if (s.wrong.isNotEmpty()) {
             Text(pluralStringResource(R.plurals.summary_wrong, s.wrong.size, s.wrong.size), style = MaterialTheme.typography.titleMedium)

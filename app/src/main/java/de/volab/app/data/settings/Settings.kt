@@ -19,8 +19,11 @@ enum class StudyOrder { SPACED, SEQUENTIAL, RANDOM }
 
 enum class StudyDirection { SRC_TO_TGT, TGT_TO_SRC, MIXED }
 
-/** LISTEN: hands-free – the app reads the word aloud, listens for the answer and moves on by itself. */
-enum class AnswerType { FLASHCARD, TYPED, MULTIPLE_CHOICE, SPEECH, LISTEN }
+/**
+ * LISTEN: hands-free – the app reads the word aloud, listens for the answer and moves on by itself.
+ * SCRAMBLE: "Buchstabensalat" (tap the letters in order). MATCH and BLITZ are games with their own screens.
+ */
+enum class AnswerType { FLASHCARD, TYPED, MULTIPLE_CHOICE, SPEECH, LISTEN, SCRAMBLE, MATCH, BLITZ }
 
 data class ProviderConfig(
     val baseUrl: String = DEFAULT_BASE_URL,

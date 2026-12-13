@@ -10,8 +10,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.data.secure.PinManager
+import de.volab.app.data.settings.AnswerType
+import de.volab.app.ui.games.BlitzScreen
+import de.volab.app.ui.games.MatchScreen
 import de.volab.app.ui.home.HomeScreen
 import de.volab.app.ui.importflow.ImportScreen
 import de.volab.app.ui.learn.LearnSessionScreen
@@ -29,6 +33,8 @@ import de.volab.app.ui.parent.ParentLearningScreen
 import de.volab.app.ui.parent.ParentPrivacyScreen
 import de.volab.app.ui.parent.ParentSection
 import de.volab.app.ui.parent.ParentSecurityScreen
+import de.volab.app.ui.progress.GardenScreen
+import de.volab.app.ui.progress.StickerAlbumScreen
 import javax.inject.Inject
 
 @HiltViewModel
@@ -58,11 +64,16 @@ fun VoLabNavHost() {
             )
         }
         composable<LearnerRoute> {
-            LearnerScreen(onBack = { nav.popBackStack() }, onLanguage = { nav.navigate(LanguageRoute(it)) })
+            LearnerScreen(
+                onBack = { nav.popBackStack() },
+                onLanguage = { nav.navigate(LanguageRoute(it)) },
+                onStickers = { nav.navigate(StickersRoute(it)) },
+            )
         }
         composable<LanguageRoute> {
             LanguageScreen(
                 onBack = { nav.popBackStack() },
+                onGarden = { nav.navigate(GardenRoute(it)) },
                 onLearn = { lang, batch -> nav.navigate(LearnSetupRoute(lang, batch)) },
                 onImport = { lang, batch, source -> nav.navigate(ImportRoute(lang, batch, source.name)) },
             )
@@ -70,14 +81,22 @@ fun VoLabNavHost() {
         composable<LearnSetupRoute> {
             LearnSetupScreen(onBack = { nav.popBackStack() }, onStart = { nav.navigate(it) })
         }
-        composable<LearnSessionRoute> {
-            LearnSessionScreen(
-                onClose = { nav.popBackStack() },
-                onRepeat = { route ->
-                    nav.navigate(route) { popUpTo<LearnSessionRoute> { inclusive = true } }
-                },
-            )
+        composable<LearnSessionRoute> { entry ->
+            val close: () -> Unit = { nav.popBackStack() }
+            val replaceWith: (LearnSessionRoute) -> Unit = { route ->
+                nav.navigate(route) { popUpTo<LearnSessionRoute> { inclusive = true } }
+            }
+            // Games have their own screens; everything else is a learning session.
+            when (entry.toRoute<LearnSessionRoute>().answerType) {
+                AnswerType.MATCH.name -> MatchScreen(onClose = close, onRepeat = replaceWith)
+                AnswerType.BLITZ.name -> BlitzScreen(onClose = close, onAgain = replaceWith)
+                else -> LearnSessionScreen(onClose = close, onRepeat = replaceWith)
+            }
         }
+        composable<GardenRoute> {
+            GardenScreen(onBack = { nav.popBackStack() }, onWater = { nav.navigate(LearnSetupRoute(it)) })
+        }
+        composable<StickersRoute> { StickerAlbumScreen(onBack = { nav.popBackStack() }) }
         composable<ImportRoute> { ImportScreen(onClose = { nav.popBackStack() }) }
 
         // --- Parent area: every destination is behind the PIN gate --------------------------

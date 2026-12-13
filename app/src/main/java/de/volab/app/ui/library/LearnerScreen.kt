@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -39,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -89,7 +91,12 @@ class LearnerViewModel @Inject constructor(savedStateHandle: SavedStateHandle, p
 }
 
 @Composable
-fun LearnerScreen(onBack: () -> Unit, onLanguage: (Long) -> Unit, viewModel: LearnerViewModel = hiltViewModel()) {
+fun LearnerScreen(
+    onBack: () -> Unit,
+    onLanguage: (Long) -> Unit,
+    onStickers: (learnerId: Long) -> Unit,
+    viewModel: LearnerViewModel = hiltViewModel(),
+) {
     val learner by viewModel.learner.collectAsStateWithLifecycle()
     val languages by viewModel.languages.collectAsStateWithLifecycle()
     var showAdd by rememberSaveable { mutableStateOf(false) }
@@ -97,7 +104,19 @@ fun LearnerScreen(onBack: () -> Unit, onLanguage: (Long) -> Unit, viewModel: Lea
     var deleting by remember { mutableStateOf<LanguageWithCount?>(null) }
 
     Scaffold(
-        topBar = { VoTopBar(title = learner?.name.orEmpty(), onBack = onBack) },
+        topBar = {
+            VoTopBar(title = learner?.name.orEmpty(), onBack = onBack) {
+                learner?.let { l ->
+                    IconButton(onClick = { onStickers(l.id) }, modifier = Modifier.size(KidTouchTarget)) {
+                        Icon(
+                            Icons.Filled.EmojiEvents,
+                            contentDescription = stringResource(R.string.stickers_open),
+                            tint = Color(0xFFF2B53A),
+                        )
+                    }
+                }
+            }
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showAdd = true },

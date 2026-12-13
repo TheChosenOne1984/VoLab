@@ -32,6 +32,12 @@ data class LearnSessionRoute(
     val vocabIds: String = "",
 )
 
+@Serializable
+data class GardenRoute(val languageId: Long)
+
+@Serializable
+data class StickersRoute(val learnerId: Long)
+
 enum class ImportSource { CAMERA, GALLERY, CSV, TEXT }
 
 @Serializable
