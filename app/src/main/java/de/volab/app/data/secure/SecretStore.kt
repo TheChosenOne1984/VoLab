@@ -49,6 +49,12 @@ class SecretStore internal constructor(private val prefs: SharedPreferences, pri
         _hasPin.value = true
     }
 
+    /** Removes the PIN (Settings stay open without one). */
+    suspend fun clearPin() {
+        remove(KEY_PIN)
+        _hasPin.value = false
+    }
+
     /** Deletes all secrets and the encryption key. */
     suspend fun wipe() = withContext(Dispatchers.IO) {
         prefs.edit(commit = true) { clear() }

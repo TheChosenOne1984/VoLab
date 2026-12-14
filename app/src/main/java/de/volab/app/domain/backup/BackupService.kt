@@ -4,7 +4,6 @@ import androidx.room.withTransaction
 import de.volab.app.BuildConfig
 import de.volab.app.data.db.BatchEntity
 import de.volab.app.data.db.Direction
-import de.volab.app.data.db.ImportPermission
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.db.LearnerEntity
 import de.volab.app.data.db.ReviewStateEntity
@@ -46,7 +45,8 @@ class BackupService @Inject constructor(private val db: VoLabDatabase, private v
                     name = l.name,
                     avatar = l.avatar,
                     createdAt = l.createdAt,
-                    importPermission = l.importPermission.name,
+                    importEnabled = l.importEnabled,
+                    onlineImportAllowed = l.onlineImportAllowed,
                     languages = db.languageDao().getForLearner(l.id).map { lang ->
                         BackupLanguage(
                             sourceLocale = lang.sourceLocale,
@@ -145,7 +145,8 @@ class BackupService @Inject constructor(private val db: VoLabDatabase, private v
                     name = bl.name.trim(),
                     avatar = bl.avatar,
                     createdAt = bl.createdAt.takeIf { it > 0 } ?: clock.now(),
-                    importPermission = runCatching { ImportPermission.valueOf(bl.importPermission) }.getOrDefault(ImportPermission.OFF),
+                    importEnabled = bl.importEnabled,
+                    onlineImportAllowed = bl.onlineImportAllowed,
                 ),
             )
             bl.languages.forEach { blang ->

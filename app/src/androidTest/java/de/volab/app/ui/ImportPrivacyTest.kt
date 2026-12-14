@@ -7,7 +7,6 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.volab.app.R
-import de.volab.app.data.db.ImportPermission
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.secure.PinManager
 import de.volab.app.data.settings.AiKeyStore
@@ -77,7 +76,7 @@ class ImportPrivacyTest : UiTestBase() {
             settings.setPrivacyMode(PrivacyMode.IMAGES_ALLOWED)
             settings.setAiConsent(true)
             aiKeys.setKey(AiProfile.OPENROUTER, "sk-test-not-real")
-            library.setImportPermission(learner, ImportPermission.IMAGE)
+            library.setOnlineImportAllowed(learner, true)
         }
         openChooser()
         compose.waitUntilExists(str(R.string.ai_mode_image_short))

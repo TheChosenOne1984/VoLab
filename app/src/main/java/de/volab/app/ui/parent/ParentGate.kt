@@ -66,6 +66,7 @@ class ParentGateViewModel @Inject constructor(
     private val wiper: DataWiper,
 ) : ViewModel() {
     val unlocked: StateFlow<Boolean> = pinManager.unlocked
+    val hasPin: StateFlow<Boolean> = pinManager.hasPin
     val biometricEnabled: StateFlow<Boolean> = settings.settings.map { it.biometricEnabled }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
@@ -105,12 +106,13 @@ class ParentGateViewModel @Inject constructor(
     fun lock() = pinManager.lock()
 }
 
-/** Shows [content] only when the parent area is unlocked; otherwise the PIN screen. */
+/** Shows [content] when Settings are open (no PIN set, or unlocked); otherwise the PIN screen. */
 @Composable
 fun ParentGate(onBack: () -> Unit, onResetDone: () -> Unit, content: @Composable () -> Unit) {
     val vm: ParentGateViewModel = hiltViewModel()
     val unlocked by vm.unlocked.collectAsStateWithLifecycle()
-    if (unlocked) content() else PinGateScreen(vm, onBack, onResetDone)
+    val hasPin by vm.hasPin.collectAsStateWithLifecycle()
+    if (unlocked || !hasPin) content() else PinGateScreen(vm, onBack, onResetDone)
 }
 
 @Composable

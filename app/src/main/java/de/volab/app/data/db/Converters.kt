@@ -16,12 +16,6 @@ class Converters {
         if (value.isBlank()) emptyList() else runCatching { Json.decodeFromString(listSerializer, value) }.getOrDefault(emptyList())
 
     @TypeConverter
-    fun fromPermission(value: ImportPermission): String = value.name
-
-    @TypeConverter
-    fun toPermission(value: String): ImportPermission = runCatching { ImportPermission.valueOf(value) }.getOrDefault(ImportPermission.OFF)
-
-    @TypeConverter
     fun fromDirection(value: Direction): String = value.name
 
     @TypeConverter

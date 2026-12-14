@@ -98,6 +98,7 @@ fun LanguageScreen(
     val selected by viewModel.selectedBatch.collectAsStateWithLifecycle()
     val vocab by viewModel.vocab.collectAsStateWithLifecycle()
     val aiMode by viewModel.aiMode.collectAsStateWithLifecycle()
+    val importEnabled by viewModel.importEnabled.collectAsStateWithLifecycle()
     val ttsHint by viewModel.ttsHint.collectAsStateWithLifecycle()
     val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
     val scope = rememberCoroutineScope()
@@ -120,7 +121,7 @@ fun LanguageScreen(
                     onBack = onBack,
                     onGarden = { onGarden(lang.id) },
                     onLearnAll = { onLearn(lang.id, NO_ID) },
-                    onImport = { showImport = true },
+                    onImport = if (importEnabled) ({ showImport = true }) else null,
                     onSelect = { id -> scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) } },
                     onAdd = viewModel::addBatch,
                     onRename = viewModel::renameBatch,
@@ -188,7 +189,7 @@ private fun BatchListPane(
     onBack: () -> Unit,
     onGarden: () -> Unit,
     onLearnAll: () -> Unit,
-    onImport: () -> Unit,
+    onImport: (() -> Unit)?,
     onSelect: (Long) -> Unit,
     onAdd: (String) -> Unit,
     onRename: (Long, String) -> Unit,
@@ -228,10 +229,12 @@ private fun BatchListPane(
                         enabled = batches.orEmpty().any { it.vocabCount > 0 },
                         modifier = Modifier.weight(1f),
                     )
-                    OutlinedButton(onClick = onImport, modifier = Modifier.heightIn(min = KidTouchTarget)) {
-                        Icon(Icons.Filled.UploadFile, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.import_title))
+                    if (onImport != null) {
+                        OutlinedButton(onClick = onImport, modifier = Modifier.heightIn(min = KidTouchTarget)) {
+                            Icon(Icons.Filled.UploadFile, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.import_title))
+                        }
                     }
                 }
             }

@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.volab.app.Features
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -49,6 +50,7 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         val biometric = booleanPreferencesKey("biometric_enabled")
         val pinFailures = intPreferencesKey("pin_failures")
         val pinLockedUntil = longPreferencesKey("pin_locked_until")
+        val onboardingDone = booleanPreferencesKey("onboarding_done")
     }
 
     val settings: Flow<AppSettings> = store.data.map { p ->
@@ -56,7 +58,8 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         // Old single-provider settings belong to the profile their address points to.
         val legacy = AiProfile.detect(p[Keys.baseUrl] ?: ProviderConfig.DEFAULT_BASE_URL)
         AppSettings(
-            aiProfile = p[Keys.aiProfile].toEnum(legacy),
+            // `offline` flavor: only the hand-over to an AI app exists (it needs no network permission).
+            aiProfile = if (Features.ONLINE_AI) p[Keys.aiProfile].toEnum(legacy) else AiProfile.APP,
             profiles = AiProfile.entries.associateWith { profile ->
                 val old = profile == legacy
                 ProviderConfig(
@@ -81,6 +84,7 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
             lastDirection = p[Keys.lastDirection].toEnum(defaults.lastDirection),
             lastAnswerType = p[Keys.lastAnswerType].toEnum(defaults.lastAnswerType),
             biometricEnabled = p[Keys.biometric] ?: false,
+            onboardingDone = p[Keys.onboardingDone] ?: false,
         )
     }
 
@@ -109,6 +113,8 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
     suspend fun setIgnoreArticles(enabled: Boolean) = store.edit { it[Keys.ignoreArticles] = enabled }
 
     suspend fun setSessionSize(size: Int) = store.edit { it[Keys.sessionSize] = size.coerceIn(5, 100) }
+
+    suspend fun setOnboardingDone() = store.edit { it[Keys.onboardingDone] = true }
 
     suspend fun setBiometricEnabled(enabled: Boolean) = store.edit { it[Keys.biometric] = enabled }
 

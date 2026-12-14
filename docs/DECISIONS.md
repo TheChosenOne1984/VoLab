@@ -23,9 +23,18 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
    - `de.volab.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx.core). App-interne Signatur-Berechtigung,
      technisch unvermeidbar.
    - `AD_ID` wird von Play-Services-Bibliotheken eingeschleust und per `tools:node="remove"` **entfernt**.
-2. **ML Kit Telemetrie.** Laut Google sendet ML Kit anonyme Nutzungs-/Diagnosedaten (keine Bilder, keine Texte).
-   Kai hat das unter der Bedingung erlaubt, dass darauf hingewiesen wird → Hinweis in Datenschutz-Einstellungen und
-   „Über VoLab“. Für die Play-Datensicherheitsangaben siehe `docs/PLAY_DATA_SAFETY.md`.
+2. **ML Kit Telemetrie – jetzt abgeschaltet (Addendum 01, Kai: „Abschalten versuchen“).** ML Kit schickt seine
+   Nutzungsstatistiken über Googles `datatransport`; der einzige Upload-Weg ist das Backend „CCT“. Das Manifest
+   entfernt dessen Registrierung (`tools:node="remove"` am Meta-Eintrag von `TransportBackendDiscovery`), Dienst und
+   Scheduler bleiben, damit nichts abstürzt. Geprüft auf dem Emulator: Texterkennung läuft, Logcat meldet
+   „Transport backend 'cct' is not registered“, es wird kein Upload-Job geplant. `MlKitTelemetryTest` prüft das
+   zusammengeführte Manifest. Risiko: Eine künftige ML-Kit-Version könnte einen anderen Weg nutzen – der Test fällt
+   dann nicht zwingend auf; bei ML-Kit-Updates Logcat kurz prüfen. `ACCESS_NETWORK_STATE` bleibt (CameraX/media3,
+   harmlos).
+6. **Familien-Richtlinie und offene Einstellungen.** Externe Links (Bedingungen der KI-Dienste, TTS-Einstellungen)
+   liegen in den Einstellungen. Die waren bisher hinter der Pflicht-PIN, jetzt ist die PIN freiwillig. Für eine
+   Familien-App verlangt Google bei Links nach außen ggf. eine Eltern-Hürde. Vor dem Play-Release prüfen; Option:
+   eine einfache Hürde (z. B. Rechenaufgabe) nur vor externen Links, wenn keine PIN gesetzt ist.
 3. **applicationId `de.volab.app`** ist ein Platzhalter. Vor dem Play-Release durch eine eigene, dauerhaft
    reservierte ID ersetzen (lässt sich danach nie mehr ändern).
 4. **Standardmodell `openai/gpt-5-mini`** (OpenRouter) – günstig, kann Bilder und strukturierte Ausgabe. Modelle
@@ -36,6 +45,42 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
    ohne Nachladen“ widerspricht. Daher: gebündelt.
 
 ---
+
+## Addendum 01: Offline zuerst, Einstellungen statt Elternbereich (Dez. 2026)
+
+Vorgabe: `docs/AGENT_INSTRUCTIONS_ADDENDUM_01.md`. Kais Antworten: alle Meilensteine durchziehen; die Übergabe an
+eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
+
+### M3 – Einstellungen, optionale PIN, Lernenden-Schalter, Flavors
+
+- **„Elternbereich“ heißt jetzt „Einstellungen“** und ist ohne PIN offen. Texte sprechen nicht mehr von „ein
+  Elternteil“, sondern neutral von den Einstellungen – die App soll auch ohne Eltern nutzbar sein. Klassennamen
+  (`Parent*`) bleiben, um den Umbau klein zu halten.
+- **PIN freiwillig.** `PinManager.isOpen()` = keine PIN oder entsperrt; `ParentGate` zeigt die PIN-Abfrage nur mit
+  PIN. Unter „PIN & Sperre“: PIN festlegen, ändern, entfernen (Bestätigung). Beim Entfernen wird die
+  Biometrie-Entsperrung mit ausgeschaltet – ohne PIN schützt sie nichts. „PIN vergessen = alles löschen“ bleibt.
+- **Erster Start ohne PIN:** Willkommen → erste lernende Person → kurzer Hinweis „Einstellungen schützen?“ mit
+  „Los geht's“ (Standard) oder „PIN festlegen“. Ob die Einrichtung fertig ist, steht jetzt in `onboardingDone`
+  (Einstellungen); bestehende Installationen hatten immer eine PIN und gelten daher als eingerichtet.
+- **Lernende:** `importPermission (OFF | TEXT_ONLY | IMAGE)` → `importEnabled` (Standard an) +
+  `onlineImportAllowed` (Standard aus) + `lastImportOnline` (letzte Wahl Offline/Online, für M4c gleich mit
+  angelegt, um nicht zweimal zu migrieren). Migration 1→2: alle behalten den Import (CSV war nie gesperrt),
+  Online bleibt erlaubt für alle, die vorher irgendeine KI-Erlaubnis hatten. „Nur Text“ vs. „Foto“ regelt künftig
+  allein der globale Datenschutz-Modus. Die Tabelle wird neu aufgebaut (SQLite < 3.35 kann keine Spalten löschen);
+  der Migrationstest prüft, dass verknüpfte Sprachen erhalten bleiben. Backup-Format: Schema 2 mit Migration.
+- **„Import anzeigen“ aus** blendet den Import-Knopf für diese Person ganz aus (auch CSV).
+- **Flavors** `full` und `offline`. In `offline` fehlen `OpenAiCompatibleExtractor`, OkHttp (nur
+  `fullImplementation`) und `INTERNET` (`tools:node="remove"`, falls eine Bibliothek sie einschleust). Eine
+  DI-Bindung (`NoOnlineExtractor`) hält den gemeinsamen Code kompilierbar; `Features.ONLINE_AI` blendet die
+  Online-Teile der Oberfläche aus. Die Übergabe an eine KI-App bleibt in beiden (braucht kein Internet). Eigene
+  App-ID `.offline`, damit beide parallel installierbar sind und F-Droid eine eigene ID hat. Geprüft: Das
+  offline-APK fordert kein `INTERNET` an und enthält kein OkHttp (CI prüft das mit `aapt2`, Robolectric-Test prüft
+  das zusammengeführte Manifest).
+- **Netz-Wächter (nur Debug, `full`):** `OnlineAiGuard` als OkHttp-Interceptor. Ohne eingerichtete Online-KI
+  (aktiver Dienst nutzt die API und hat einen Schlüssel bzw. braucht keinen) wirft jede Anfrage einen
+  `AssertionError`. Bewusst kein `Exception`, damit kein Fehler-Handler ihn verschluckt.
+- **CI:** `.github/workflows/build.yml` baut und prüft beide Flavors (es gibt noch kein Remote; die Datei liegt
+  bereit).
 
 ## Architektur & Projekt
 

@@ -23,9 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,8 +41,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.volab.app.Features
 import de.volab.app.R
-import de.volab.app.data.db.ImportPermission
 import de.volab.app.data.db.LearnerEntity
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.settings.PrivacyMode
@@ -76,7 +73,9 @@ class ParentLearnersViewModel @Inject constructor(private val repo: LibraryRepos
 
     fun newAvatar(id: Long) = viewModelScope.launch { repo.newAvatar(id) }
 
-    fun setPermission(id: Long, p: ImportPermission) = viewModelScope.launch { repo.setImportPermission(id, p) }
+    fun setImportEnabled(id: Long, on: Boolean) = viewModelScope.launch { repo.setImportEnabled(id, on) }
+
+    fun setOnlineAllowed(id: Long, on: Boolean) = viewModelScope.launch { repo.setOnlineImportAllowed(id, on) }
 
     fun delete(id: Long) = viewModelScope.launch { repo.deleteLearner(id) }
 }
@@ -108,7 +107,7 @@ fun ParentLearnersScreen(onBack: () -> Unit, vm: ParentLearnersViewModel = hiltV
             contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (privacy == PrivacyMode.LOCAL_ONLY) {
+            if (Features.ONLINE_AI && privacy == PrivacyMode.LOCAL_ONLY) {
                 item {
                     Text(
                         stringResource(R.string.learner_permission_global_off),
@@ -123,7 +122,8 @@ fun ParentLearnersScreen(onBack: () -> Unit, vm: ParentLearnersViewModel = hiltV
                     onAvatar = { vm.newAvatar(l.id) },
                     onRename = { renaming = l },
                     onDelete = { deleting = l },
-                    onPermission = { vm.setPermission(l.id, it) },
+                    onImportEnabled = { vm.setImportEnabled(l.id, it) },
+                    onOnlineAllowed = { vm.setOnlineAllowed(l.id, it) },
                 )
             }
         }
@@ -173,7 +173,8 @@ private fun LearnerCard(
     onAvatar: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
-    onPermission: (ImportPermission) -> Unit,
+    onImportEnabled: (Boolean) -> Unit,
+    onOnlineAllowed: (Boolean) -> Unit,
 ) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
@@ -192,34 +193,22 @@ private fun LearnerCard(
                 }
             }
             Spacer(Modifier.size(12.dp))
-            Text(stringResource(R.string.learner_permission), style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.size(4.dp))
-            val options = listOf(
-                ImportPermission.OFF to R.string.permission_off,
-                ImportPermission.TEXT_ONLY to R.string.permission_text,
-                ImportPermission.IMAGE to R.string.permission_image,
+            SwitchRow(
+                title = stringResource(R.string.learner_import_enabled),
+                desc = stringResource(R.string.learner_import_enabled_desc),
+                checked = learner.importEnabled,
+                onChange = onImportEnabled,
             )
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                options.forEachIndexed { i, (p, label) ->
-                    SegmentedButton(
-                        selected = learner.importPermission == p,
-                        onClick = { onPermission(p) },
-                        shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                    ) { Text(stringResource(label)) }
-                }
+            // Offline flavor: there is no online AI to allow.
+            if (Features.ONLINE_AI) {
+                Spacer(Modifier.size(8.dp))
+                SwitchRow(
+                    title = stringResource(R.string.learner_online_allowed),
+                    desc = stringResource(R.string.learner_online_allowed_desc),
+                    checked = learner.onlineImportAllowed,
+                    onChange = onOnlineAllowed,
+                )
             }
-            Text(
-                stringResource(
-                    when (learner.importPermission) {
-                        ImportPermission.OFF -> R.string.permission_off_desc
-                        ImportPermission.TEXT_ONLY -> R.string.permission_text_desc
-                        ImportPermission.IMAGE -> R.string.permission_image_desc
-                    },
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
-            )
             TextButton(onClick = onDelete, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.learner_delete), color = MaterialTheme.colorScheme.error)
             }

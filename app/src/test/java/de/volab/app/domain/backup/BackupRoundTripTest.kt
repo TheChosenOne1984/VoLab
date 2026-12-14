@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import de.volab.app.data.db.Direction
-import de.volab.app.data.db.ImportPermission
 import de.volab.app.data.db.ReviewStateEntity
 import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.data.repo.Clock
@@ -48,7 +47,7 @@ class BackupRoundTripTest {
     private suspend fun seed(): Long {
         val repo = LibraryRepository(source, clock)
         val anna = repo.addLearner("Anna", avatar = 42)
-        repo.setImportPermission(anna, ImportPermission.TEXT_ONLY)
+        repo.setOnlineImportAllowed(anna, true)
         val en = repo.addLanguage(anna, "de", "en", "Deutsch → Englisch")
         val unit1 = repo.addBatch(en, "Unit 1")
         val unit2 = repo.addBatch(en, "Unit; \"2\"")

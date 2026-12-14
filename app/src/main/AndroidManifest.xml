@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Only these three permissions are allowed (see AGENT_INSTRUCTIONS.md). -->
+    <!-- Only these three permissions are allowed (see AGENT_INSTRUCTIONS.md). The `offline` flavor removes INTERNET. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -56,6 +56,18 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Addendum 01 §1 (nothing leaves the device by default): ML Kit's usage statistics go through Google's
+             "datatransport" library, whose only upload backend is CCT (HTTPS to Google). Without that backend
+             the runtime finds nowhere to send events and deletes them locally. Scheduler service and receiver stay,
+             so scheduling never fails. Checked on the emulator, see docs/DECISIONS.md. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="merge">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                tools:node="remove" />
+        </service>
 
         <!-- Gives only the chosen AI app read access to the redacted photo (see AiAppShare). -->
         <provider

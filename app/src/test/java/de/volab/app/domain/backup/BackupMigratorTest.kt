@@ -33,4 +33,14 @@ class BackupMigratorTest {
             )
         assertThat(BackupMigrator.read(BackupMigrator.write(f))).isEqualTo(f)
     }
+
+    @Test
+    fun `schema 1 import permission becomes the new learner flags`() {
+        val f = BackupMigrator.read(
+            """{"schemaVersion":1,"learners":[{"name":"A","importPermission":"OFF"},{"name":"B","importPermission":"IMAGE"},{"name":"C"}]}""",
+        )
+        assertThat(f.schemaVersion).isEqualTo(CURRENT_SCHEMA)
+        assertThat(f.learners.map { it.importEnabled }).containsExactly(true, true, true)
+        assertThat(f.learners.map { it.onlineImportAllowed }).containsExactly(false, true, false).inOrder()
+    }
 }

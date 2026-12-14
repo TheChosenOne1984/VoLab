@@ -34,6 +34,8 @@ class OpenAiCompatibleExtractorTest {
         override suspend fun config() = config
 
         override suspend fun apiKey() = "sk-test-SECRET"
+
+        override suspend fun onlineEnabled() = true
     }
 
     /** Resolves every host (incl. openrouter.ai) to the local mock server. */

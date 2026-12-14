@@ -3,7 +3,6 @@ package de.volab.app.data.repo
 import androidx.room.withTransaction
 import de.volab.app.data.db.BatchEntity
 import de.volab.app.data.db.BatchWithCount
-import de.volab.app.data.db.ImportPermission
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.db.LanguageWithCount
 import de.volab.app.data.db.LearnerEntity
@@ -39,8 +38,16 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
         learners.get(id)?.let { learners.update(it.copy(name = name.trim())) }
     }
 
-    suspend fun setImportPermission(id: Long, permission: ImportPermission) {
-        learners.get(id)?.let { learners.update(it.copy(importPermission = permission)) }
+    suspend fun setImportEnabled(id: Long, enabled: Boolean) {
+        learners.get(id)?.let { learners.update(it.copy(importEnabled = enabled)) }
+    }
+
+    suspend fun setOnlineImportAllowed(id: Long, allowed: Boolean) {
+        learners.get(id)?.let { learners.update(it.copy(onlineImportAllowed = allowed, lastImportOnline = it.lastImportOnline && allowed)) }
+    }
+
+    suspend fun rememberImportChoice(id: Long, online: Boolean) {
+        learners.get(id)?.let { learners.update(it.copy(lastImportOnline = online)) }
     }
 
     suspend fun newAvatar(id: Long) {

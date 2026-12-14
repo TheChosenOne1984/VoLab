@@ -1,5 +1,6 @@
 package de.volab.app.domain.ai
 
+import de.volab.app.BuildConfig
 import de.volab.app.data.settings.AiKeyStore
 import de.volab.app.data.settings.ProviderConfig
 import de.volab.app.data.settings.SettingsRepository
@@ -26,6 +27,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -37,6 +39,9 @@ interface ProviderSource {
     suspend fun config(): ProviderConfig
 
     suspend fun apiKey(): String?
+
+    /** Online AI is set up: the active service uses the API and has a key (or needs none). */
+    suspend fun onlineEnabled(): Boolean
 }
 
 /** The active AI service (see [AiProfile]) and its own key. */
@@ -45,6 +50,8 @@ class StoredProviderSource @Inject constructor(private val settings: SettingsRep
     override suspend fun config() = settings.current().provider
 
     override suspend fun apiKey() = keys.key(settings.current().aiProfile)
+
+    override suspend fun onlineEnabled() = settings.current().aiProfile.usesApi && keys.ready()
 }
 
 /**
@@ -58,7 +65,12 @@ class OpenAiCompatibleExtractor internal constructor(
     private val backoffBaseMs: Long,
     private val allowUrl: (String) -> Boolean = BaseUrlPolicy::isAllowed,
 ) : VocabExtractor {
-    @Inject constructor(source: StoredProviderSource) : this(source, defaultClient(), 1_000L)
+    @Inject constructor(source: StoredProviderSource) : this(
+        source,
+        // Debug builds: any request while online AI is not set up crashes loudly (Addendum 01 §4).
+        defaultClient(guard = if (BuildConfig.DEBUG) OnlineAiGuard { source.onlineEnabled() } else null),
+        1_000L,
+    )
 
     override suspend fun extract(input: ExtractionInput): Result<Extraction> = runCatchingCancellable {
         val config = source.config()
@@ -285,7 +297,8 @@ class OpenAiCompatibleExtractor internal constructor(
         private const val MAX_DETAIL = 300
         private val IMAGE_HINTS = listOf("image", "vision", "modalit", "multimodal")
 
-        fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+        fun defaultClient(guard: Interceptor? = null): OkHttpClient = OkHttpClient.Builder()
+            .apply { guard?.let(::addInterceptor) }
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(90, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)

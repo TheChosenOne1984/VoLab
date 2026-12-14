@@ -56,6 +56,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.volab.app.Features
 import de.volab.app.R
 import de.volab.app.data.settings.AiKeyStore
 import de.volab.app.data.settings.AiProfile
@@ -280,7 +281,7 @@ private fun ServiceSection(state: AiKeyStore.State, onSelect: (AiProfile) -> Uni
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Column(Modifier.selectableGroup()) {
-        AiProfile.entries.forEach { p ->
+        AiProfile.entries.filter { Features.ONLINE_AI || !it.usesApi }.forEach { p ->
             val selected = p == state.active
             Row(
                 Modifier.fillMaxWidth()

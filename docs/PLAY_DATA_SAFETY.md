@@ -9,9 +9,9 @@ Drittanbieter schickt, sind ein Grenzfall – hier ist die vorsichtige Angabe em
 
 | Frage | Antwort | Begründung |
 |---|---|---|
-| Erhebt oder teilt die App Nutzerdaten? | **Ja** (vorsichtig) | KI-Import und ML-Kit-Telemetrie, siehe unten |
+| Erhebt oder teilt die App Nutzerdaten? | `offline`: **Nein**. `full`: **Ja** (vorsichtig) | Ab Werk geht nichts weg. `full` kann optional, vom Nutzer ausgelöst, an den selbst eingerichteten KI-Dienst senden |
 | Werden alle Daten bei der Übertragung verschlüsselt? | **Ja** | HTTPS; `http://` nur für Server im eigenen lokalen Netz (Ollama/LM Studio), die Daten verlassen dann das Heimnetz nicht |
-| Können Nutzer das Löschen ihrer Daten beantragen? | **Ja** | Alles liegt lokal: „Alle Daten löschen“ im Elternbereich oder Deinstallation |
+| Können Nutzer das Löschen ihrer Daten beantragen? | **Ja** | Alles liegt lokal: „Alle Daten löschen“ in den Einstellungen oder Deinstallation |
 
 ### Datentypen
 
@@ -20,7 +20,10 @@ Drittanbieter schickt, sind ein Grenzfall – hier ist die vorsichtige Angabe em
 | Fotos und Videos → Fotos | geteilt | optional | App-Funktionalität | nur Modus „Geschwärztes Foto“, an den vom Elternteil eingerichteten KI-Dienst; nicht gespeichert |
 | App-Aktivität → Andere nutzergenerierte Inhalte | geteilt | optional | App-Funktionalität | erkannter Vokabeltext im Modus „Nur Text“ |
 | Audio → Sprach- oder Tonaufnahmen | geteilt | optional | App-Funktionalität | nur wenn Online-Spracherkennung erlaubt; geht an den System-Spracherkennungsdienst, nicht an VoLab |
-| App-Info und -Leistung → Diagnosedaten | erhoben (durch ML Kit) | nicht abschaltbar | Analyse/Diagnose (durch Google) | laut Google anonym, keine Bilder/Texte; prüfen, ob Googles eigene SDK-Angaben für ML Kit das so abdecken |
+
+ML Kit: Der Upload-Weg für Googles Nutzungsstatistiken („datatransport“, Backend CCT) ist per Manifest entfernt; die
+Statistiken werden auf dem Gerät verworfen (geprüft: Logcat meldet „Transport backend 'cct' is not registered“, ein
+Unit-Test prüft das zusammengeführte Manifest). Daher keine Diagnosedaten-Angabe mehr.
 
 Nicht erhoben: Name (bleibt lokal), Standort, Kontakte, Geräte-IDs, Werbe-ID (entfernt), Finanzdaten, Gesundheit,
 Nachrichten, Dateien, Kalender, Web-Verlauf.
@@ -29,15 +32,15 @@ Nachrichten, Dateien, Kalender, Web-Verlauf.
 
 - Zielgruppe Kinder: keine Werbung, keine Werbe-ID (`AD_ID` per Manifest entfernt), kein Standort, keine
   Geräte-Kennungen.
-- Externe Links (Nutzungsbedingungen/Datenschutz der KI-Anbieter, TTS-Einstellungen) nur im Elternbereich hinter der
-  PIN. Ausnahme laut Vorgabe: Der Hinweis auf fehlende Sprachdaten darf direkt in die System-TTS-Einstellungen führen.
+- Externe Links (Nutzungsbedingungen/Datenschutz der KI-Anbieter, TTS-Einstellungen) nur in den Einstellungen. Seit
+  Addendum 01 ist die PIN davor freiwillig – siehe offene Punkte in `docs/DECISIONS.md`. Ausnahme laut Vorgabe: Der Hinweis auf fehlende Sprachdaten darf direkt in die System-TTS-Einstellungen führen.
 - Keine In-App-Käufe, keine Benachrichtigungen.
 - SDKs: Google ML Kit ist kein „Families Self-Certified SDK“ für Werbung; es dient nur der Texterkennung auf dem
   Gerät. Vor dem Release prüfen, ob ML Kit in der aktuellen Liste zulässiger SDKs für Familien-Apps steht.
 
 ## Berechtigungen im fertigen Manifest
 
-`CAMERA`, `INTERNET`, `RECORD_AUDIO`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_NETWORK_STATE`, App-interne
+`CAMERA`, `INTERNET` (nur `full`), `RECORD_AUDIO`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_NETWORK_STATE`, App-interne
 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Begründungen in `docs/DECISIONS.md`.
 
 ## Vor dem ersten Release

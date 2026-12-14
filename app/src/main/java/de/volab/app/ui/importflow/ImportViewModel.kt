@@ -130,7 +130,7 @@ class ImportViewModel @Inject constructor(
             val learner = library.getLearner(lang.learnerId) ?: return@launch
             val s = settings.settings.first()
             _viaApp.value = s.aiProfile == AiProfile.APP
-            mode = ImportPolicy.effective(learner.importPermission, s.privacyMode, s.aiConsentGiven, aiKeys.ready())
+            mode = ImportPolicy.effective(learner.onlineImportAllowed, s.privacyMode, s.aiConsentGiven, aiKeys.ready())
         }
     }
 
@@ -241,7 +241,8 @@ class ImportViewModel @Inject constructor(
     private suspend fun prepareHandoff(input: ExtractionInput) {
         handoffPrompt = Prompts.chatApp(input)
         handoffImage = (input as? ExtractionInput.Image)?.let { withContext(Dispatchers.IO) { AiAppShare.writeImage(context, it.jpeg) } }
-        _step.value = ImportStep.Handoff(isImage = input is ExtractionInput.Image)
+        // Addendum 01: the PIN is optional. Without one, the hand-over needs no unlock.
+        _step.value = ImportStep.Handoff(isImage = input is ExtractionInput.Image, unlocked = !pins.hasPin.value)
     }
 
     /** Handing data to another app is for parents only (AI apps have age limits; Families policy). */

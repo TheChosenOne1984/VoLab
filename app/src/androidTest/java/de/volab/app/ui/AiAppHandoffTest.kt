@@ -24,7 +24,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.volab.app.R
-import de.volab.app.data.db.ImportPermission
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.secure.PinManager
 import de.volab.app.data.settings.AiProfile
@@ -61,7 +60,7 @@ class AiAppHandoffTest : UiTestBase() {
         pins.setPin("2580")
         pins.lock()
         val learner = library.addLearner("Ella")
-        library.setImportPermission(learner, ImportPermission.TEXT_ONLY)
+        library.setOnlineImportAllowed(learner, true)
         languageId = library.addLanguage(learner, "de", "en", "Englisch")
         library.addBatch(languageId, "Tiere")
         settings.setAiConsent(true)

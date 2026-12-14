@@ -1,8 +1,12 @@
 package de.volab.app.domain.backup
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -20,7 +24,22 @@ object BackupMigrator {
 
     /** Upgrade steps: key = from-version, value = transformation to from-version + 1. */
     private val steps: Map<Int, (JsonObject) -> JsonObject> = mapOf(
-        // Example for the future: 1 to { obj -> JsonObject(obj + ("newField" to JsonPrimitive(""))) }
+        // Addendum 01: importPermission (OFF | TEXT_ONLY | IMAGE) → importEnabled + onlineImportAllowed (same rule as the DB).
+        1 to { obj ->
+            val learners = obj["learners"]?.jsonArray?.map { el ->
+                val l = el.jsonObject
+                val old = l["importPermission"]?.jsonPrimitive?.contentOrNull ?: "OFF"
+                JsonObject(
+                    l - "importPermission" + mapOf(
+                        "importEnabled" to JsonPrimitive(true),
+                        "onlineImportAllowed" to JsonPrimitive(old != "OFF"),
+                    ),
+                )
+            }
+            JsonObject(
+                obj + mapOf("schemaVersion" to JsonPrimitive(2)) + (learners?.let { mapOf("learners" to JsonArray(it)) } ?: emptyMap()),
+            )
+        },
     )
 
     fun read(text: String): BackupFile {

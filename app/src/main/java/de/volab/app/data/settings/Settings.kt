@@ -120,6 +120,8 @@ data class AppSettings(
     val lastDirection: StudyDirection = StudyDirection.SRC_TO_TGT,
     val lastAnswerType: AnswerType = AnswerType.FLASHCARD,
     val biometricEnabled: Boolean = false,
+    /** First-run flow finished (Addendum 01: no PIN needed, so "has a PIN" no longer means "set up"). */
+    val onboardingDone: Boolean = false,
 ) {
     /** Settings of the active AI service. */
     val provider: ProviderConfig get() = profiles[aiProfile] ?: aiProfile.defaults()

@@ -2,8 +2,14 @@
 
 Vokabeltrainer für Kinder und Jugendliche (Android, Smartphone und Tablet). Mehrere Lernende pro Gerät, Lernen mit
 Karteikarten, Tippen, Auswahl und Sprechen, Vokabel-Import per Foto mit KI (optional, mit Schwärzen auf dem Gerät),
-Export als ZIP/CSV. Datenschutz zuerst: kein Server, kein Tracking, alles bleibt lokal – außer ein Elternteil schaltet
-den KI-Import bewusst ein.
+Export als ZIP/CSV. Datenschutz zuerst: kein Server, kein Tracking, alles bleibt lokal – außer jemand schaltet die
+Online-KI in den Einstellungen bewusst ein. Die Einstellungen sind ab Werk offen; eine PIN ist freiwillig.
+
+Zwei Varianten (Build-Flavors):
+
+- **full**: mit Online-KI (OpenRouter, EUrouter, …) und der Berechtigung `INTERNET`.
+- **offline**: ohne Online-KI-Code, ohne HTTP-Bibliothek und ohne `INTERNET` – nachprüfbar ohne Netz (z. B. für
+  F-Droid). Eigene App-ID `de.volab.app.offline`, lässt sich neben `full` installieren.
 
 - Entscheidungen und Begründungen: [docs/DECISIONS.md](docs/DECISIONS.md) (oben: offene Punkte)
 - Datenschutz in einfachen Worten: [docs/PRIVACY.md](docs/PRIVACY.md)
@@ -19,10 +25,11 @@ den KI-Import bewusst ein.
 ## Bauen
 
 ```bash
-./gradlew :app:assembleDebug          # Debug-APK
-./gradlew :app:installDebug           # auf verbundenes Gerät/Emulator
-./gradlew :app:assembleRelease        # Release mit R8 (unsigniert ohne keystore.properties)
-./gradlew :app:bundleRelease          # App Bundle für Play
+./gradlew :app:assembleFullDebug      # Debug-APK (app/build/outputs/apk/full/debug/app-full-debug.apk)
+./gradlew :app:assembleOfflineDebug   # Debug-APK ohne Internet
+./gradlew :app:installFullDebug       # auf verbundenes Gerät/Emulator
+./gradlew :app:assembleFullRelease    # Release mit R8 (unsigniert ohne keystore.properties)
+./gradlew :app:bundleFullRelease      # App Bundle für Play
 ```
 
 Release signieren: `keystore.properties` im Projektwurzelverzeichnis anlegen (ist in `.gitignore`):
@@ -37,10 +44,10 @@ keyPassword=…
 ## Prüfen
 
 ```bash
-./gradlew :app:testDebugUnitTest      # Unit-Tests (JVM/Robolectric, kein Netz)
+./gradlew :app:testFullDebugUnitTest :app:testOfflineDebugUnitTest   # Unit-Tests (JVM/Robolectric, kein Netz)
 ./gradlew :app:ktlintCheck            # Stil (ktlintFormat korrigiert automatisch)
-./gradlew :app:lintDebug              # Android Lint (bricht bei Fehlern ab)
-ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedDebugAndroidTest   # UI-Tests NUR auf dem Emulator
+./gradlew :app:lintFullDebug :app:lintOfflineDebug   # Android Lint (bricht bei Fehlern ab)
+ANDROID_SERIAL=emulator-5554 ./gradlew :app:connectedFullDebugAndroidTest   # UI-Tests NUR auf dem Emulator
 ```
 
 **Achtung:** Die UI-Tests löschen zu Beginn alle App-Daten. Ist dein Handy angeschlossen, laufen sie ohne
@@ -75,23 +82,24 @@ Room exportiert Schemas nach `app/schemas/`. Bei Änderungen `VoLabDatabase.VERS
 
 Was die automatischen Tests nicht abdecken:
 
-1. **Erster Start:** Willkommen → PIN zweimal eingeben (rote Warnung lesen) → ggf. Fingerabdruck → erstes Kind.
+1. **Erster Start:** Willkommen → erste lernende Person → PIN-Hinweis („Los geht's“ oder „PIN festlegen“). Ohne PIN
+   öffnen sich die Einstellungen direkt; PIN später unter Einstellungen → PIN & Sperre festlegen und wieder entfernen.
 2. **Vokabeln anlegen:** Kind → „Sprache hinzufügen“ → „Neue Lektion“ → Vokabeln eintippen („Speichern & weiter“).
 3. **Lernen:** alle Antwortarten (inkl. Buchstabensalat) und die Spiele „Paare finden“ und „Blitzrunde“
    durchprobieren; danach Garten (Blumen-Symbol) und Sticker-Album (Pokal-Symbol) ansehen. Bei „Hören & sprechen“: richtig → weiter, falsch → Antwort wird
    vorgelesen, nichts sagen → Pause, App in den Hintergrund → Pause.
    Außerdem prüfen, ob auf dem Gerät erkannt wird. Ohne
-   Offline-Erkennung muss ein Hinweis kommen, Online-Erkennung erst nach Erlaubnis im Elternbereich.
+   Offline-Erkennung muss ein Hinweis kommen, Online-Erkennung erst nach Erlaubnis im Einstellungen.
 4. **KI-Import** (eigener Schlüssel von OpenRouter/EUrouter oder eine KI-App wie ChatGPT mit Abo):
-   - Elternbereich → KI-Import → Hinweise lesen („Mehr“) → erlauben → Dienst wählen → Schlüssel für diesen Dienst
+   - Einstellungen → KI-Import → Hinweise lesen („Mehr“) → erlauben → Dienst wählen → Schlüssel für diesen Dienst
      eintragen → „Verbindung testen“. Zweiten Dienst wählen, Schlüssel eintragen, hin- und herwechseln.
-   - „Eigene KI-App (Abo)“: Import → Vorschau → „Weiter zur KI-App“ → PIN → App wählen → in der App abschicken →
+   - „Eigene KI-App (Abo)“: Import → Vorschau → „Weiter zur KI-App“ → (PIN, falls gesetzt) → App wählen → in der App abschicken →
      Antwort kopieren → in VoLab einfügen. Prüfen, ob die App Foto und Anweisung übernimmt.
-   - Elternbereich → Lernende → Kind → Import erlauben.
+   - Einstellungen → Lernende → „Online-KI erlaubt“ einschalten (ab Werk aus; „Import anzeigen“ ist ab Werk an).
    - Kind → Sprache → Importieren → Kamera: Zuschneiden ist Pflicht, Vorschau zeigt Schwärzung, eigenes Schwärzen
      mit „Selbst schwärzen“ (Rechteck ziehen, Zeile antippen, mit zwei Fingern zoomen), erst dann „Senden“. Testfoto mit Name/Telefonnummer/Gesicht verwenden.
    - Beide Modi testen („Nur Text“ und „Geschwärztes Foto“). Ohne Netz: verständliche Fehlermeldung.
-5. **Export/Import:** Elternbereich → Daten → Export als ZIP, dann Import mit „Zusammenführen“ und „Ersetzen“.
+5. **Export/Import:** Einstellungen → Daten → Export als ZIP, dann Import mit „Zusammenführen“ und „Ersetzen“.
    CSV-Datei in einer Tabellenkalkulation öffnen (Umlaute korrekt?).
 6. **PIN vergessen:** PIN-Abfrage → „PIN vergessen?“ → zweimal bestätigen → alles ist gelöscht.
 7. **Tablet:** Sprache öffnen → Lektionsliste links, Vokabeln rechts.

@@ -32,8 +32,8 @@ interface LearnerDao {
     @Query("DELETE FROM learner WHERE id = :id")
     suspend fun delete(id: Long)
 
-    @Query("UPDATE learner SET importPermission = 'OFF'")
-    suspend fun disableAllImports()
+    @Query("UPDATE learner SET onlineImportAllowed = 0, lastImportOnline = 0")
+    suspend fun disableAllOnlineImports()
 }
 
 @Dao

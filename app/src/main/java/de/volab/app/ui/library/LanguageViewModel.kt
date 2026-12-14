@@ -56,13 +56,19 @@ class LanguageViewModel @Inject constructor(
         .flatMapLatest { id -> if (id == null) flowOf(null) else repo.observeVocab(id) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Addendum 01: import can be hidden per learner (Settings → Learners). */
+    val importEnabled: StateFlow<Boolean> = language.filterNotNull()
+        .flatMapLatest { lang -> repo.observeLearner(lang.learnerId) }
+        .map { it?.importEnabled ?: false }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     /** Whether AI photo import is possible for this learner, and in which mode. */
     val aiMode: StateFlow<AiImportMode> = language.filterNotNull()
         .flatMapLatest { lang -> repo.observeLearner(lang.learnerId) }
         .filterNotNull()
         .combine(settings.settings) { learner, s -> learner to s }
         .combine(aiKeys.state) { (learner, s), keys ->
-            ImportPolicy.effective(learner.importPermission, s.privacyMode, s.aiConsentGiven, keys.ready)
+            ImportPolicy.effective(learner.onlineImportAllowed, s.privacyMode, s.aiConsentGiven, keys.ready)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiImportMode.Blocked(AiBlockReason.LEARNER_OFF))
 

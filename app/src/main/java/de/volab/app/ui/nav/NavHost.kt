@@ -2,10 +2,10 @@ package de.volab.app.ui.nav
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -14,6 +14,7 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.data.secure.PinManager
 import de.volab.app.data.settings.AnswerType
+import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.ui.games.BlitzScreen
 import de.volab.app.ui.games.MatchScreen
 import de.volab.app.ui.home.HomeScreen
@@ -36,17 +37,26 @@ import de.volab.app.ui.parent.ParentSecurityScreen
 import de.volab.app.ui.progress.GardenScreen
 import de.volab.app.ui.progress.StickerAlbumScreen
 import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.stateIn
 
 @HiltViewModel
-class RootViewModel @Inject constructor(val pinManager: PinManager) : ViewModel()
+class RootViewModel @Inject constructor(val pinManager: PinManager, settings: SettingsRepository) : ViewModel() {
+    /** Null until settings are read. Installs from before Addendum 01 always had a PIN once set up. */
+    val start: StateFlow<Any?> = flow<Any?> {
+        emit(if (settings.current().onboardingDone || pinManager.hasPin.value) HomeRoute else OnboardingRoute)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+}
 
 @Composable
 fun VoLabNavHost() {
     val root: RootViewModel = hiltViewModel()
-    val hasPin by root.pinManager.hasPin.collectAsStateWithLifecycle()
+    val startOrNull by root.start.collectAsStateWithLifecycle()
+    // Start destination is decided once; onboarding navigates to Home itself. Blank for the few ms of reading settings.
+    val start: Any = startOrNull ?: return
     val nav = rememberNavController()
-    // Start destination is decided once; onboarding navigates to Home itself.
-    val start: Any = remember { if (hasPin) HomeRoute else OnboardingRoute }
 
     fun toHomeClearingStack() = nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
 

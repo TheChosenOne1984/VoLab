@@ -6,9 +6,6 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** What a learner may send to the AI provider. Ordered from most to least restrictive. */
-enum class ImportPermission { OFF, TEXT_ONLY, IMAGE }
-
 enum class Direction { SRC_TO_TGT, TGT_TO_SRC }
 
 @Entity(tableName = "learner")
@@ -18,7 +15,12 @@ data class LearnerEntity(
     /** Seed for the generated background pattern + colour of the avatar. */
     val avatar: Int,
     val createdAt: Long,
-    val importPermission: ImportPermission = ImportPermission.OFF,
+    /** Import (photo, CSV) is shown for this learner at all. Default on: offline import sends nothing. */
+    val importEnabled: Boolean = true,
+    /** Online AI may be used for this learner's imports (only has an effect once online AI is set up). Default off. */
+    val onlineImportAllowed: Boolean = false,
+    /** Last per-import choice "Online-KI" (true) or "Offline" (false), remembered per learner. */
+    val lastImportOnline: Boolean = false,
 )
 
 @Entity(

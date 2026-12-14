@@ -30,6 +30,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.R
 import de.volab.app.data.secure.PinManager
 import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.Biometrics
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.NoticeCard
@@ -53,6 +54,10 @@ class ParentSecurityViewModel @Inject constructor(private val pinManager: PinMan
         onDone()
     }
 
+    val hasPin: StateFlow<Boolean> = pinManager.hasPin
+
+    fun removePin() = viewModelScope.launch { pinManager.removePin() }
+
     fun setBiometric(on: Boolean) = viewModelScope.launch { settings.setBiometricEnabled(on) }
 
     fun lock() = pinManager.lock()
@@ -61,6 +66,8 @@ class ParentSecurityViewModel @Inject constructor(private val pinManager: PinMan
 @Composable
 fun ParentSecurityScreen(onBack: () -> Unit, onLocked: () -> Unit, vm: ParentSecurityViewModel = hiltViewModel()) {
     val bio by vm.biometricEnabled.collectAsStateWithLifecycle()
+    val hasPin by vm.hasPin.collectAsStateWithLifecycle()
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
     var changing by rememberSaveable { mutableStateOf(false) }
     var changed by rememberSaveable { mutableStateOf(false) }
     var confirmBio by rememberSaveable { mutableStateOf(false) }
@@ -71,7 +78,7 @@ fun ParentSecurityScreen(onBack: () -> Unit, onLocked: () -> Unit, vm: ParentSec
 
     if (changing) {
         PinSetupFlow(
-            title = stringResource(R.string.pin_change),
+            title = stringResource(if (hasPin) R.string.pin_change else R.string.pin_set),
             onBack = { changing = false },
             onPinChosen = { pin ->
                 vm.setPin(pin) {
@@ -87,8 +94,21 @@ fun ParentSecurityScreen(onBack: () -> Unit, onLocked: () -> Unit, vm: ParentSec
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (!hasPin) {
+                // Addendum 01: the PIN is optional. Explain what it is for, without pressure.
+                NoticeCard(
+                    title = stringResource(R.string.pin_none_title),
+                    short = stringResource(R.string.pin_none_short),
+                    kind = NoticeKind.INFO,
+                )
+                BigButton(stringResource(R.string.pin_set), onClick = { changing = true }, modifier = Modifier.fillMaxWidth())
+                return@Column
+            }
             OutlinedButton(onClick = { changing = true }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pin_change)) }
             if (changed) Text(stringResource(R.string.pin_changed), color = MaterialTheme.colorScheme.primary)
+            OutlinedButton(onClick = {
+                confirmRemove = true
+            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.pin_remove)) }
             HorizontalDivider()
             if (bioAvailable) {
                 SwitchRow(
@@ -114,6 +134,20 @@ fun ParentSecurityScreen(onBack: () -> Unit, onLocked: () -> Unit, vm: ParentSec
                 modifier = Modifier.fillMaxWidth(),
             ) { Text(stringResource(R.string.parent_lock_now)) }
         }
+    }
+    if (confirmRemove) {
+        ConfirmDialog(
+            title = stringResource(R.string.pin_remove_title),
+            text = stringResource(R.string.pin_remove_text),
+            confirmLabel = stringResource(R.string.pin_remove),
+            destructive = true,
+            onConfirm = {
+                confirmRemove = false
+                changed = false
+                vm.removePin()
+            },
+            onDismiss = { confirmRemove = false },
+        )
     }
     if (confirmBio) {
         ConfirmDialog(

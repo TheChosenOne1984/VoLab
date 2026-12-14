@@ -33,6 +33,22 @@ android {
         testInstrumentationRunner = "de.volab.app.HiltTestRunner"
     }
 
+    // Addendum 01 §4: `full` = with online AI (Tier 3) and INTERNET; `offline` = neither, verifiably no network.
+    // Both share all other code. The offline APK gets its own ID so both can be installed side by side.
+    flavorDimensions += "network"
+    productFlavors {
+        create("full") {
+            dimension = "network"
+            buildConfigField("boolean", "ONLINE_AI", "true")
+        }
+        create("offline") {
+            dimension = "network"
+            applicationIdSuffix = ".offline"
+            versionNameSuffix = "-offline"
+            buildConfigField("boolean", "ONLINE_AI", "false")
+        }
+    }
+
     signingConfigs {
         if (keystoreProps.isNotEmpty()) {
             create("release") {
@@ -145,7 +161,8 @@ dependencies {
 
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.okhttp)
+    // Online AI client only in `full`; `offline` does not contain an HTTP client at all.
+    "fullImplementation"(libs.okhttp)
 
     implementation(libs.tink.android)
     implementation(libs.bouncycastle.prov)
@@ -164,7 +181,7 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.room.testing)
     testImplementation(libs.androidx.test.junit)
-    testImplementation(libs.okhttp.mockwebserver)
+    "testFullImplementation"(libs.okhttp.mockwebserver)
 
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)

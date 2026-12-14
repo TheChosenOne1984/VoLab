@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
  * [BackupMigrator]. Ids are not exported: merge works on names/texts.
  * The API key and other settings are never part of a backup.
  */
-const val CURRENT_SCHEMA = 1
+const val CURRENT_SCHEMA = 2
 
 @Serializable
 data class BackupFile(
@@ -23,7 +23,8 @@ data class BackupLearner(
     val name: String,
     val avatar: Int = 0,
     val createdAt: Long = 0,
-    val importPermission: String = "OFF",
+    val importEnabled: Boolean = true,
+    val onlineImportAllowed: Boolean = false,
     val languages: List<BackupLanguage> = emptyList(),
     val sessions: List<BackupSession> = emptyList(),
 )

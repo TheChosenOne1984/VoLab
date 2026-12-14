@@ -16,17 +16,17 @@ Nur auf diesem Gerät:
 - Lernstand (wann welche Vokabel wieder dran ist) und Lernsitzungen
 - Einstellungen
 
-Die Eltern-PIN (nur als Hash) und der API-Schlüssel für den KI-Dienst sind verschlüsselt gespeichert. Der Schlüssel
+Die PIN für die Einstellungen (optional, nur als Hash) und der API-Schlüssel für den KI-Dienst sind verschlüsselt gespeichert. Der Schlüssel
 dafür liegt im geschützten Schlüsselspeicher von Android.
 
 Fotos werden nicht gespeichert. Android-Cloud-Backups sind für VoLab ausgeschaltet.
 
 ## Was kann das Gerät verlassen?
 
-Nur diese drei Dinge, und nur wenn ein Elternteil sie einschaltet:
+Ab Werk **nichts**. Nur diese drei Dinge, und nur wenn sie jemand in den Einstellungen bewusst einschaltet:
 
-1. **KI-Import.** Ab Werk ist er aus. Ein Elternteil muss ihn erlauben und einen eigenen API-Schlüssel eintragen.
-   Danach gilt:
+1. **Online-KI beim Import.** Ab Werk ist sie aus. Sie muss in den Einstellungen erlaubt werden (mit Erklärung zur
+   Einwilligung), es braucht einen eigenen API-Schlüssel, und sie muss pro Lernendem freigeschaltet sein. Danach gilt:
    - Vorher schwärzt die App auf dem Gerät Gesichter und persönliche Angaben (z. B. Name, Klasse, Telefonnummer,
      E-Mail, Adresse).
    - Im Modus **„Nur Text“** (empfohlen) geht nur der erkannte, geschwärzte Text an den KI-Dienst. Das Foto bleibt
@@ -38,7 +38,7 @@ Nur diese drei Dinge, und nur wenn ein Elternteil sie einschaltet:
      Anbieter des gewählten Modells weiter. Es gelten die Nutzungsbedingungen und Datenschutzbestimmungen von
      OpenRouter und vom Modellanbieter. VoLab bittet OpenRouter, nur Anbieter zu nutzen, die die Daten nicht
      speichern und nicht zum Training verwenden.
-   - Mit **„Eigene KI-App (Abo)“** sendet VoLab selbst nichts. Ein Elternteil gibt nach PIN-Eingabe das geschwärzte
+   - Mit **„Eigene KI-App (Abo)“** sendet VoLab selbst nichts. Du gibst das geschwärzte
      Foto (oder nur den Text) und eine Anweisung an eine installierte KI-App weiter (ChatGPT, Claude, Gemini, Le Chat,
      Perplexity) und fügt die Antwort wieder ein. Es gelten die Bedingungen des eigenen Kontos bei dieser App. Das
      geteilte Foto liegt nur kurz im App-Cache und wird beim Schließen des Imports gelöscht.
@@ -46,10 +46,13 @@ Nur diese drei Dinge, und nur wenn ein Elternteil sie einschaltet:
      Servern in der EU weiter und speichert nach eigenen Angaben keine Anfragen und Antworten. Auch hier bittet VoLab
      zusätzlich um Anbieter ohne Speicherung und ohne Training. Es gelten die Bedingungen von EUrouter
      (eurouter.ai/terms, eurouter.ai/privacy) und vom Modellanbieter.
-   - Pro Kind lässt sich der Import zusätzlich ausschalten oder auf „Nur Text“ beschränken. Es gilt immer die
-     strengere Einstellung.
+     Ist eine PIN gesetzt, wird sie vorher abgefragt.
+   - Pro Lernendem lässt sich festlegen, ob Online-KI erlaubt ist (ab Werk: nein).
+   - In der Version **„offline“** (z. B. für F-Droid) ist Online-KI gar nicht eingebaut, und die App hat keine
+     Internet-Berechtigung. Die Übergabe an eine KI-App gibt es dort weiterhin, weil sie keine Internet-Berechtigung
+     braucht.
 2. **Online-Spracherkennung.** Im Sprechen-Modus erkennt VoLab die Antwort am liebsten direkt auf dem Gerät. Geht
-   das nicht, kann ein Elternteil die Online-Erkennung des Systems erlauben. Dann wird die gesprochene Antwort an den
+   das nicht, kann man in den Einstellungen die Online-Erkennung des Systems erlauben. Dann wird die gesprochene Antwort an den
    Spracherkennungsdienst des Geräts gesendet (meist Google). VoLab speichert keine Aufnahmen.
 3. **Export.** Eine Sicherungsdatei wird nur dorthin geschrieben, wo du sie selbst ablegst. Der API-Schlüssel ist
    nie enthalten.
@@ -57,8 +60,9 @@ Nur diese drei Dinge, und nur wenn ein Elternteil sie einschaltet:
 ## Google ML Kit
 
 Text- und Gesichtserkennung für das Schwärzen laufen auf dem Gerät mit Google ML Kit. Die Modelle sind in der App
-enthalten, es wird nichts nachgeladen. Laut Google kann ML Kit anonyme Nutzungs- und Diagnosedaten an Google senden
-(z. B. wie lange eine Erkennung gedauert hat), aber keine Bilder und keine erkannten Texte.
+enthalten, es wird nichts nachgeladen. ML Kit würde anonyme Nutzungsstatistiken an Google senden (z. B. wie lange eine
+Erkennung gedauert hat, keine Bilder und keine Texte). VoLab schaltet diesen Versand ab: Der Upload-Weg ist aus der
+App entfernt, die Statistiken werden auf dem Gerät verworfen.
 
 ## Was VoLab nicht macht
 
@@ -71,11 +75,11 @@ Cloud-Backups.
 |---|---|---|
 | Kamera | Vokabeln abfotografieren | erst beim ersten Foto |
 | Mikrofon | Sprechen-Modus | erst beim ersten Sprechen |
-| Internet | nur KI-Import (und ggf. Online-Spracherkennung) | – |
-| Biometrie | Elternbereich per Fingerabdruck öffnen (optional) | – |
+| Internet | nur Online-KI beim Import (fehlt in der Version „offline“) | – |
+| Biometrie | Einstellungen per Fingerabdruck öffnen (optional, nur mit PIN) | – |
 
 ## Deine Kontrolle
 
-Du kannst jederzeit alles exportieren oder löschen (Elternbereich → Daten). Wer die PIN vergisst, kann sie
-zurücksetzen. Das löscht **alle** Daten, damit ein Kind die PIN nicht einfach umgehen kann. Wenn du die App
+Du kannst jederzeit alles exportieren oder löschen (Einstellungen → Daten). Die PIN ist freiwillig. Wer sie vergisst,
+kann sie zurücksetzen. Das löscht **alle** Daten, damit niemand die PIN einfach umgehen kann. Wenn du die App
 deinstallierst, werden alle Daten gelöscht.

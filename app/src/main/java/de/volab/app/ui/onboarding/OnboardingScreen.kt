@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,14 +63,19 @@ class OnboardingViewModel @Inject constructor(
 
     fun enableBiometric() = viewModelScope.launch { settings.setBiometricEnabled(true) }
 
-    fun finish(learnerName: String?, onDone: () -> Unit) = viewModelScope.launch {
-        if (!learnerName.isNullOrBlank()) library.addLearner(learnerName)
+    fun addLearner(name: String?) = viewModelScope.launch {
+        if (!name.isNullOrBlank()) library.addLearner(name)
+    }
+
+    fun finish(onDone: () -> Unit) = viewModelScope.launch {
+        settings.setOnboardingDone()
         pinManager.lock()
         onDone()
     }
 }
 
-private enum class Step { WELCOME, PIN, BIOMETRIC, LEARNER }
+/** Addendum 01: no PIN prompt on first run. A short, skippable hint offers one after the first learner. */
+private enum class Step { WELCOME, LEARNER, PIN_HINT, PIN, BIOMETRIC }
 
 @Composable
 fun OnboardingScreen(onFinished: () -> Unit, vm: OnboardingViewModel = hiltViewModel()) {
@@ -78,24 +84,28 @@ fun OnboardingScreen(onFinished: () -> Unit, vm: OnboardingViewModel = hiltViewM
     val bioTitle = stringResource(R.string.bio_title)
     val bioNegative = stringResource(R.string.action_cancel)
     when (step) {
-        Step.WELCOME -> Welcome { step = Step.PIN }
+        Step.WELCOME -> Welcome { step = Step.LEARNER }
+        Step.LEARNER -> FirstLearner { name ->
+            vm.addLearner(name)
+            step = Step.PIN_HINT
+        }
+        Step.PIN_HINT -> PinHint(onSetPin = { step = Step.PIN }, onSkip = { vm.finish(onFinished) })
         Step.PIN -> PinSetupFlow(
             title = stringResource(R.string.onboarding_pin_title),
-            onBack = { step = Step.WELCOME },
+            onBack = { step = Step.PIN_HINT },
             onPinChosen = { pin ->
-                vm.setPin(pin) { step = if (Biometrics.isAvailable(context)) Step.BIOMETRIC else Step.LEARNER }
+                vm.setPin(pin) { if (Biometrics.isAvailable(context)) step = Step.BIOMETRIC else vm.finish(onFinished) }
             },
         )
         Step.BIOMETRIC -> BiometricStep(
             onEnable = {
                 Biometrics.prompt(context, bioTitle, bioNegative) {
                     vm.enableBiometric()
-                    step = Step.LEARNER
+                    vm.finish(onFinished)
                 }
             },
-            onSkip = { step = Step.LEARNER },
+            onSkip = { vm.finish(onFinished) },
         )
-        Step.LEARNER -> FirstLearner { name -> vm.finish(name, onFinished) }
     }
 }
 
@@ -118,8 +128,23 @@ private fun Welcome(onNext: () -> Unit) {
                 kind = NoticeKind.INFO,
                 modifier = Modifier.widthIn(max = 600.dp),
             )
-            Text(stringResource(R.string.onboarding_parent_hint), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             BigButton(stringResource(R.string.onboarding_start), onClick = onNext)
+        }
+    }
+}
+
+@Composable
+private fun PinHint(onSetPin: () -> Unit, onSkip: () -> Unit) {
+    Scaffold(topBar = { VoTopBar(stringResource(R.string.onboarding_pin_hint_title), onBack = null) }) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(72.dp), tint = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.onboarding_pin_hint), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+            BigButton(stringResource(R.string.onboarding_pin_hint_skip), onClick = onSkip)
+            TextButton(onClick = onSetPin) { Text(stringResource(R.string.pin_set)) }
         }
     }
 }
