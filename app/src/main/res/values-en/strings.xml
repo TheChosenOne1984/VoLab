@@ -69,6 +69,16 @@
     <string name="parent_learners">Learners</string>
     <string name="parent_learners_sub">Add, rename, allow import</string>
     <string name="parent_ai">AI import</string>
+    <string name="ai_online_heading">Online AI</string>
+    <string name="ondevice_title">AI on this device</string>
+    <string name="ondevice_text">Some phones have their own AI built in. It helps the photo import to get columns and rows right. It runs on the device – nothing is sent.</string>
+    <string name="ondevice_unsupported">This device has no built-in AI. Photo import still works offline.</string>
+    <string name="ondevice_switch">Use for photo import</string>
+    <string name="ondevice_switch_desc">Takes a little longer, often more accurate.</string>
+    <string name="ondevice_ready">Ready.</string>
+    <string name="ondevice_downloading">Android is downloading the AI …</string>
+    <string name="ondevice_downloadable">Android has to download the AI first. The system does this itself; no words or photos are sent.</string>
+    <string name="ondevice_download">Download AI</string>
     <string name="parent_ai_sub">Recognise words from a photo</string>
     <string name="parent_privacy">Privacy</string>
     <string name="parent_privacy_sub">What the app may send</string>
@@ -335,6 +345,8 @@
     <string name="import_redacting_local">This only happens on your device.</string>
     <string name="import_analyzing">Finding the words …</string>
     <string name="import_analyzing_local">Everything happens on this device. Nothing is sent.</string>
+    <string name="import_analyzing_ai">The AI on this device is reading the list once more …</string>
+    <string name="import_analyzing_skip">Skip</string>
     <string name="import_offline_nothing">No vocabulary list was found in the photo. Tip: crop to the words only, take the photo straight, good light.</string>
     <string name="import_error_scan">The photo could not be read. Please try again.</string>
     <string name="preview_redacted">Blacked out – faces: %1$d · personal details: %2$d</string>
@@ -447,7 +459,7 @@
     <string name="about_h_sent">What can leave the device?</string>
     <string name="about_sent">Nothing by default. Only if you turn it on:\n1. Online AI for photo import: redacted text or redacted photo to the AI service you set up – with a preview every time. Or you hand it to an AI app yourself.\n2. Online speech recognition (only if allowed): the spoken answer to the system\'s speech recognition service.\n3. Export: only to a file you choose yourself.</string>
     <string name="about_h_google">Google ML Kit</string>
-    <string name="about_google">Text recognition, language detection of the columns and face recognition run on the device with Google ML Kit. This is how VoLab reads vocabulary lists from photos without the internet. ML Kit would send anonymous usage statistics to Google. VoLab turns this off: the statistics are discarded on the device.</string>
+    <string name="about_google">Text recognition, language detection of the columns and face recognition run on the device with Google ML Kit. This is how VoLab reads vocabulary lists from photos without the internet. If the phone has its own AI (Gemini Nano), it helps – also only on the device. ML Kit would send anonymous usage statistics to Google. VoLab turns this off: the statistics are discarded on the device.</string>
     <string name="about_h_not">What VoLab does not do</string>
     <string name="about_not">No ads, no in-app purchases, no notifications, no location, no device IDs, no cloud backups.</string>
     <string name="about_h_rights">Your control</string>

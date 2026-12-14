@@ -23,6 +23,7 @@ camera = "1.7.0"
 mlkitText = "16.0.1"
 mlkitFace = "16.1.7"
 mlkitLanguageId = "17.0.6"
+mlkitGenaiPrompt = "1.0.0"
 exifinterface = "1.4.2"
 appcompat = "1.8.0"
 junit = "4.13.2"
@@ -87,6 +88,7 @@ camera-view = { module = "androidx.camera:camera-view", version.ref = "camera" }
 mlkit-text-recognition = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
 mlkit-face-detection = { module = "com.google.mlkit:face-detection", version.ref = "mlkitFace" }
 mlkit-language-id = { module = "com.google.mlkit:language-id", version.ref = "mlkitLanguageId" }
+mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkitGenaiPrompt" }
 
 junit = { module = "junit:junit", version.ref = "junit" }
 androidx-test-junit = { module = "androidx.test.ext:junit", version.ref = "androidxJunit" }

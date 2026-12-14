@@ -22,6 +22,9 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
      Daten.
    - `de.volab.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx.core). App-interne Signatur-Berechtigung,
      technisch unvermeidbar.
+   - `com.google.android.apps.aicore.service.BIND_SERVICE` (ML Kit GenAI, M4b): erlaubt nur, sich mit dem
+     Android-Systemdienst AICore (Gemini Nano) zu verbinden. Keine Rückfrage, kein Zugriff auf persönliche Daten;
+     ohne sie gibt es keine KI auf dem Gerät. Dazu ein `<queries>`-Eintrag für `com.google.android.aicore`.
    - `AD_ID` wird von Play-Services-Bibliotheken eingeschleust und per `tools:node="remove"` **entfernt**.
 2. **ML Kit Telemetrie – jetzt abgeschaltet (Addendum 01, Kai: „Abschalten versuchen“).** ML Kit schickt seine
    Nutzungsstatistiken über Googles `datatransport`; der einzige Upload-Weg ist das Backend „CCT“. Das Manifest
@@ -122,6 +125,41 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
   zwei Spalten, drei Spalten mit Lautschrift, Trenner, mehrzeilig, schräg (7°), Beispielsätze, nummeriert. Dazu
   ein End-to-End-Test auf dem Emulator mit echtem ML Kit (gezeichnetes Bild „Hund – dog“ … mit Überschrift).
 
+### M4b – KI auf dem Gerät (Stufe 2, Gemini Nano)
+
+- **ML Kit GenAI Prompt API (`com.google.mlkit:genai-prompt` 1.0.0)** hinter dem Interface `OnDeviceLlm`
+  (`domain/offline`). Die Bibliothek ist neu (vorher alpha/beta), daher: eigener Build-Schalter
+  `BuildConfig.ON_DEVICE_AI`, jeder Aufruf im Adapter `MlKitOnDeviceLlm` abgefangen, auf Geräten ohne AICore
+  meldet er „nicht verfügbar“. Eigenes Hilt-Modul, damit UI-Tests einen Fake einsetzen (der Emulator hat kein
+  AICore). Begründung der Bibliothek: vom Addendum vorgegeben; die Alternative (eigenes Modell mit MediaPipe/LiteRT)
+  hieße ein Modell von 1–2 GB in die App packen.
+- **Ablauf:** Stufe 1 läuft immer zuerst. Ist die KI auf dem Gerät eingeschaltet und das Modell schon da, bekommt
+  sie die OCR-Zeilen mit Positionen (gleiches JSON wie der Online-„Nur Text“-Modus) und dieselbe Anweisung wie die
+  Online-KI. Die Antwort wird mit dem Online-Parser gelesen (gleiches Schema). Das Foto geht nur mit, wenn die Seite in
+  einem Stück passt, und nur, wenn das Modell Bilder kann (sonst automatisch ohne Bild).
+- **Stilles Zurückfallen auf Stufe 1**, wenn: kein gültiges JSON, ein Fehler, länger als 90 s, mehr als ein Drittel
+  der Paare steht so nicht im erkannten Text (erfunden), oder weniger als halb so viele Paare wie die Regeln
+  gefunden haben. Einzelne erfundene Paare werden still entfernt. Grund: kleine Modelle erfinden gern Wörter; ein
+  Kind soll nie Vokabeln lernen, die nicht im Buch stehen.
+- **Abschnitte:** Gemini Nano hat ein kleines Kontextfenster (die Grenzen sind nicht dokumentiert). Lange Seiten
+  gehen daher in Abschnitten zu je höchstens 24 OCR-Zeilen (8–12 Vokabeln) an das Modell, geschnitten nur zwischen
+  Zeilen, die sich nicht überlappen.
+- **„Überspringen“:** Während die KI liest, zeigt die App das an, mit Knopf „Überspringen“ → sofort das Ergebnis
+  von Stufe 1. Im Prüfen-Schritt steht „Erkannt auf dem Gerät mit KI (offline)“; „Spalten“ wechselt zurück zur
+  Regel-Erkennung.
+- **Einstellungen → KI-Import → „KI auf dem Gerät“:** Status (nicht vorhanden / herunterladbar / lädt / bereit),
+  Schalter „Beim Foto-Import nutzen“ (Standard an, weil lokal) und „KI herunterladen“. Den Download macht Android
+  (AICore), nicht VoLab – daher geht er auch in der `offline`-Version ohne INTERNET-Berechtigung. Kein automatischer
+  Download: das Modell ist groß, das soll eine bewusste Entscheidung sein. Keine Einwilligung nötig, weil nichts das
+  Gerät verlässt.
+- **Datenschutz:** Die Verarbeitung findet in AICore auf dem Gerät statt. Die Telemetrie der ML-Kit-Bibliothek ist
+  wie bei der Texterkennung abgeschaltet (gleicher Weg, `MlKitTelemetryTest`). Was das System-AICore selbst an
+  Google meldet, liegt außerhalb der App (Android-Systemdienst wie die Spracherkennung).
+- **Nebenbei:** `SwitchRow` in den Einstellungen reagiert jetzt auf die ganze Zeile (größere Tippfläche, TalkBack
+  liest Titel und Zustand zusammen).
+- **Nicht getestet auf echter Hardware mit Gemini Nano** (der Emulator hat es nicht, auf Kais Handy laufen keine
+  Tests, weil sie App-Daten löschen). Manuell prüfen, siehe README.
+
 ## Architektur & Projekt
 
 - **Ein Gradle-Modul (`app`).** Paketstruktur `data/ domain/ privacy/ ui/ di/` trennt die Schichten. Mehrere Module
@@ -156,6 +194,7 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 | CameraX | Kamera | Vorgabe |
 | ML Kit Text Recognition v2 + Face Detection (gebündelt) | Schwärzen und Offline-Erkennung auf dem Gerät | Vorgabe; gebündelt = keine Modell-Downloads |
 | ML Kit Language ID (gebündelt) | Offline-Import: welche Spalte welche Sprache ist | Addendum 01; siehe M4a |
+| ML Kit GenAI Prompt API | KI auf dem Gerät (Gemini Nano) beim Foto-Import | Addendum 01; siehe M4b |
 | Robolectric, Truth, Turbine, MockWebServer, espresso-intents | nur Tests | Standardwerkzeuge; espresso-intents stubbt den System-Dateiauswahldialog im Import-Test |
 
 ## Datenschutz & Sicherheit
@@ -461,17 +500,19 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (157 `full`, 136 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (166 `full`, 145 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
   des Schwärz-Editors, Layout-Analyse und Spaltenzuordnung (OCR-Fixtures), Flavor-Prüfungen (kein INTERNET, kein
-  OkHttp im `offline`-Build), Netz-Wächter.
-- **Instrumentierte Tests (36):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  OkHttp im `offline`-Build), Netz-Wächter, KI auf dem Gerät mit Fake-Modell (gültig, kaputt, erfunden, zu
+  wenig, Fehler, Zeitüberschreitung, Abschnitte).
+- **Instrumentierte Tests (40):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
-  Spalten → Prüfen → Speichern), Onboarding ohne PIN, PIN entfernen, Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
+  Spalten → Prüfen → Speichern), KI auf dem Gerät (Fake: verfeinert, überspringen, ausgeschaltet; Download in
+  den Einstellungen), Onboarding ohne PIN, PIN entfernen, Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
   fast richtig/nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich, Latein in der
   Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen), Schwärz-Editor (Rechteck ab Aufsetzpunkt,
   Zeile antippen, Pinch-Zoom), Karteikarte per Wischen, „Los!“ ohne

@@ -7,4 +7,7 @@ package de.volab.app
 object Features {
     /** Online AI via API key (OpenRouter, EUrouter, …). False in the `offline` flavor. */
     val ONLINE_AI: Boolean = BuildConfig.ONLINE_AI
+
+    /** On-device AI (Gemini Nano via AICore) for photo import. Both flavors: it needs no network in the app. */
+    val ON_DEVICE_AI: Boolean = BuildConfig.ON_DEVICE_AI
 }

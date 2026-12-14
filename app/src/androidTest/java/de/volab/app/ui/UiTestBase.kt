@@ -44,6 +44,7 @@ abstract class UiTestBase {
         hilt.inject()
         runBlocking { wiper.wipeEverything() }
         de.volab.app.FakeVoice.reset()
+        de.volab.app.FakeOnDeviceAi.reset()
     }
 
     @After

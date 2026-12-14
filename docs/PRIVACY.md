@@ -61,7 +61,12 @@ Ab Werk **nichts**. Nur diese drei Dinge, und nur wenn sie jemand in den Einstel
 
 Texterkennung, die Erkennung der Sprache je Spalte und die Gesichtserkennung für das Schwärzen laufen auf dem Gerät
 mit Google ML Kit. Damit liest VoLab Vokabellisten von Fotos ganz ohne Internet (Standard beim Import). Die Modelle
-sind in der App enthalten, es wird nichts nachgeladen. ML Kit würde anonyme Nutzungsstatistiken an Google senden (z. B. wie lange eine
+sind in der App enthalten, es wird nichts nachgeladen.
+
+Manche Handys (z. B. neuere Pixel) haben eine **KI auf dem Gerät** eingebaut (Gemini Nano, Android-Dienst
+„AICore“). Ist sie vorhanden und in den Einstellungen eingeschaltet, liest sie beim Foto-Import den erkannten Text
+(und das Foto) noch einmal, um Spalten und Zeilen besser zuzuordnen. Auch das passiert nur auf dem Gerät; VoLab sendet
+dabei nichts. Das Modell lädt Android selbst herunter, wenn man in den Einstellungen „KI herunterladen“ antippt. ML Kit würde anonyme Nutzungsstatistiken an Google senden (z. B. wie lange eine
 Erkennung gedauert hat, keine Bilder und keine Texte). VoLab schaltet diesen Versand ab: Der Upload-Weg ist aus der
 App entfernt, die Statistiken werden auf dem Gerät verworfen.
 

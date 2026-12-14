@@ -70,6 +70,16 @@
     <string name="parent_learners">Lernende</string>
     <string name="parent_learners_sub">Anlegen, umbenennen, Import erlauben</string>
     <string name="parent_ai">KI-Import</string>
+    <string name="ai_online_heading">Online-KI</string>
+    <string name="ondevice_title">KI auf dem Gerät</string>
+    <string name="ondevice_text">Manche Handys haben eine eigene KI eingebaut. Sie hilft beim Foto-Import, Spalten und Zeilen richtig zu erkennen. Sie läuft auf dem Gerät – es wird nichts gesendet.</string>
+    <string name="ondevice_unsupported">Dieses Gerät hat keine eingebaute KI. Der Foto-Import funktioniert trotzdem offline.</string>
+    <string name="ondevice_switch">Beim Foto-Import nutzen</string>
+    <string name="ondevice_switch_desc">Dauert etwas länger, ist oft genauer.</string>
+    <string name="ondevice_ready">Bereit.</string>
+    <string name="ondevice_downloading">Android lädt die KI herunter …</string>
+    <string name="ondevice_downloadable">Android muss die KI erst herunterladen. Das macht das System selbst; Vokabeln und Fotos werden dabei nicht gesendet.</string>
+    <string name="ondevice_download">KI herunterladen</string>
     <string name="parent_ai_sub">Vokabeln per Foto erkennen lassen</string>
     <string name="parent_privacy">Datenschutz</string>
     <string name="parent_privacy_sub">Was die App senden darf</string>
@@ -336,6 +346,8 @@
     <string name="import_redacting_local">Das passiert nur auf deinem Gerät.</string>
     <string name="import_analyzing">Vokabeln werden erkannt …</string>
     <string name="import_analyzing_local">Alles passiert auf diesem Gerät. Nichts wird gesendet.</string>
+    <string name="import_analyzing_ai">Die KI auf dem Gerät liest die Liste noch einmal genau …</string>
+    <string name="import_analyzing_skip">Überspringen</string>
     <string name="import_offline_nothing">Auf dem Foto wurde keine Vokabel-Liste erkannt. Tipp: Nur die Vokabeln zuschneiden, gerade fotografieren, gutes Licht.</string>
     <string name="import_error_scan">Das Foto konnte nicht gelesen werden. Bitte nochmal versuchen.</string>
     <string name="preview_redacted">Geschwärzt – Gesichter: %1$d · Persönliche Angaben: %2$d</string>
@@ -448,7 +460,7 @@
     <string name="about_h_sent">Was kann das Gerät verlassen?</string>
     <string name="about_sent">Ab Werk nichts. Nur wenn du es einschaltest:\n1. Online-KI beim Foto-Import: geschwärzter Text oder geschwärztes Foto an den eingerichteten KI-Dienst – jedes Mal mit Vorschau. Oder du gibst es selbst an eine KI-App weiter.\n2. Online-Spracherkennung (nur wenn erlaubt): die gesprochene Antwort an den Spracherkennungsdienst des Systems.\n3. Export: nur in eine Datei, die du selbst auswählst.</string>
     <string name="about_h_google">Google ML Kit</string>
-    <string name="about_google">Texterkennung, Spracherkennung der Spalten und Gesichtserkennung laufen auf dem Gerät mit Google ML Kit. So liest VoLab Vokabellisten von Fotos ohne Internet. ML Kit würde anonyme Nutzungsstatistiken an Google senden. VoLab schaltet diesen Versand ab: Die Statistiken werden auf dem Gerät verworfen.</string>
+    <string name="about_google">Texterkennung, Spracherkennung der Spalten und Gesichtserkennung laufen auf dem Gerät mit Google ML Kit. So liest VoLab Vokabellisten von Fotos ohne Internet. Hat das Handy eine eigene KI (Gemini Nano), hilft sie dabei – ebenfalls nur auf dem Gerät. ML Kit würde anonyme Nutzungsstatistiken an Google senden. VoLab schaltet diesen Versand ab: Die Statistiken werden auf dem Gerät verworfen.</string>
     <string name="about_h_not">Was VoLab nicht macht</string>
     <string name="about_not">Keine Werbung, keine In-App-Käufe, keine Benachrichtigungen, kein Standort, keine Geräte-Kennungen, keine Cloud-Backups.</string>
     <string name="about_h_rights">Deine Kontrolle</string>

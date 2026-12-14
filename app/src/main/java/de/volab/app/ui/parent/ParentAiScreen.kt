@@ -25,6 +25,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
@@ -67,6 +68,8 @@ import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.domain.ai.AiApps
 import de.volab.app.domain.ai.BaseUrlPolicy
 import de.volab.app.domain.ai.VocabExtractor
+import de.volab.app.domain.offline.OnDeviceAiStatus
+import de.volab.app.domain.offline.OnDeviceLlm
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.ErrorDetails
 import de.volab.app.ui.common.NoticeCard
@@ -80,6 +83,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -98,8 +102,34 @@ class ParentAiViewModel @Inject constructor(
     private val settingsRepo: SettingsRepository,
     private val keys: AiKeyStore,
     private val extractor: VocabExtractor,
+    private val onDevice: OnDeviceLlm,
 ) : ViewModel() {
     val state: StateFlow<AiKeyStore.State?> = keys.state.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Tier 2: null while checking (or switched off in this build). */
+    private val _onDeviceStatus = MutableStateFlow<OnDeviceAiStatus?>(null)
+    val onDeviceStatus: StateFlow<OnDeviceAiStatus?> = _onDeviceStatus
+
+    /** Download progress 0..1, or null when unknown / not downloading. */
+    private val _onDeviceProgress = MutableStateFlow<Float?>(null)
+    val onDeviceProgress: StateFlow<Float?> = _onDeviceProgress
+
+    val onDeviceEnabled: StateFlow<Boolean> = settingsRepo.settings.map { it.onDeviceAi }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    init {
+        if (Features.ON_DEVICE_AI) viewModelScope.launch { _onDeviceStatus.value = onDevice.status() }
+    }
+
+    fun setOnDeviceEnabled(enabled: Boolean) = viewModelScope.launch { settingsRepo.setOnDeviceAi(enabled) }
+
+    /** Android (AICore) fetches the model; VoLab sends nothing itself. */
+    fun downloadOnDeviceModel() = viewModelScope.launch {
+        _onDeviceStatus.value = OnDeviceAiStatus.DOWNLOADING
+        runCatching { onDevice.download().collect { _onDeviceProgress.value = it } }
+        _onDeviceProgress.value = null
+        _onDeviceStatus.value = onDevice.status()
+    }
 
     private val _test = MutableStateFlow<TestState>(TestState.Idle)
     val test: StateFlow<TestState> = _test
@@ -152,6 +182,9 @@ class ParentAiViewModel @Inject constructor(
 fun ParentAiScreen(onBack: () -> Unit, vm: ParentAiViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val test by vm.test.collectAsStateWithLifecycle()
+    val onDeviceStatus by vm.onDeviceStatus.collectAsStateWithLifecycle()
+    val onDeviceProgress by vm.onDeviceProgress.collectAsStateWithLifecycle()
+    val onDeviceEnabled by vm.onDeviceEnabled.collectAsStateWithLifecycle()
     val st = state ?: return
     val s = st.settings
     var confirmOff by rememberSaveable { mutableStateOf(false) }
@@ -161,6 +194,17 @@ fun ParentAiScreen(onBack: () -> Unit, vm: ParentAiViewModel = hiltViewModel()) 
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            if (Features.ON_DEVICE_AI) {
+                OnDeviceAiCard(
+                    status = onDeviceStatus,
+                    progress = onDeviceProgress,
+                    enabled = onDeviceEnabled,
+                    onEnabled = vm::setOnDeviceEnabled,
+                    onDownload = vm::downloadOnDeviceModel,
+                )
+                HorizontalDivider()
+                Text(stringResource(R.string.ai_online_heading), style = MaterialTheme.typography.titleLarge)
+            }
             if (!s.aiConsentGiven) {
                 ConsentSection(onConsent = vm::giveConsent)
             } else {
@@ -577,4 +621,50 @@ private fun TestSection(state: TestState, enabled: Boolean, onTest: () -> Unit) 
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+/**
+ * Tier 2: the AI built into some phones (Gemini Nano). Local like the rest of the offline import, so no consent screen;
+ * only an on/off switch and, if Android has not fetched the model yet, a download button.
+ */
+@Composable
+private fun OnDeviceAiCard(
+    status: OnDeviceAiStatus?,
+    progress: Float?,
+    enabled: Boolean,
+    onEnabled: (Boolean) -> Unit,
+    onDownload: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.ondevice_title), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.ondevice_text), style = MaterialTheme.typography.bodyMedium)
+        when (status) {
+            null -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            OnDeviceAiStatus.UNSUPPORTED -> Text(
+                stringResource(R.string.ondevice_unsupported),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            else -> {
+                SwitchRow(stringResource(R.string.ondevice_switch), stringResource(R.string.ondevice_switch_desc), enabled, onEnabled)
+                when (status) {
+                    OnDeviceAiStatus.READY -> Text(stringResource(R.string.ondevice_ready), style = MaterialTheme.typography.bodyMedium)
+                    OnDeviceAiStatus.DOWNLOADING -> {
+                        Text(stringResource(R.string.ondevice_downloading), style = MaterialTheme.typography.bodyMedium)
+                        if (progress != null) {
+                            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                        } else {
+                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                        }
+                    }
+                    else -> {
+                        Text(stringResource(R.string.ondevice_downloadable), style = MaterialTheme.typography.bodyMedium)
+                        OutlinedButton(onClick = onDownload, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.ondevice_download))
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

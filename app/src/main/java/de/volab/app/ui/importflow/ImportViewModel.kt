@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import de.volab.app.Features
 import de.volab.app.data.db.BatchEntity
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.repo.LibraryRepository
@@ -28,6 +29,9 @@ import de.volab.app.domain.csv.CsvCodec
 import de.volab.app.domain.offline.ColumnMapping
 import de.volab.app.domain.offline.OfflineExtractor
 import de.volab.app.domain.offline.OfflineResult
+import de.volab.app.domain.offline.OnDeviceAiStatus
+import de.volab.app.domain.offline.OnDeviceLlm
+import de.volab.app.domain.offline.OnDeviceRefiner
 import de.volab.app.ocr.TextScanner
 import de.volab.app.privacy.Box
 import de.volab.app.privacy.ImageTools
@@ -42,8 +46,12 @@ import de.volab.app.ui.nav.ImportSource
 import de.volab.app.ui.nav.NO_ID
 import java.io.File
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,8 +69,8 @@ sealed interface ImportStep {
 
     data object Redacting : ImportStep
 
-    /** Offline recognition (Tier 1/2) on the device. */
-    data object Analyzing : ImportStep
+    /** Offline recognition on the device. [onDeviceAi]: Tier 1 is done, the on-device AI (Tier 2) reads it again. */
+    data class Analyzing(val onDeviceAi: Boolean = false) : ImportStep
 
     /** Shows exactly what will be sent. [lines] with [excludedLines] apply to TEXT_ONLY. */
     data class Preview(
@@ -114,6 +122,8 @@ class ImportViewModel @Inject constructor(
     private val extractor: VocabExtractor,
     private val scanner: TextScanner,
     private val offlineExtractor: OfflineExtractor,
+    private val onDeviceAi: OnDeviceLlm,
+    private val refiner: OnDeviceRefiner,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<ImportRoute>()
     val source = ImportSource.valueOf(route.source)
@@ -204,23 +214,65 @@ class ImportViewModel @Inject constructor(
     // --- Offline (Tier 1) ----------------------------------------------------------------------
     /** Nothing is sent: OCR, layout and language identification all run on the device. No redaction needed. */
     private fun analyzeOffline(image: Bitmap, left: Int, top: Int, right: Int, bottom: Int) {
-        _step.value = ImportStep.Analyzing
+        _step.value = ImportStep.Analyzing()
         job = viewModelScope.launch {
-            runCatching {
+            val lang = language
+            val src = lang?.sourceLocale ?: "und"
+            val tgt = lang?.targetLocale ?: "und"
+            val scanned = runCatching {
                 val cropped = withContext(Dispatchers.Default) { ImageTools.crop(image, left, top, right, bottom) }
                 val page = scanner.scan(cropped)
-                val lang = language
-                offlineExtractor.extract(page, lang?.sourceLocale ?: "und", lang?.targetLocale ?: "und")
+                Triple(cropped, page, offlineExtractor.extract(page, src, tgt))
+            }.getOrElse {
+                if (it is CancellationException) throw it
+                _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_scan, canRetry = false)
+                return@launch
             }
-                .onSuccess { result ->
-                    if (result.candidates().isEmpty()) {
-                        _step.value = ImportStep.Failed(de.volab.app.R.string.import_offline_nothing, canRetry = false)
-                    } else {
-                        showOffline(result, result.mapping, ImportTier.OFFLINE)
-                    }
+            val (cropped, page, tier1) = scanned
+            // Tier 2: only if built in, switched on and the model is already on the device. Any problem → Tier 1.
+            val refined = if (Features.ON_DEVICE_AI &&
+                settings.settings.first().onDeviceAi &&
+                onDeviceAi.status() == OnDeviceAiStatus.READY
+            ) {
+                _step.value = ImportStep.Analyzing(onDeviceAi = true)
+                val jpeg = withContext(Dispatchers.Default) { ImageTools.toUploadJpeg(cropped) }
+                val refining = async { refiner.refine(page, tier1, src, tgt, jpeg) }
+                refineJob = refining
+                runCatching { refining.await() }.getOrNull()
+            } else {
+                null
+            }
+            refineJob = null
+            ensureActive() // "Skip" cancels only the AI; leaving the screen cancels everything.
+            when {
+                refined != null -> {
+                    val swapped = lang != null &&
+                        ReviewLogic.looksSwapped(refined.sourceLocale, refined.targetLocale, lang.sourceLocale, lang.targetLocale)
+                    val rows = ReviewLogic.fromCandidates(refined.candidates)
+                    val existing = library.getVocabForLanguage(route.languageId)
+                    // The Tier 1 scan stays attached: "Columns" switches back to the rule-based reading.
+                    _step.value = ImportStep.Review(
+                        ReviewLogic.markDuplicates(rows, existing),
+                        swapped,
+                        fromCsv = false,
+                        tier = ImportTier.ON_DEVICE_AI,
+                        offline = tier1,
+                        mapping = tier1.mapping,
+                    )
                 }
-                .onFailure { _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_scan, canRetry = false) }
+                tier1.candidates().isEmpty() ->
+                    _step.value =
+                        ImportStep.Failed(de.volab.app.R.string.import_offline_nothing, canRetry = false)
+                else -> showOffline(tier1, tier1.mapping, ImportTier.OFFLINE)
+            }
         }
+    }
+
+    private var refineJob: Deferred<Extraction?>? = null
+
+    /** "Skip": stop waiting for the on-device AI and show what the rules found. */
+    fun skipOnDeviceAi() {
+        refineJob?.cancel()
     }
 
     private suspend fun showOffline(result: OfflineResult, mapping: ColumnMapping?, tier: ImportTier) {
@@ -233,7 +285,8 @@ class ImportViewModel @Inject constructor(
     fun remapColumns(mapping: ColumnMapping) {
         val r = _step.value as? ImportStep.Review ?: return
         val offline = r.offline ?: return
-        viewModelScope.launch { showOffline(offline, mapping, r.tier ?: ImportTier.OFFLINE) }
+        // Always the rule-based reading: the mapping belongs to the Tier 1 columns.
+        viewModelScope.launch { showOffline(offline, mapping, ImportTier.OFFLINE) }
     }
 
     fun addManualBox(box: Box) {

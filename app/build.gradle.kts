@@ -31,6 +31,8 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "de.volab.app.HiltTestRunner"
+        // Tier 2 (on-device AI, Gemini Nano): alpha/beta API, so it can be switched off for a build in one place.
+        buildConfigField("boolean", "ON_DEVICE_AI", "true")
     }
 
     // Addendum 01 §4: `full` = with online AI (Tier 3) and INTERNET; `offline` = neither, verifiably no network.
@@ -175,6 +177,8 @@ dependencies {
     implementation(libs.mlkit.face.detection)
     // Offline import: which column is which language (bundled model, no download).
     implementation(libs.mlkit.language.id)
+    // Tier 2 (Addendum 01): Gemini Nano on the device via AICore. Behind OnDeviceLlm and Features.ON_DEVICE_AI.
+    implementation(libs.mlkit.genai.prompt)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

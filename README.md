@@ -94,6 +94,9 @@ Was die automatischen Tests nicht abdecken:
    Spalten, mit Lautschrift, Überschrift und Seitenzahl). Prüfen: Spalten richtig zugeordnet (sonst „Spalten“
    antippen), Lautschrift und Seitenzahl weg, mehrzeilige Einträge zusammengefasst, unsichere Zeilen gelb markiert.
    Im Flugmodus muss das genauso gehen.
+   **Mit Gemini Nano (z. B. Pixel 10):** Einstellungen → KI-Import → „KI auf dem Gerät“: Status „Bereit“ (sonst
+   „KI herunterladen“). Dann Foto-Import: kurz „Die KI auf dem Gerät liest …“, im Prüfen-Schritt „Erkannt auf dem
+   Gerät mit KI (offline)“. Mit „Überspringen“ und mit ausgeschaltetem Schalter vergleichen.
 5. **KI-Import** (eigener Schlüssel von OpenRouter/EUrouter oder eine KI-App wie ChatGPT mit Abo):
    - Einstellungen → KI-Import → Hinweise lesen („Mehr“) → erlauben → Dienst wählen → Schlüssel für diesen Dienst
      eintragen → „Verbindung testen“. Zweiten Dienst wählen, Schlüssel eintragen, hin- und herwechseln.

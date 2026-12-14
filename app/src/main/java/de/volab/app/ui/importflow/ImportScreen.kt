@@ -126,7 +126,13 @@ fun ImportScreen(onClose: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                 )
                 is ImportStep.Crop -> CropStep(s, vm)
                 ImportStep.Redacting -> Progress(stringResource(R.string.import_redacting), stringResource(R.string.import_redacting_local))
-                ImportStep.Analyzing -> Progress(stringResource(R.string.import_analyzing), stringResource(R.string.import_analyzing_local))
+                is ImportStep.Analyzing -> if (s.onDeviceAi) {
+                    Progress(stringResource(R.string.import_analyzing_ai), stringResource(R.string.import_analyzing_local)) {
+                        TextButton(onClick = vm::skipOnDeviceAi) { Text(stringResource(R.string.import_analyzing_skip)) }
+                    }
+                } else {
+                    Progress(stringResource(R.string.import_analyzing), stringResource(R.string.import_analyzing_local))
+                }
                 is ImportStep.Preview -> PreviewStep(s, vm, onCancel = close)
                 is ImportStep.Handoff -> HandoffStep(s, vm, onCancel = close)
                 ImportStep.Sending -> Progress(stringResource(R.string.import_sending), stringResource(R.string.import_sending_hint))
@@ -139,7 +145,7 @@ fun ImportScreen(onClose: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
 }
 
 @Composable
-private fun Progress(text: String, sub: String? = null) {
+private fun Progress(text: String, sub: String? = null, action: @Composable () -> Unit = {}) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -148,6 +154,7 @@ private fun Progress(text: String, sub: String? = null) {
         CircularProgressIndicator()
         Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
         if (sub != null) Text(sub, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        action()
     }
 }
 
