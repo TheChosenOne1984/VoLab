@@ -255,8 +255,9 @@ private fun ConsentSection(onConsent: () -> Unit) {
     Text(stringResource(R.string.ai_consent_title), style = MaterialTheme.typography.headlineSmall)
     NoticeCard(
         title = stringResource(R.string.ai_consent_card_title),
-        short = stringResource(R.string.ai_consent_short),
-        details = stringResource(R.string.ai_consent_details),
+        // Without online AI in this build (`offline` flavor) only the hand-over to an AI app exists.
+        short = stringResource(if (Features.ONLINE_AI) R.string.ai_consent_short else R.string.ai_consent_short_app),
+        details = stringResource(if (Features.ONLINE_AI) R.string.ai_consent_details else R.string.ai_consent_details_app),
     )
     NoticeCard(
         title = stringResource(R.string.ai_local_first_title),

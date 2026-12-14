@@ -23,7 +23,13 @@ Drittanbieter schickt, sind ein Grenzfall – hier ist die vorsichtige Angabe em
 
 ML Kit: Der Upload-Weg für Googles Nutzungsstatistiken („datatransport“, Backend CCT) ist per Manifest entfernt; die
 Statistiken werden auf dem Gerät verworfen (geprüft: Logcat meldet „Transport backend 'cct' is not registered“, ein
-Unit-Test prüft das zusammengeführte Manifest). Daher keine Diagnosedaten-Angabe mehr.
+Unit-Test prüft das zusammengeführte Manifest). Daher keine Diagnosedaten-Angabe mehr. Das gilt auch für die
+ML-Kit-GenAI-Bibliothek (KI auf dem Gerät, gleicher Transport).
+
+Foto-Import in drei Stufen (für die Datenschutzerklärung und die Beschreibung im Store): 1. offline mit ML Kit,
+2. offline mit der KI des Geräts (Gemini Nano über AICore), 3. optional Online-KI. **Stufe 1 und 2 übertragen nichts**
+und sind daher keine Erhebung im Sinne von Play. Nur Stufe 3 (bzw. die Übergabe an eine KI-App) führt zu den
+Angaben oben.
 
 Nicht erhoben: Name (bleibt lokal), Standort, Kontakte, Geräte-IDs, Werbe-ID (entfernt), Finanzdaten, Gesundheit,
 Nachrichten, Dateien, Kalender, Web-Verlauf.
@@ -40,7 +46,8 @@ Nachrichten, Dateien, Kalender, Web-Verlauf.
 
 ## Berechtigungen im fertigen Manifest
 
-`CAMERA`, `INTERNET` (nur `full`), `RECORD_AUDIO`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_NETWORK_STATE`, App-interne
+`CAMERA`, `INTERNET` (nur `full`), `RECORD_AUDIO`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_NETWORK_STATE`,
+`com.google.android.apps.aicore.service.BIND_SERVICE` (KI auf dem Gerät), App-interne
 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Begründungen in `docs/DECISIONS.md`.
 
 ## Vor dem ersten Release

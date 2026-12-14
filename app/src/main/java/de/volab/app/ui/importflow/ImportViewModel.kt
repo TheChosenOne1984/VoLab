@@ -18,6 +18,7 @@ import de.volab.app.data.secure.PinManager
 import de.volab.app.data.settings.AiKeyStore
 import de.volab.app.data.settings.AiProfile
 import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.domain.ai.AiBlockReason
 import de.volab.app.domain.ai.AiImportMode
 import de.volab.app.domain.ai.Extraction
 import de.volab.app.domain.ai.ExtractionInput
@@ -149,7 +150,9 @@ class ImportViewModel @Inject constructor(
         private set
 
     private var language: LanguageEntity? = null
-    private var mode: AiImportMode = AiImportMode.TextOnly
+
+    /** Blocked until the settings are read: nothing may be offered for sending before the checks ran. */
+    private var mode: AiImportMode = AiImportMode.Blocked(AiBlockReason.LEARNER_OFF)
     private var lastInput: ExtractionInput? = null
     private var job: Job? = null
 
@@ -196,7 +199,8 @@ class ImportViewModel @Inject constructor(
     // --- Crop + privacy pass ---------------------------------------------------------------
     fun onCropped(left: Int, top: Int, right: Int, bottom: Int) {
         val s = _step.value as? ImportStep.Crop ?: return
-        if (!route.online) {
+        // Online only if it is (still) allowed and set up; otherwise the photo is simply read on the device.
+        if (!route.online || mode is AiImportMode.Blocked) {
             analyzeOffline(s.image, left, top, right, bottom)
             return
         }

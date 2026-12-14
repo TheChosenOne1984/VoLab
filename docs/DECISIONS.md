@@ -160,6 +160,21 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 - **Nicht getestet auf echter Hardware mit Gemini Nano** (der Emulator hat es nicht, auf Kais Handy laufen keine
   Tests, weil sie App-Daten löschen). Manuell prüfen, siehe README.
 
+### M4c – Online-KI (Stufe 3)
+
+- **Die bestehende Online-KI ist Stufe 3** und bleibt, wie sie war (Schwärzen, Vorschau, „Nur Text“/„Foto“,
+  Anbieter ohne Datenspeicherung). Neu: Sie kommt nur zum Zug, wenn (a) Einwilligung und Schlüssel da sind bzw. die
+  KI-App gewählt ist, (b) die Person „Online-KI erlaubt“ hat und (c) beim Import „Online-KI (genauer)“ gewählt wurde.
+  Die Wahl wird pro Person gemerkt (seit M4a).
+- **Doppelte Absicherung:** Der Import beginnt mit „gesperrt“, bis die Regeln geprüft sind; ist Online-KI zum
+  Zeitpunkt des Zuschnitts nicht (mehr) erlaubt, liest die App das Foto einfach offline. Ein Senden ohne gültige
+  Regeln ist damit auch bei einem veralteten Navigationsziel ausgeschlossen.
+- **Texte:** „KI-Import erlauben?“ heißt jetzt „Online-KI erlauben?“, weil es auch KI auf dem Gerät gibt.
+  „Ohne Online-KI geht es auch“ nennt den Offline-Foto-Import. In der `offline`-Version erklärt die Einwilligung
+  nur die Übergabe an eine KI-App (VoLab sendet nichts, die gewählte App schon) statt OpenRouter.
+- **Datenschutztexte** (App „Über VoLab & Datenschutz“, `PRIVACY.md`, Play-Notizen) beschreiben die drei Stufen und
+  sagen ausdrücklich, dass Stufe 1 und 2 nichts übertragen (Addendum §6).
+
 ## Architektur & Projekt
 
 - **Ein Gradle-Modul (`app`).** Paketstruktur `data/ domain/ privacy/ ui/ di/` trennt die Schichten. Mehrere Module

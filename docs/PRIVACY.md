@@ -21,6 +21,20 @@ dafür liegt im geschützten Schlüsselspeicher von Android.
 
 Fotos werden nicht gespeichert. Android-Cloud-Backups sind für VoLab ausgeschaltet.
 
+## Wie VoLab Fotos von Vokabellisten liest
+
+Es gibt drei Stufen. Die ersten beiden senden **nie** etwas:
+
+1. **Offline (Standard):** Texterkennung und Spaltenerkennung laufen mit Google ML Kit auf dem Gerät. Das geht
+   auch im Flugmodus.
+2. **Offline mit KI auf dem Gerät:** Hat das Handy eine eingebaute KI (Gemini Nano), liest sie die Seite noch einmal.
+   Auch das läuft nur auf dem Gerät. Abschaltbar in den Einstellungen.
+3. **Online-KI (freiwillig):** Nur wenn sie in den Einstellungen erlaubt und eingerichtet ist, für die Person
+   freigeschaltet ist und beim Import „Online-KI (genauer)“ gewählt wird. Was dann gesendet wird, steht im nächsten
+   Abschnitt.
+
+Im Prüfen-Schritt steht immer, welche Stufe die Vokabeln erkannt hat.
+
 ## Was kann das Gerät verlassen?
 
 Ab Werk **nichts**. Nur diese drei Dinge, und nur wenn sie jemand in den Einstellungen bewusst einschaltet:
