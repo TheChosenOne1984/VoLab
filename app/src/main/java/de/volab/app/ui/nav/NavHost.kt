@@ -85,7 +85,7 @@ fun VoLabNavHost() {
                 onBack = { nav.popBackStack() },
                 onGarden = { nav.navigate(GardenRoute(it)) },
                 onLearn = { lang, batch -> nav.navigate(LearnSetupRoute(lang, batch)) },
-                onImport = { lang, batch, source -> nav.navigate(ImportRoute(lang, batch, source.name)) },
+                onImport = { lang, batch, source, online -> nav.navigate(ImportRoute(lang, batch, source.name, online)) },
             )
         }
         composable<LearnSetupRoute> {

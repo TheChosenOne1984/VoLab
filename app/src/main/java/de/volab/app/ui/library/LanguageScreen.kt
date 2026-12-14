@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
@@ -41,6 +43,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.layout.AnimatedPane
@@ -90,7 +95,7 @@ fun LanguageScreen(
     onBack: () -> Unit,
     onGarden: (languageId: Long) -> Unit,
     onLearn: (languageId: Long, batchId: Long) -> Unit,
-    onImport: (languageId: Long, batchId: Long, source: ImportSource) -> Unit,
+    onImport: (languageId: Long, batchId: Long, source: ImportSource, online: Boolean) -> Unit,
     viewModel: LanguageViewModel = hiltViewModel(),
 ) {
     val language by viewModel.language.collectAsStateWithLifecycle()
@@ -99,6 +104,7 @@ fun LanguageScreen(
     val vocab by viewModel.vocab.collectAsStateWithLifecycle()
     val aiMode by viewModel.aiMode.collectAsStateWithLifecycle()
     val importEnabled by viewModel.importEnabled.collectAsStateWithLifecycle()
+    val lastOnline by viewModel.lastImportOnline.collectAsStateWithLifecycle()
     val ttsHint by viewModel.ttsHint.collectAsStateWithLifecycle()
     val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
     val scope = rememberCoroutineScope()
@@ -155,10 +161,12 @@ fun LanguageScreen(
     if (showImport) {
         ImportChooserDialog(
             aiMode = aiMode,
+            lastOnline = lastOnline,
             onDismiss = { showImport = false },
-            onChoose = { source ->
+            onChoose = { source, online ->
                 showImport = false
-                onImport(lang.id, selected?.id ?: NO_ID, source)
+                if (source != ImportSource.CSV) viewModel.rememberImportChoice(online)
+                onImport(lang.id, selected?.id ?: NO_ID, source, online)
             },
         )
     }
@@ -557,38 +565,67 @@ fun VocabEditDialog(
     )
 }
 
+/**
+ * Addendum 01: photo import always works offline. "Online-KI (genauer)" is offered only when it is set up and
+ * allowed for this learner; the last choice is remembered per learner.
+ */
 @Composable
-private fun ImportChooserDialog(aiMode: AiImportMode, onDismiss: () -> Unit, onChoose: (ImportSource) -> Unit) {
-    val aiAllowed = aiMode !is AiImportMode.Blocked
+private fun ImportChooserDialog(
+    aiMode: AiImportMode,
+    lastOnline: Boolean,
+    onDismiss: () -> Unit,
+    onChoose: (ImportSource, Boolean) -> Unit,
+) {
+    val onlinePossible = aiMode !is AiImportMode.Blocked
+    var online by rememberSaveable { mutableStateOf(lastOnline && onlinePossible) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.import_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ImportOption(Icons.Filled.CameraAlt, stringResource(R.string.import_camera), aiAllowed) { onChoose(ImportSource.CAMERA) }
-                ImportOption(Icons.Filled.Image, stringResource(R.string.import_gallery), aiAllowed) { onChoose(ImportSource.GALLERY) }
-                if (aiMode is AiImportMode.Blocked) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onlinePossible) {
+                    val options = listOf(R.string.import_mode_offline, R.string.import_mode_online)
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        options.forEachIndexed { i, label ->
+                            SegmentedButton(
+                                selected = online == (i == 1),
+                                onClick = { online = i == 1 },
+                                shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                            ) { Text(stringResource(label)) }
+                        }
+                    }
+                }
+                Text(
+                    stringResource(
+                        when {
+                            !online -> R.string.import_offline_short
+                            aiMode is AiImportMode.Image -> R.string.ai_mode_image_short
+                            else -> R.string.ai_mode_text_short
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                ImportOption(Icons.Filled.CameraAlt, stringResource(R.string.import_camera), true) { onChoose(ImportSource.CAMERA, online) }
+                ImportOption(Icons.Filled.Image, stringResource(R.string.import_gallery), true) { onChoose(ImportSource.GALLERY, online) }
+                // Online AI is half set up: say what is missing, without pushing. "All local" (the default) stays quiet.
+                val missing = (aiMode as? AiImportMode.Blocked)?.reason?.let {
+                    when (it) {
+                        AiBlockReason.LEARNER_OFF -> R.string.ai_blocked_learner
+                        AiBlockReason.NO_CONSENT -> R.string.ai_blocked_consent
+                        AiBlockReason.NO_API_KEY -> R.string.ai_blocked_key
+                        AiBlockReason.PRIVACY_LOCAL_ONLY -> null
+                    }
+                }
+                if (missing != null) {
                     Text(
-                        stringResource(
-                            when (aiMode.reason) {
-                                AiBlockReason.LEARNER_OFF -> R.string.ai_blocked_learner
-                                AiBlockReason.PRIVACY_LOCAL_ONLY -> R.string.ai_blocked_local_only
-                                AiBlockReason.NO_CONSENT -> R.string.ai_blocked_consent
-                                AiBlockReason.NO_API_KEY -> R.string.ai_blocked_key
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    Text(
-                        stringResource(if (aiMode is AiImportMode.Image) R.string.ai_mode_image_short else R.string.ai_mode_text_short),
-                        style = MaterialTheme.typography.bodyMedium,
+                        stringResource(missing),
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 HorizontalDivider()
-                ImportOption(Icons.Filled.Description, stringResource(R.string.import_csv), true) { onChoose(ImportSource.CSV) }
+                ImportOption(Icons.Filled.Description, stringResource(R.string.import_csv), true) { onChoose(ImportSource.CSV, false) }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },

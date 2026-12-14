@@ -25,6 +25,10 @@ import de.volab.app.domain.ai.LlmJsonParser
 import de.volab.app.domain.ai.Prompts
 import de.volab.app.domain.ai.VocabExtractor
 import de.volab.app.domain.csv.CsvCodec
+import de.volab.app.domain.offline.ColumnMapping
+import de.volab.app.domain.offline.OfflineExtractor
+import de.volab.app.domain.offline.OfflineResult
+import de.volab.app.ocr.TextScanner
 import de.volab.app.privacy.Box
 import de.volab.app.privacy.ImageTools
 import de.volab.app.privacy.OcrJson
@@ -57,6 +61,9 @@ sealed interface ImportStep {
 
     data object Redacting : ImportStep
 
+    /** Offline recognition (Tier 1/2) on the device. */
+    data object Analyzing : ImportStep
+
     /** Shows exactly what will be sent. [lines] with [excludedLines] apply to TEXT_ONLY. */
     data class Preview(
         val redaction: RedactionResult,
@@ -76,10 +83,24 @@ sealed interface ImportStep {
 
     data class Failed(val messageRes: Int, val canRetry: Boolean, val detail: String? = null) : ImportStep
 
-    data class Review(val rows: List<ReviewRow>, val swappedHint: Boolean = false, val fromCsv: Boolean = false) : ImportStep
+    /**
+     * [tier] says how the words were found (null for CSV). [offline] keeps the analysed layout, so the user can
+     * map the columns differently without scanning again.
+     */
+    data class Review(
+        val rows: List<ReviewRow>,
+        val swappedHint: Boolean = false,
+        val fromCsv: Boolean = false,
+        val tier: ImportTier? = null,
+        val offline: OfflineResult? = null,
+        val mapping: ColumnMapping? = null,
+    ) : ImportStep
 
     data class Saved(val count: Int) : ImportStep
 }
+
+/** Which tier found the words (Addendum 01 §3), shown in the review. */
+enum class ImportTier { OFFLINE, ON_DEVICE_AI, ONLINE }
 
 @HiltViewModel
 class ImportViewModel @Inject constructor(
@@ -91,6 +112,8 @@ class ImportViewModel @Inject constructor(
     private val pins: PinManager,
     private val redactor: Redactor,
     private val extractor: VocabExtractor,
+    private val scanner: TextScanner,
+    private val offlineExtractor: OfflineExtractor,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<ImportRoute>()
     val source = ImportSource.valueOf(route.source)
@@ -163,6 +186,10 @@ class ImportViewModel @Inject constructor(
     // --- Crop + privacy pass ---------------------------------------------------------------
     fun onCropped(left: Int, top: Int, right: Int, bottom: Int) {
         val s = _step.value as? ImportStep.Crop ?: return
+        if (!route.online) {
+            analyzeOffline(s.image, left, top, right, bottom)
+            return
+        }
         _step.value = ImportStep.Redacting
         job = viewModelScope.launch {
             runCatching {
@@ -172,6 +199,41 @@ class ImportViewModel @Inject constructor(
                 .onSuccess { _step.value = ImportStep.Preview(it, mode) }
                 .onFailure { _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_redact, canRetry = false) }
         }
+    }
+
+    // --- Offline (Tier 1) ----------------------------------------------------------------------
+    /** Nothing is sent: OCR, layout and language identification all run on the device. No redaction needed. */
+    private fun analyzeOffline(image: Bitmap, left: Int, top: Int, right: Int, bottom: Int) {
+        _step.value = ImportStep.Analyzing
+        job = viewModelScope.launch {
+            runCatching {
+                val cropped = withContext(Dispatchers.Default) { ImageTools.crop(image, left, top, right, bottom) }
+                val page = scanner.scan(cropped)
+                val lang = language
+                offlineExtractor.extract(page, lang?.sourceLocale ?: "und", lang?.targetLocale ?: "und")
+            }
+                .onSuccess { result ->
+                    if (result.candidates().isEmpty()) {
+                        _step.value = ImportStep.Failed(de.volab.app.R.string.import_offline_nothing, canRetry = false)
+                    } else {
+                        showOffline(result, result.mapping, ImportTier.OFFLINE)
+                    }
+                }
+                .onFailure { _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_scan, canRetry = false) }
+        }
+    }
+
+    private suspend fun showOffline(result: OfflineResult, mapping: ColumnMapping?, tier: ImportTier) {
+        val rows = ReviewLogic.fromScored(result.candidates(mapping))
+        val existing = library.getVocabForLanguage(route.languageId)
+        _step.value = ImportStep.Review(ReviewLogic.markDuplicates(rows, existing), tier = tier, offline = result, mapping = mapping)
+    }
+
+    /** The user picked other columns as source/target in the review: rebuild the rows from the same scan. */
+    fun remapColumns(mapping: ColumnMapping) {
+        val r = _step.value as? ImportStep.Review ?: return
+        val offline = r.offline ?: return
+        viewModelScope.launch { showOffline(offline, mapping, r.tier ?: ImportTier.OFFLINE) }
     }
 
     fun addManualBox(box: Box) {
@@ -318,12 +380,12 @@ class ImportViewModel @Inject constructor(
         val lang = language
         val swapped = lang != null &&
             ReviewLogic.looksSwapped(extraction.sourceLocale, extraction.targetLocale, lang.sourceLocale, lang.targetLocale)
-        showReview(ReviewLogic.fromCandidates(extraction.candidates), swapped, fromCsv = false)
+        showReview(ReviewLogic.fromCandidates(extraction.candidates), swapped, fromCsv = false, tier = ImportTier.ONLINE)
     }
 
-    private suspend fun showReview(rows: List<ReviewRow>, swapped: Boolean, fromCsv: Boolean) {
+    private suspend fun showReview(rows: List<ReviewRow>, swapped: Boolean, fromCsv: Boolean, tier: ImportTier? = null) {
         val existing = library.getVocabForLanguage(route.languageId)
-        _step.value = ImportStep.Review(ReviewLogic.markDuplicates(rows, existing), swapped, fromCsv)
+        _step.value = ImportStep.Review(ReviewLogic.markDuplicates(rows, existing), swapped, fromCsv, tier)
     }
 
     private fun updateRows(block: (List<ReviewRow>) -> List<ReviewRow>) {
@@ -335,7 +397,8 @@ class ImportViewModel @Inject constructor(
 
     /** Saves a row from the edit dialog; text changes can create or resolve duplicates. */
     fun saveRow(row: ReviewRow) {
-        editRow(row)
+        // Checked by the user: no longer "unsure".
+        editRow(row.copy(lowConfidence = false))
         recheckDuplicates()
     }
 

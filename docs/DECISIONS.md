@@ -82,6 +82,46 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 - **CI:** `.github/workflows/build.yml` baut und prüft beide Flavors (es gibt noch kein Remote; die Datei liegt
   bereit).
 
+### M4a – Offline-Erkennung (Stufe 1)
+
+- **Offline ist der Standard beim Foto-Import.** Kamera/Galerie → Zuschnitt → ML-Kit-Texterkennung → Layout-Analyse
+  → ML-Kit-Spracherkennung je Spalte → Prüfen. Kein Netz, keine Vorschau „das wird gesendet“, kein PIN. Das
+  Import-Fenster bietet „Offline“ / „Online-KI (genauer)“ nur an, wenn Online-KI für diese Person erlaubt und
+  eingerichtet ist; die letzte Wahl wird pro Person gemerkt (beim Tippen auf Kamera/Galerie, CSV zählt nicht).
+  Ist Online-KI halb eingerichtet (Person nicht freigeschaltet, keine Einwilligung, kein Schlüssel), steht dort ein
+  kurzer Hinweis, was fehlt. Im Standardzustand („alles lokal“) kein Hinweis – niemand soll zur Cloud gedrängt werden.
+- **Layout-Heuristik statt Tabellenmodell** (`domain/offline/LayoutAnalyzer`, reines Kotlin, ohne Android):
+  1. Schräglage: Median der Zeilenwinkel von ML Kit, alle Kästen zurückdrehen (die echte Worthöhe wird aus dem
+     achsenparallelen Rahmen zurückgerechnet).
+  2. Zellen: Eine Zeile wird an großen Lücken (> 1,6 × Schrifthöhe) und an Trennern (`–`, `-`, `=`, `:`, `→`, `|`, …)
+     geteilt.
+  3. Reihen: Zellen, deren Mitten weniger als 0,55 Zeilenhöhen auseinanderliegen, bilden eine Reihe.
+  4. Spalten: freie Streifen („Gassen“), die von höchstens 12 % der Reihen überdeckt werden. Listen mit Trennern
+     („dog – Hund“) haben keine sauberen Spalten; dann entscheidet die Position in der Reihe.
+  5. Spaltenart: Lautschrift (IPA-Zeichen, `[…]`/`/…/`), Beispielsätze (lang, Satzzeichen am Ende), Nummern.
+  6. Weg fallen Seitenzahlen, „Unit 3“/„Lektion 4“-Titel, Kopfzeilen („Englisch | Deutsch“) und Nummern vor dem Wort.
+  7. Mehrzeilige Einträge: Eine Reihe ohne Eintrag in der ersten Wortspalte, oder eine, die klein beginnt und dicht
+     unter der vorigen steht, wird angehängt.
+  Verworfen: ein Machine-Learning-Tabellenmodell (zusätzliches Modell, groß, nicht vorgegeben) und Tesseract
+  (nativ, größer, schlechter als ML Kit v2 bei Fotos; laut Addendum nur Erweiterungspunkt: `TextScanner` liefert ein
+  neutrales `OcrPage`, ein zweiter Scanner kann es genauso liefern).
+- **Spaltenzuordnung:** Für jede Wortspalte die Sprachwahrscheinlichkeiten von ML Kit Language ID (Text der Spalte
+  zusammengefügt – einzelne Wörter sind zu kurz). Bewertet werden alle Paare (Quelle, Ziel); kleiner Bonus für
+  „Quelle links“, weil das in Schulbüchern üblich ist. Ohne verwertbares Signal (z. B. zwei ähnliche Sprachen):
+  links = Wort, rechts = Übersetzung, Sicherheit 0,85 → Zeilen eher gelb. Der Nutzer kann im Prüfen-Schritt unter
+  „Spalten“ jede Spalte als Wort/Übersetzung/Ignorieren festlegen (Chips statt Segment-Knöpfen, weil
+  „Übersetzung“ sonst abgeschnitten wird).
+- **Sicherheit pro Zeile** = Mittel der ML-Kit-Konfidenz der Wörter × Abzüge (zusammengefügte Zeilen × 0,85, an
+  Trennern geteilt × 0,9) × Sicherheit der Spaltenzuordnung. Unter 0,6 wird die Zeile gelb hinterlegt (mit
+  TalkBack-Beschreibung) und oben steht ein Hinweis. Bearbeiten einer Zeile nimmt die Markierung weg.
+- **Neue Bibliothek `com.google.mlkit:language-id` 17.0.6** (gebündelt, ~1 MB Modell, keine Downloads). Wofür:
+  Spalten den Sprachen zuordnen. Warum: gleiche Familie wie die schon genutzte Texterkennung (gleiche Telemetrie-
+  Abschaltung greift), offline, klein. Verworfen: eigene Heuristik über Buchstabenhäufigkeiten (bei
+  Englisch/Deutsch machbar, bei Latein/Französisch/Spanisch unzuverlässig).
+- **Tests:** Synthetische OCR-Daten als JSON (`tools/ocr_fixtures.py` erzeugt sie, `src/test/resources/ocr/`):
+  zwei Spalten, drei Spalten mit Lautschrift, Trenner, mehrzeilig, schräg (7°), Beispielsätze, nummeriert. Dazu
+  ein End-to-End-Test auf dem Emulator mit echtem ML Kit (gezeichnetes Bild „Hund – dog“ … mit Überschrift).
+
 ## Architektur & Projekt
 
 - **Ein Gradle-Modul (`app`).** Paketstruktur `data/ domain/ privacy/ ui/ di/` trennt die Schichten. Mehrere Module
@@ -114,7 +154,8 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 | **Bouncy Castle (bcprov-jdk18on 1.87)** | Argon2id für den PIN-Hash | Android hat kein Argon2 eingebaut. Bouncy Castle ist die verbreitetste, aktiv gepflegte Java-Krypto-Bibliothek, reines Java (keine nativen Libs). Verworfen: PBKDF2 (eingebaut, aber bei kurzen PINs deutlich schwächer gegen GPU-Angriffe); argon2-jvm/libsodium (native Abhängigkeiten). |
 | androidx.biometric | Fingerabdruck/Gesicht für den Elternbereich | Kai: „wenn möglich biometrische Authentifizierung anbieten“ |
 | CameraX | Kamera | Vorgabe |
-| ML Kit Text Recognition v2 + Face Detection (gebündelt) | Schwärzen auf dem Gerät | Vorgabe; gebündelt = keine Modell-Downloads |
+| ML Kit Text Recognition v2 + Face Detection (gebündelt) | Schwärzen und Offline-Erkennung auf dem Gerät | Vorgabe; gebündelt = keine Modell-Downloads |
+| ML Kit Language ID (gebündelt) | Offline-Import: welche Spalte welche Sprache ist | Addendum 01; siehe M4a |
 | Robolectric, Truth, Turbine, MockWebServer, espresso-intents | nur Tests | Standardwerkzeuge; espresso-intents stubbt den System-Dateiauswahldialog im Import-Test |
 
 ## Datenschutz & Sicherheit
@@ -420,20 +461,22 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (143):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (157 `full`, 136 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
-  des Schwärz-Editors.
-- **Instrumentierte Tests (32):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  des Schwärz-Editors, Layout-Analyse und Spaltenzuordnung (OCR-Fixtures), Flavor-Prüfungen (kein INTERNET, kein
+  OkHttp im `offline`-Build), Netz-Wächter.
+- **Instrumentierte Tests (36):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
-  Datenschutz-Sperre des KI-Imports (3 Fälle), Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
+  Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
+  Spalten → Prüfen → Speichern), Onboarding ohne PIN, PIN entfernen, Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
   fast richtig/nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich, Latein in der
   Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen), Schwärz-Editor (Rechteck ab Aufsetzpunkt,
   Zeile antippen, Pinch-Zoom), Karteikarte per Wischen, „Los!“ ohne
   Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album, ein Schlüssel pro KI-Dienst (speichern, wechseln, beide bleiben erhalten), „Eigene KI-App“ (falsche PIN →
   nichts passiert, richtige PIN → Übergabe an Gemini abgefangen, Antwort einfügen → Prüfen → Speichern; braucht
   ein Emulator-Image mit Gemini). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
-- **Nicht automatisiert:** Kamera-/Galerie-Import mit echtem Foto (System-UI, Kamera-Hardware) – manuell testen, siehe
+- **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

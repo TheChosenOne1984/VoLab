@@ -4,9 +4,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Spellcheck
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.ViewColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -38,6 +41,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,11 +60,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -68,6 +76,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.volab.app.R
 import de.volab.app.data.db.BatchEntity
 import de.volab.app.domain.ai.AiImportMode
+import de.volab.app.domain.offline.ColumnKind
+import de.volab.app.domain.offline.ColumnMapping
+import de.volab.app.domain.offline.OfflineResult
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.ErrorDetails
 import de.volab.app.ui.common.KidTouchTarget
@@ -115,6 +126,7 @@ fun ImportScreen(onClose: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                 )
                 is ImportStep.Crop -> CropStep(s, vm)
                 ImportStep.Redacting -> Progress(stringResource(R.string.import_redacting), stringResource(R.string.import_redacting_local))
+                ImportStep.Analyzing -> Progress(stringResource(R.string.import_analyzing), stringResource(R.string.import_analyzing_local))
                 is ImportStep.Preview -> PreviewStep(s, vm, onCancel = close)
                 is ImportStep.Handoff -> HandoffStep(s, vm, onCancel = close)
                 ImportStep.Sending -> Progress(stringResource(R.string.import_sending), stringResource(R.string.import_sending_hint))
@@ -302,6 +314,7 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
     val lang = vm.languagePair()
     val included = s.rows.count { it.include && it.isValid }
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
+    var columns by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(),
@@ -311,6 +324,38 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
             item {
                 Text(stringResource(R.string.review_title), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.review_hint), style = MaterialTheme.typography.bodyMedium)
+            }
+            s.tier?.let { tier ->
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            stringResource(
+                                when (tier) {
+                                    ImportTier.OFFLINE -> R.string.review_tier_offline
+                                    ImportTier.ON_DEVICE_AI -> R.string.review_tier_ondevice
+                                    ImportTier.ONLINE -> R.string.review_tier_online
+                                },
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (s.offline != null && s.offline.layout.columns.size >= 2) {
+                            TextButton(onClick = { columns = true }) {
+                                Icon(Icons.Filled.ViewColumn, contentDescription = null)
+                                Spacer(Modifier.width(4.dp))
+                                Text(stringResource(R.string.review_columns))
+                            }
+                        }
+                    }
+                }
+            }
+            if (s.rows.any { it.lowConfidence }) {
+                item {
+                    Card(colors = CardDefaults.cardColors(containerColor = LowConfidenceColor)) {
+                        Text(stringResource(R.string.review_low_confidence), modifier = Modifier.padding(12.dp), color = Color.Black)
+                    }
+                }
             }
             item {
                 BatchPicker(batches, target, newName, onTarget = { vm.targetBatch.value = it }, onNewName = { vm.newBatchName.value = it })
@@ -349,6 +394,17 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
                 ReviewTableRow(row, onToggle = { vm.toggleInclude(row.key) }, onClick = { editing = row.key })
                 HorizontalDivider()
             }
+        }
+        if (columns && s.offline != null) {
+            ColumnsDialog(
+                offline = s.offline,
+                current = s.mapping,
+                onApply = {
+                    columns = false
+                    vm.remapColumns(it)
+                },
+                onDismiss = { columns = false },
+            )
         }
         val editRow = s.rows.firstOrNull { it.key == editing }
         if (editRow != null) {
@@ -440,10 +496,13 @@ private fun ReviewTableRow(row: ReviewRow, onToggle: () -> Unit, onClick: () -> 
     val dim = !row.include
     val textColor = if (dim) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
     val editLabel = stringResource(R.string.review_edit_row)
+    val unsure = stringResource(R.string.review_low_row)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .then(if (row.lowConfidence) Modifier.background(LowConfidenceColor.copy(alpha = 0.6f)) else Modifier)
+            .semantics { if (row.lowConfidence) stateDescription = unsure }
             .clickable(onClickLabel = editLabel, onClick = onClick)
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -571,4 +630,82 @@ private fun FixSuggestion(fix: String, onApply: () -> Unit) {
             TextButton(onClick = onApply) { Text(stringResource(R.string.review_apply_fix)) }
         }
     }
+}
+
+/** Soft yellow: readable in light and dark theme because the text on it is forced dark. */
+private val LowConfidenceColor = Color(0xFFFFF0A8)
+
+/** Lets the user decide which detected column is the word and which the translation (Addendum 01 §3). */
+@Composable
+private fun ColumnsDialog(offline: OfflineResult, current: ColumnMapping?, onApply: (ColumnMapping) -> Unit, onDismiss: () -> Unit) {
+    val text = offline.layout.textColumns
+    var source by rememberSaveable { mutableStateOf(current?.source ?: text.getOrNull(0)?.index ?: -1) }
+    var target by rememberSaveable { mutableStateOf(current?.target ?: text.getOrNull(1)?.index ?: -1) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.columns_title)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.columns_hint), style = MaterialTheme.typography.bodyMedium)
+                offline.layout.columns.forEachIndexed { n, col ->
+                    Column {
+                        Text(stringResource(R.string.column_n, n + 1), style = MaterialTheme.typography.titleSmall)
+                        Text(col.sample.ifEmpty { "–" }, style = MaterialTheme.typography.bodyMedium, maxLines = 2)
+                        when (col.kind) {
+                            ColumnKind.TEXT -> {
+                                val roles = listOf(R.string.column_role_source, R.string.column_role_target, R.string.column_role_ignore)
+                                val selected = when (col.index) {
+                                    source -> 0
+                                    target -> 1
+                                    else -> 2
+                                }
+                                // Chips wrap at large font sizes; three segmented buttons cut "Übersetzung" in half.
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    roles.forEachIndexed { i, label ->
+                                        FilterChip(
+                                            selected = selected == i,
+                                            onClick = {
+                                                when (i) {
+                                                    // Picking a role for a column takes it from the other one (swap).
+                                                    0 -> {
+                                                        if (target == col.index) target = source
+                                                        source = col.index
+                                                    }
+                                                    1 -> {
+                                                        if (source == col.index) source = target
+                                                        target = col.index
+                                                    }
+                                                    else -> {
+                                                        if (source == col.index) source = -1
+                                                        if (target == col.index) target = -1
+                                                    }
+                                                }
+                                            },
+                                            label = { Text(stringResource(label)) },
+                                            modifier = Modifier.semantics { role = Role.RadioButton },
+                                        )
+                                    }
+                                }
+                            }
+                            ColumnKind.PHONETIC -> KindNote(R.string.column_kind_phonetic)
+                            ColumnKind.EXAMPLE -> KindNote(R.string.column_kind_example)
+                            ColumnKind.NUMBER -> KindNote(R.string.column_kind_number)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onApply(ColumnMapping(source, target)) },
+                enabled = source >= 0 && target >= 0 && source != target,
+            ) { Text(stringResource(R.string.action_done)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+private fun KindNote(res: Int) {
+    Text(stringResource(res), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

@@ -173,6 +173,8 @@ dependencies {
 
     implementation(libs.mlkit.text.recognition)
     implementation(libs.mlkit.face.detection)
+    // Offline import: which column is which language (bundled model, no download).
+    implementation(libs.mlkit.language.id)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

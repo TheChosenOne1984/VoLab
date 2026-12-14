@@ -16,6 +16,8 @@ data class ReviewRow(
     /** AI spelling suggestion for [source] / [target] ("" = none). Shown, never applied automatically. */
     val sourceFix: String = "",
     val targetFix: String = "",
+    /** Offline recognition is unsure about this row (highlighted). Cleared once the row is edited. */
+    val lowConfidence: Boolean = false,
 ) {
     val hasSpellingHint get() = sourceFix.isNotEmpty() || targetFix.isNotEmpty()
 
@@ -46,6 +48,9 @@ object ReviewLogic {
             targetFix = c.targetFix,
         )
     }
+
+    fun fromScored(scored: List<de.volab.app.domain.offline.ScoredCandidate>) =
+        fromCandidates(scored.map { it.candidate }).zip(scored) { row, s -> row.copy(lowConfidence = s.lowConfidence) }
 
     private fun key(source: String, target: String) = normalizer.normalize(source, "und") + "\u0000" + normalizer.normalize(target, "und")
 

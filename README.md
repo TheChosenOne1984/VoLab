@@ -90,31 +90,37 @@ Was die automatischen Tests nicht abdecken:
    vorgelesen, nichts sagen → Pause, App in den Hintergrund → Pause.
    Außerdem prüfen, ob auf dem Gerät erkannt wird. Ohne
    Offline-Erkennung muss ein Hinweis kommen, Online-Erkennung erst nach Erlaubnis im Einstellungen.
-4. **KI-Import** (eigener Schlüssel von OpenRouter/EUrouter oder eine KI-App wie ChatGPT mit Abo):
+4. **Foto-Import offline (Standard):** Kind → Sprache → Importieren → Foto einer echten Vokabelseite (zwei oder drei
+   Spalten, mit Lautschrift, Überschrift und Seitenzahl). Prüfen: Spalten richtig zugeordnet (sonst „Spalten“
+   antippen), Lautschrift und Seitenzahl weg, mehrzeilige Einträge zusammengefasst, unsichere Zeilen gelb markiert.
+   Im Flugmodus muss das genauso gehen.
+5. **KI-Import** (eigener Schlüssel von OpenRouter/EUrouter oder eine KI-App wie ChatGPT mit Abo):
    - Einstellungen → KI-Import → Hinweise lesen („Mehr“) → erlauben → Dienst wählen → Schlüssel für diesen Dienst
      eintragen → „Verbindung testen“. Zweiten Dienst wählen, Schlüssel eintragen, hin- und herwechseln.
    - „Eigene KI-App (Abo)“: Import → Vorschau → „Weiter zur KI-App“ → (PIN, falls gesetzt) → App wählen → in der App abschicken →
      Antwort kopieren → in VoLab einfügen. Prüfen, ob die App Foto und Anweisung übernimmt.
    - Einstellungen → Lernende → „Online-KI erlaubt“ einschalten (ab Werk aus; „Import anzeigen“ ist ab Werk an).
-   - Kind → Sprache → Importieren → Kamera: Zuschneiden ist Pflicht, Vorschau zeigt Schwärzung, eigenes Schwärzen
+   - Kind → Sprache → Importieren → „Online-KI (genauer)“ wählen (wird pro Person gemerkt) → Kamera: Zuschneiden ist Pflicht, Vorschau zeigt Schwärzung, eigenes Schwärzen
      mit „Selbst schwärzen“ (Rechteck ziehen, Zeile antippen, mit zwei Fingern zoomen), erst dann „Senden“. Testfoto mit Name/Telefonnummer/Gesicht verwenden.
    - Beide Modi testen („Nur Text“ und „Geschwärztes Foto“). Ohne Netz: verständliche Fehlermeldung.
-5. **Export/Import:** Einstellungen → Daten → Export als ZIP, dann Import mit „Zusammenführen“ und „Ersetzen“.
+6. **Export/Import:** Einstellungen → Daten → Export als ZIP, dann Import mit „Zusammenführen“ und „Ersetzen“.
    CSV-Datei in einer Tabellenkalkulation öffnen (Umlaute korrekt?).
-6. **PIN vergessen:** PIN-Abfrage → „PIN vergessen?“ → zweimal bestätigen → alles ist gelöscht.
-7. **Tablet:** Sprache öffnen → Lektionsliste links, Vokabeln rechts.
-8. **Barrierefreiheit:** Schriftgröße auf Maximum, TalkBack einschalten, App einmal durchgehen.
+7. **PIN vergessen:** PIN-Abfrage → „PIN vergessen?“ → zweimal bestätigen → alles ist gelöscht.
+8. **Tablet:** Sprache öffnen → Lektionsliste links, Vokabeln rechts.
+9. **Barrierefreiheit:** Schriftgröße auf Maximum, TalkBack einschalten, App einmal durchgehen.
 
 ## Projektstruktur
 
 ```
 app/src/main/java/de/volab/app/
   data/       Room (db), DataStore (settings), Verschlüsselung (secure), Repositories (repo)
-  domain/     SM-2 (srs), Antwortprüfung (match), Sitzungsplanung (learn), KI-Client (ai), CSV, Backup
+  domain/     SM-2 (srs), Antwortprüfung (match), Sitzungsplanung (learn), Offline-Spaltenerkennung (offline),
+              KI-Client (ai), CSV, Backup
+  ocr/        ML-Kit-Texterkennung und Spracherkennung (Adapter)
   privacy/    PII-Erkennung, Schwärzen mit ML Kit, Bildwerkzeuge
   speech/ tts/  Spracheingabe und Vorlesen
   ui/         Compose-Bildschirme (home, library, learn, importflow, parent, onboarding, common, nav)
   di/         Hilt-Module
-tools/        Strings-Generator
+tools/        Strings-Generator, OCR-Testdaten (ocr_fixtures.py)
 docs/         Entscheidungen, Datenschutz, Play-Notizen
 ```

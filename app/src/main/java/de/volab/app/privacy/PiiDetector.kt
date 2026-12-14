@@ -19,9 +19,11 @@ data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int) {
     }
 }
 
-data class OcrElement(val text: String, val box: Box)
+/** One recognised word. [confidence] 0..1 from ML Kit (1 if unknown). */
+data class OcrElement(val text: String, val box: Box, val confidence: Float = 1f)
 
-data class OcrLine(val elements: List<OcrElement>, val box: Box) {
+/** One recognised line. [angle] in degrees, positive = clockwise (ML Kit), 0 if unknown. */
+data class OcrLine(val elements: List<OcrElement>, val box: Box, val angle: Float = 0f) {
     val text: String get() = elements.joinToString(" ") { it.text }
 }
 

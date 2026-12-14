@@ -62,6 +62,16 @@ class LanguageViewModel @Inject constructor(
         .map { it?.importEnabled ?: false }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    /** Last choice Offline / Online-KI of this learner (Addendum 01 §3: remembered per learner). */
+    val lastImportOnline: StateFlow<Boolean> = language.filterNotNull()
+        .flatMapLatest { lang -> repo.observeLearner(lang.learnerId) }
+        .map { it?.lastImportOnline ?: false }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun rememberImportChoice(online: Boolean) = viewModelScope.launch {
+        language.value?.let { repo.rememberImportChoice(it.learnerId, online) }
+    }
+
     /** Whether AI photo import is possible for this learner, and in which mode. */
     val aiMode: StateFlow<AiImportMode> = language.filterNotNull()
         .flatMapLatest { lang -> repo.observeLearner(lang.learnerId) }
@@ -70,7 +80,7 @@ class LanguageViewModel @Inject constructor(
         .combine(aiKeys.state) { (learner, s), keys ->
             ImportPolicy.effective(learner.onlineImportAllowed, s.privacyMode, s.aiConsentGiven, keys.ready)
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiImportMode.Blocked(AiBlockReason.LEARNER_OFF))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiImportMode.Blocked(AiBlockReason.PRIVACY_LOCAL_ONLY))
 
     private val _ttsHint = MutableStateFlow<TtsAvailability?>(null)
 

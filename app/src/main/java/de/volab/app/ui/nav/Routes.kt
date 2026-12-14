@@ -41,7 +41,13 @@ data class StickersRoute(val learnerId: Long)
 enum class ImportSource { CAMERA, GALLERY, CSV, TEXT }
 
 @Serializable
-data class ImportRoute(val languageId: Long, val batchId: Long = NO_ID, val source: String)
+data class ImportRoute(
+    val languageId: Long,
+    val batchId: Long = NO_ID,
+    val source: String,
+    /** Addendum 01: photo import runs offline unless "Online-KI" was chosen for this import. */
+    val online: Boolean = false,
+)
 
 @Serializable
 object ParentHomeRoute

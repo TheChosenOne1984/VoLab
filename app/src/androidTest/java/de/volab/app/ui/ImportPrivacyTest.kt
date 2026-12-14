@@ -1,7 +1,6 @@
 package de.volab.app.ui
 
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
@@ -49,17 +48,19 @@ class ImportPrivacyTest : UiTestBase() {
 
     private fun aiButton(id: Int) = compose.onNode(hasText(str(id)) and hasClickAction(), useUnmergedTree = false)
 
+    /** Addendum 01: photo import always works (offline); online AI is only offered when every switch allows it. */
     @Test
-    fun defaultLocalOnly_blocksAiImport_butAllowsCsv() {
+    fun defaultLocalOnly_photoImportWorksOffline_noOnlineChoice() {
         openChooser()
-        compose.waitUntilExists(str(R.string.ai_blocked_local_only))
-        aiButton(R.string.import_camera).assertIsNotEnabled()
-        aiButton(R.string.import_gallery).assertIsNotEnabled()
+        compose.waitUntilExists(str(R.string.import_offline_short))
+        aiButton(R.string.import_camera).assertIsEnabled()
+        aiButton(R.string.import_gallery).assertIsEnabled()
         aiButton(R.string.import_csv).assertIsEnabled()
+        compose.onNodeWithText(str(R.string.import_mode_online)).assertDoesNotExist()
     }
 
     @Test
-    fun allSwitchesOn_butLearnerOff_stillBlocks() {
+    fun allSwitchesOn_butLearnerOff_noOnlineChoice() {
         runBlocking {
             settings.setPrivacyMode(PrivacyMode.IMAGES_ALLOWED)
             settings.setAiConsent(true)
@@ -67,11 +68,12 @@ class ImportPrivacyTest : UiTestBase() {
         }
         openChooser()
         compose.waitUntilExists(str(R.string.ai_blocked_learner))
-        aiButton(R.string.import_camera).assertIsNotEnabled()
+        compose.onNodeWithText(str(R.string.import_mode_online)).assertDoesNotExist()
+        aiButton(R.string.import_camera).assertIsEnabled()
     }
 
     @Test
-    fun allSwitchesOn_enablesAiImport() {
+    fun allSwitchesOn_offersOnlineAi() {
         runBlocking {
             settings.setPrivacyMode(PrivacyMode.IMAGES_ALLOWED)
             settings.setAiConsent(true)
@@ -79,8 +81,8 @@ class ImportPrivacyTest : UiTestBase() {
             library.setOnlineImportAllowed(learner, true)
         }
         openChooser()
+        compose.waitUntilExists(str(R.string.import_offline_short))
+        clickText(str(R.string.import_mode_online))
         compose.waitUntilExists(str(R.string.ai_mode_image_short))
-        aiButton(R.string.import_camera).assertIsEnabled()
-        compose.onNodeWithText(str(R.string.import_gallery)).assertExists()
     }
 }

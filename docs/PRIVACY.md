@@ -41,12 +41,12 @@ Ab Werk **nichts**. Nur diese drei Dinge, und nur wenn sie jemand in den Einstel
    - Mit **„Eigene KI-App (Abo)“** sendet VoLab selbst nichts. Du gibst das geschwärzte
      Foto (oder nur den Text) und eine Anweisung an eine installierte KI-App weiter (ChatGPT, Claude, Gemini, Le Chat,
      Perplexity) und fügt die Antwort wieder ein. Es gelten die Bedingungen des eigenen Kontos bei dieser App. Das
-     geteilte Foto liegt nur kurz im App-Cache und wird beim Schließen des Imports gelöscht.
+     geteilte Foto liegt nur kurz im App-Cache und wird beim Schließen des Imports gelöscht. Ist eine PIN gesetzt,
+     wird sie vorher abgefragt.
    - Alternativ lässt sich **EUrouter** (EUrouter B.V., Niederlande) wählen. EUrouter leitet nur an Anbieter mit
      Servern in der EU weiter und speichert nach eigenen Angaben keine Anfragen und Antworten. Auch hier bittet VoLab
      zusätzlich um Anbieter ohne Speicherung und ohne Training. Es gelten die Bedingungen von EUrouter
      (eurouter.ai/terms, eurouter.ai/privacy) und vom Modellanbieter.
-     Ist eine PIN gesetzt, wird sie vorher abgefragt.
    - Pro Lernendem lässt sich festlegen, ob Online-KI erlaubt ist (ab Werk: nein).
    - In der Version **„offline“** (z. B. für F-Droid) ist Online-KI gar nicht eingebaut, und die App hat keine
      Internet-Berechtigung. Die Übergabe an eine KI-App gibt es dort weiterhin, weil sie keine Internet-Berechtigung
@@ -59,8 +59,9 @@ Ab Werk **nichts**. Nur diese drei Dinge, und nur wenn sie jemand in den Einstel
 
 ## Google ML Kit
 
-Text- und Gesichtserkennung für das Schwärzen laufen auf dem Gerät mit Google ML Kit. Die Modelle sind in der App
-enthalten, es wird nichts nachgeladen. ML Kit würde anonyme Nutzungsstatistiken an Google senden (z. B. wie lange eine
+Texterkennung, die Erkennung der Sprache je Spalte und die Gesichtserkennung für das Schwärzen laufen auf dem Gerät
+mit Google ML Kit. Damit liest VoLab Vokabellisten von Fotos ganz ohne Internet (Standard beim Import). Die Modelle
+sind in der App enthalten, es wird nichts nachgeladen. ML Kit würde anonyme Nutzungsstatistiken an Google senden (z. B. wie lange eine
 Erkennung gedauert hat, keine Bilder und keine Texte). VoLab schaltet diesen Versand ab: Der Upload-Weg ist aus der
 App entfernt, die Statistiken werden auf dem Gerät verworfen.
 

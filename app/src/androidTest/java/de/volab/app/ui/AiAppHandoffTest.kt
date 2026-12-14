@@ -104,6 +104,8 @@ class AiAppHandoffTest : UiTestBase() {
         clickText("Ella")
         clickText("Englisch")
         clickText(str(R.string.import_title))
+        // Addendum 01: offline is the default; the AI app counts as online AI.
+        clickText(str(R.string.import_mode_online))
         clickText(str(R.string.import_gallery))
         clickText(str(R.string.crop_confirm))
 
