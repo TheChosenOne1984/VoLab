@@ -37,6 +37,7 @@ class LanguageViewModel @Inject constructor(
     private val settings: SettingsRepository,
     aiKeys: AiKeyStore,
     private val tts: TtsManager,
+    private val onDeviceLlm: de.volab.app.domain.offline.OnDeviceLlm,
 ) : ViewModel() {
     val languageId = savedStateHandle.toRoute<LanguageRoute>().languageId
 
@@ -71,6 +72,15 @@ class LanguageViewModel @Inject constructor(
     fun rememberImportChoice(online: Boolean) = viewModelScope.launch {
         language.value?.let { repo.rememberImportChoice(it.learnerId, online) }
     }
+
+    /** The AI built into the device can be used now (built in, switched on, model downloaded): "KI-Vorschläge" offline. */
+    val onDeviceReady: StateFlow<Boolean> = settings.settings
+        .map { s ->
+            de.volab.app.Features.ON_DEVICE_AI &&
+                s.onDeviceAi &&
+                runCatching { onDeviceLlm.status() }.getOrNull() == de.volab.app.domain.offline.OnDeviceAiStatus.READY
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Whether AI photo import is possible for this learner, and in which mode. */
     val aiMode: StateFlow<AiImportMode> = language.filterNotNull()

@@ -136,7 +136,14 @@ fun ImportScreen(onClose: () -> Unit, vm: ImportViewModel = hiltViewModel()) {
                 is ImportStep.Preview -> PreviewStep(s, vm, onCancel = close)
                 is ImportStep.Handoff -> HandoffStep(s, vm, onCancel = close)
                 ImportStep.Sending -> Progress(stringResource(R.string.import_sending), stringResource(R.string.import_sending_hint))
-                is ImportStep.Failed -> FailedStep(s, onRetry = vm::retry, onClose = close)
+                is ImportStep.Failed -> FailedStep(
+                    s,
+                    onRetry = vm::retry,
+                    onClose = close,
+                    onBackToForm = if (vm.source == ImportSource.SUGGEST) vm::backToSuggestForm else null,
+                )
+                is ImportStep.SuggestForm -> SuggestFormStep(s, vm)
+                is ImportStep.Suggesting -> SuggestingStep(s)
                 is ImportStep.Review -> ReviewStep(s, vm)
                 is ImportStep.Saved -> SavedStep(s.count, onClose)
             }
@@ -277,7 +284,7 @@ private fun PreviewStep(p: ImportStep.Preview, vm: ImportViewModel, onCancel: ()
 }
 
 @Composable
-private fun FailedStep(s: ImportStep.Failed, onRetry: () -> Unit, onClose: () -> Unit) {
+private fun FailedStep(s: ImportStep.Failed, onRetry: () -> Unit, onClose: () -> Unit, onBackToForm: (() -> Unit)? = null) {
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
@@ -292,6 +299,7 @@ private fun FailedStep(s: ImportStep.Failed, onRetry: () -> Unit, onClose: () ->
         )
         ErrorDetails(s.detail)
         if (s.canRetry) BigButton(stringResource(R.string.action_retry), onClick = onRetry)
+        if (onBackToForm != null) TextButton(onClick = onBackToForm) { Text(stringResource(R.string.suggest_change)) }
         TextButton(onClick = onClose) { Text(stringResource(R.string.action_close)) }
     }
 }
@@ -332,6 +340,15 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
                 Text(stringResource(R.string.review_title), style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.review_hint), style = MaterialTheme.typography.bodyMedium)
             }
+            if (s.tier == ImportTier.SUGGESTED) {
+                item {
+                    NoticeCard(
+                        title = stringResource(R.string.suggest_check_title),
+                        short = stringResource(R.string.suggest_check_short),
+                        kind = de.volab.app.ui.common.NoticeKind.WARNING,
+                    )
+                }
+            }
             s.tier?.let { tier ->
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -341,6 +358,7 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
                                     ImportTier.OFFLINE -> R.string.review_tier_offline
                                     ImportTier.ON_DEVICE_AI -> R.string.review_tier_ondevice
                                     ImportTier.ONLINE -> R.string.review_tier_online
+                                    ImportTier.SUGGESTED -> R.string.review_tier_suggested
                                 },
                             ),
                             style = MaterialTheme.typography.labelLarge,

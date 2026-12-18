@@ -70,6 +70,50 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ---
 
+## KI-Vorschläge: Übungswörter für Klasse und Thema (Dez. 2026)
+
+Kai: „bau die KI-Vorschläge so wie vorgeschlagen. Man soll die Anzahl der erzeugten Vokabeln setzen können: 20, 30,
+50, 70, 100. Klassenstufe soll wählbar sein (1 bis 10). Das Thema soll frei eingegeben werden können, aber es darf nur
+ein Wort mit einer Zeichenbegrenzung erlaubt sein. Zusätzlich muss die KI eine fest codierte Anweisung erhalten nur
+Vokabeln zu erzeugen und keine unpassenden wörter auszugeben.“
+
+- **Einstieg:** dritte Import-Quelle „KI-Vorschläge (Thema, Klasse)“ im Import-Dialog der Sprache. Damit gilt
+  automatisch alles, was für den Import gilt: nur mit „Import anzeigen“, Online nur mit allen Online-Schaltern
+  (Datenschutz-Modus, Erlaubnis pro Kind, Einwilligung, Dienst eingerichtet). Der Schalter „Offline/Online“ im Dialog
+  entscheidet: online = Online-KI (oder „Eigene KI-App“), offline = KI auf dem Gerät (Gemini Nano), wenn vorhanden.
+- **Formular:** Klasse 1–10 (Vorauswahl 5), Anzahl 20/30/50/70/100 (Vorauswahl 20), Thema freiwillig. Ohne Thema:
+  gemischte Alltagswörter für die Klasse.
+- **Thema (`TopicPolicy`):** genau ein Wort, 2–20 Zeichen, nur Buchstaben (jede Schrift, also auch Russisch o. Ä.),
+  ein Bindestrich in der Mitte erlaubt („T-Shirt“). Keine Leerzeichen, Ziffern, Satzzeichen. Damit kann das Thema
+  weder eine Anweisung an die KI („ignoriere …“) noch persönliche Angaben (Telefonnummer, Adresse) enthalten. Im
+  Prompt steht es zusätzlich in «…» mit dem Hinweis, es nur als Themennamen zu behandeln. Eingabe stoppt nach 21
+  Zeichen, Fehler wird sofort angezeigt, gesendet wird erst nach erneuter Prüfung.
+- **Feste Anweisung (`SuggestPrompts.system`)**, im Code, nicht änderbar: nur Vokabeln (Wörter/kurze Wendungen),
+  passend für Kinder der Klasse (Alter Klasse+5/+6); ausdrücklich verboten: Schimpfwörter, Beleidigungen, sexuelle
+  Wörter, Gewalt, Waffen, Drogen, Alkohol, Tabak, Glücksspiel, Horror, Diskriminierung, Namen echter Personen,
+  Marken, Webseiten, Persönliches. Unpassendes oder unklares Thema → leere Liste (die App sagt dann „Versuche ein
+  anderes Thema“). Dazu das bekannte JSON-Schema (strukturierte Ausgabe) und die übliche Privatsphäre-Weiterleitung.
+- **Zweite Sicherung nach der KI (`SuggestFilter`):** höchstens die gewählte Anzahl, keine Doppelten, keine Ziffern,
+  Links oder Sonderzeichen, höchstens 60 Zeichen, Rechtschreib-Korrekturvorschläge werden verworfen. Eine **kleine
+  Sperrliste** (ganze Wörter, ohne Akzente, de/en/fr/es/it) fängt die gröbsten Ausrutscher ab. Sie ist bewusst kurz
+  und vergleicht ganze Wörter, damit harmlose Wörter („Schwanz“ beim Tier, „Pain“ im Französischen) bleiben – ein
+  vollständiger Filter ist sie nicht. Die eigentliche Sicherung sind die Anweisung und die Prüfung vor dem Speichern.
+- **Prüfen vor dem Speichern** wie bei jedem Import, mit gut sichtbarem Hinweis „Bitte prüfen – KI kann Fehler
+  machen“. Ziel ist eine neue Liste mit dem Thema als Namen (änderbar). Wörter, die es schon gibt, sind wie immer
+  markiert.
+- **Ehrliche Benennung:** Die KI kennt weder Lehrplan noch Schulbuch; die App spricht deshalb von „Übungswörtern“,
+  nicht von „den Wörtern deiner Klasse“.
+- **KI auf dem Gerät:** antwortet höchstens 1024 Token. Deshalb fragt `OnDeviceSuggester` in Runden zu 10 Wörtern,
+  jeweils mit den schon gefundenen Wörtern als „nicht wiederholen“, bis die Anzahl erreicht ist; zweimal nichts
+  Neues → Schluss (z. B. abgelehntes Thema). Fortschritt „23 von 50 Wörtern“. Nichts verlässt das Gerät.
+- **Online:** eine Anfrage für die ganze Anzahl (100 Wörter ≈ 5000 Token Antwort, im bestehenden Zeitlimit).
+- **Eigene KI-App:** geht auch – die feste Anweisung wird wie beim Foto weitergegeben, die Antwort eingefügt und
+  ebenso gefiltert.
+- Gesendet werden nur: beide Sprachen, Klasse, Anzahl, Thema-Wort. Das zeigt die App vor dem Senden genau so an
+  (Hinweis mit „Mehr“, Nutzungsbedingungen von Dienst und Modellanbieter).
+
+---
+
 ## Vokabeln teilen: QR-Code und WLAN (Dez. 2026)
 
 Kai: „Ich finde die Übertragung in einem QR Code sehr charmant. Das hätte ich gern. Neben Lehrkraft an viele
@@ -714,8 +758,11 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Abbruch + Wiederverbinden, Gast kommt nicht zurück, Verlassen, Ablehnen, besetzt). Teilen: Base45 (RFC-Beispiele),
   QR-Stücke in beliebiger Reihenfolge, fremde/kaputte Codes, Zip-Bombe, zu groß, echte QR-Bilder (ZXing schreibt und
   liest zurück, Version ≤ 20), Prüfung empfangener Pakete, Speicherplan (Tausch, Doppelte, gleichnamige Listen) und
-  ein Sender mit zwei Empfängern über Loopback (an alle, an einen, Sender geht, falsche Version).
-- **Instrumentierte Tests (49):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  ein Sender mit zwei Empfängern über Loopback (an alle, an einen, Sender geht, falsche Version). KI-Vorschläge:
+  Themen-Regeln (ein Wort, Länge, nur Buchstaben, Anweisungsversuch), feste Anweisung, Filter (Sperrliste ganze Wörter,
+  Doppelte, Ziffern/Links, Obergrenze), Runden auf dem Gerät (10er-Schritte, Abbruch ohne Neues, kaputte Antworten)
+  und die Online-Anfrage (nur Anweisung + vier Werte, strukturierte Ausgabe, Privatsphäre-Weiterleitung).
+- **Instrumentierte Tests (51):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
@@ -731,7 +778,9 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   QR-Code wird angezeigt, Empfangen ist ohne Import-Erlaubnis versteckt, mehrere QR-Codes über eine Fake-Kamera
   (umgedrehte Richtung, Doppelte, gleichnamige Liste), Empfang vom „Lehrer-Tablet“ im WLAN (neue Sprache), Senden an
   zwei Geräte, „Als Bild teilen“ (Teilen-Dialog bekommt alle PNGs; echtes ML Kit liest sie zurück) und „Aus Bildern
-  lesen“ (Foto-Auswahl gestubbt, echte PNGs, echtes ML Kit, gespeichert).
+  lesen“ (Foto-Auswahl gestubbt, echte PNGs, echtes ML Kit, gespeichert). KI-Vorschläge mit Fake-KI auf dem Gerät:
+  Thema mit Leerzeichen abgelehnt, zu lang abgelehnt (nichts gesendet), feste Anweisung mit Klasse und Thema
+  übergeben, Schimpfwort herausgefiltert, vorhandenes Wort markiert, Speichern in neue Liste „Bauernhof“.
   Hilt-Testmodule ersetzen DB (in-memory), KI (Fake), die Duell-Suche (im Speicher statt NSD) und den QR-Scanner.
 - **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

@@ -80,6 +80,24 @@ class OpenAiCompatibleExtractorTest {
     }
 
     @Test
+    fun `topic suggestion sends only the fixed instruction and the four values`() = runTest {
+        server.enqueue(json(200, okBody))
+        val request = SuggestRequest("de", "en", grade = 6, count = 30, topic = "Tiere")
+        extractor().extract(ExtractionInput.Topic(request)).getOrThrow()
+        val body = Json.parseToJsonElement(server.takeRequest().body!!.utf8()).jsonObject
+        val messages = body["messages"]!!.jsonArray
+        val system = messages[0].jsonObject["content"]!!.jsonPrimitive.content
+        val user = messages[1].jsonObject["content"]!!.jsonPrimitive.content
+        assertThat(system).isEqualTo(SuggestPrompts.system(request))
+        assertThat(system).contains("Output ONLY vocabulary")
+        assertThat(system).contains("NEVER output swear words")
+        assertThat(user).isEqualTo("Create exactly 30 vocabulary pairs for grade 6 on the topic «Tiere».")
+        assertThat(body["response_format"]!!.jsonObject["type"]!!.jsonPrimitive.content).isEqualTo("json_schema")
+        // Still the privacy routing of every request.
+        assertThat(body["provider"]!!.jsonObject["data_collection"]!!.jsonPrimitive.content).isEqualTo("deny")
+    }
+
+    @Test
     fun `image input is sent as data url after the text part`() = runTest {
         server.enqueue(json(200, okBody))
         extractor().extract(ExtractionInput.Image(byteArrayOf(1, 2, 3), "de", "en")).getOrThrow()

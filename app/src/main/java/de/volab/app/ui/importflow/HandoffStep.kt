@@ -75,7 +75,13 @@ internal fun HandoffStep(h: ImportStep.Handoff, vm: ImportViewModel, onCancel: (
     ) {
         NoticeCard(
             title = stringResource(R.string.handoff_title),
-            short = stringResource(if (h.isImage) R.string.handoff_short_image else R.string.handoff_short_text),
+            short = stringResource(
+                when {
+                    vm.source == de.volab.app.ui.nav.ImportSource.SUGGEST -> R.string.handoff_short_topic
+                    h.isImage -> R.string.handoff_short_image
+                    else -> R.string.handoff_short_text
+                },
+            ),
             details = stringResource(R.string.handoff_more, AiApps.names),
         )
 

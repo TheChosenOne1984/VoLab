@@ -25,6 +25,10 @@ import de.volab.app.domain.ai.ExtractionInput
 import de.volab.app.domain.ai.ImportPolicy
 import de.volab.app.domain.ai.LlmJsonParser
 import de.volab.app.domain.ai.Prompts
+import de.volab.app.domain.ai.SuggestFilter
+import de.volab.app.domain.ai.SuggestRequest
+import de.volab.app.domain.ai.SuggestRules
+import de.volab.app.domain.ai.TopicPolicy
 import de.volab.app.domain.ai.VocabExtractor
 import de.volab.app.domain.csv.CsvCodec
 import de.volab.app.domain.offline.ColumnMapping
@@ -33,6 +37,7 @@ import de.volab.app.domain.offline.OfflineResult
 import de.volab.app.domain.offline.OnDeviceAiStatus
 import de.volab.app.domain.offline.OnDeviceLlm
 import de.volab.app.domain.offline.OnDeviceRefiner
+import de.volab.app.domain.offline.OnDeviceSuggester
 import de.volab.app.ocr.TextScanner
 import de.volab.app.privacy.Box
 import de.volab.app.privacy.ImageTools
@@ -106,10 +111,22 @@ sealed interface ImportStep {
     ) : ImportStep
 
     data class Saved(val count: Int) : ImportStep
+
+    /** "KI-Vorschläge": choose grade, count and an optional topic word. [online]: online AI, else the device's AI. */
+    data class SuggestForm(
+        val grade: Int = SuggestRules.DEFAULT_GRADE,
+        val count: Int = SuggestRules.DEFAULT_COUNT,
+        val topic: String = "",
+        val online: Boolean = true,
+        val topicProblem: TopicPolicy.Problem? = null,
+    ) : ImportStep
+
+    /** The AI on the device is thinking up words: [have] of [total] so far. */
+    data class Suggesting(val have: Int, val total: Int) : ImportStep
 }
 
 /** Which tier found the words (Addendum 01 §3), shown in the review. */
-enum class ImportTier { OFFLINE, ON_DEVICE_AI, ONLINE }
+enum class ImportTier { OFFLINE, ON_DEVICE_AI, ONLINE, SUGGESTED }
 
 @HiltViewModel
 class ImportViewModel @Inject constructor(
@@ -125,11 +142,18 @@ class ImportViewModel @Inject constructor(
     private val offlineExtractor: OfflineExtractor,
     private val onDeviceAi: OnDeviceLlm,
     private val refiner: OnDeviceRefiner,
+    private val suggester: OnDeviceSuggester,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<ImportRoute>()
     val source = ImportSource.valueOf(route.source)
 
-    private val _step = MutableStateFlow<ImportStep>(if (source == ImportSource.CAMERA) ImportStep.Camera else ImportStep.PickSource)
+    private val _step = MutableStateFlow<ImportStep>(
+        when (source) {
+            ImportSource.CAMERA -> ImportStep.Camera
+            ImportSource.SUGGEST -> ImportStep.SuggestForm(online = route.online)
+            else -> ImportStep.PickSource
+        },
+    )
     val step: StateFlow<ImportStep> = _step.asStateFlow()
 
     private val _batches = MutableStateFlow<List<BatchEntity>>(emptyList())
@@ -416,6 +440,67 @@ class ImportViewModel @Inject constructor(
         }
     }
 
+    // --- KI-Vorschläge --------------------------------------------------------------------
+    /** Set while suggestions are shown: the review then marks them as AI suggestions and they are filtered. */
+    private var suggestRequest: SuggestRequest? = null
+
+    fun updateSuggestForm(grade: Int? = null, count: Int? = null, topic: String? = null) {
+        val f = _step.value as? ImportStep.SuggestForm ?: return
+        // Typing stops at the limit; the check itself runs again on "Vorschläge holen".
+        val t = topic?.take(TopicPolicy.MAX_LENGTH + 1) ?: f.topic
+        _step.value = f.copy(
+            grade = grade?.coerceIn(SuggestRules.GRADES) ?: f.grade,
+            count = count?.takeIf { it in SuggestRules.COUNTS } ?: f.count,
+            topic = t,
+            topicProblem = if (topic != null) TopicPolicy.check(t) else f.topicProblem,
+        )
+    }
+
+    fun suggest() {
+        val f = _step.value as? ImportStep.SuggestForm ?: return
+        val problem = TopicPolicy.check(f.topic)
+        if (problem != null) {
+            _step.value = f.copy(topicProblem = problem)
+            return
+        }
+        val lang = language ?: return
+        val request = SuggestRequest(lang.sourceLocale, lang.targetLocale, f.grade, f.count, TopicPolicy.clean(f.topic))
+        suggestRequest = request
+        lastForm = f
+        if (f.online) {
+            // The same checks as for photos: learner switch, privacy mode, consent, configured service.
+            if (mode is AiImportMode.Blocked) {
+                _step.value = ImportStep.Failed(de.volab.app.R.string.suggest_unavailable, canRetry = false)
+                return
+            }
+            val input = ExtractionInput.Topic(request)
+            if (_viaApp.value) {
+                viewModelScope.launch { prepareHandoff(input) }
+            } else {
+                lastInput = input
+                runExtraction(input)
+            }
+            return
+        }
+        _step.value = ImportStep.Suggesting(0, request.count)
+        job = viewModelScope.launch {
+            val ready = Features.ON_DEVICE_AI && settings.settings.first().onDeviceAi && onDeviceAi.status() == OnDeviceAiStatus.READY
+            if (!ready) {
+                _step.value = ImportStep.Failed(de.volab.app.R.string.suggest_unavailable, canRetry = false)
+                return@launch
+            }
+            val words = suggester.suggest(request) { have -> _step.value = ImportStep.Suggesting(have, request.count) }
+            showExtraction(Extraction(words, request.sourceLocale, request.targetLocale))
+        }
+    }
+
+    private var lastForm: ImportStep.SuggestForm? = null
+
+    /** From a failed or empty suggestion back to the form, with the same choices. */
+    fun backToSuggestForm() {
+        _step.value = lastForm ?: ImportStep.SuggestForm(online = route.online)
+    }
+
     // --- CSV -------------------------------------------------------------------------------
     fun onCsvPicked(uri: Uri?) {
         if (uri == null) return
@@ -433,11 +518,24 @@ class ImportViewModel @Inject constructor(
     }
 
     // --- Review ----------------------------------------------------------------------------
-    private suspend fun showExtraction(extraction: Extraction) {
+    private suspend fun showExtraction(raw: Extraction) {
+        val request = suggestRequest
+        val extraction = if (request == null) raw else raw.copy(candidates = SuggestFilter.apply(raw.candidates, request.count))
+        if (request != null && extraction.candidates.isEmpty()) {
+            _step.value = ImportStep.Failed(de.volab.app.R.string.suggest_nothing, canRetry = false)
+            return
+        }
         val lang = language
         val swapped = lang != null &&
             ReviewLogic.looksSwapped(extraction.sourceLocale, extraction.targetLocale, lang.sourceLocale, lang.targetLocale)
-        showReview(ReviewLogic.fromCandidates(extraction.candidates), swapped, fromCsv = false, tier = ImportTier.ONLINE)
+        val tier = if (request != null) ImportTier.SUGGESTED else ImportTier.ONLINE
+        if (request != null) {
+            // Suggestions go into a new list named after the topic (can be changed in the review).
+            targetBatch.value = NO_ID
+            newBatchName.value =
+                request.topic.replaceFirstChar { it.titlecase() }.ifEmpty { context.getString(de.volab.app.R.string.suggest_list_name) }
+        }
+        showReview(ReviewLogic.fromCandidates(extraction.candidates), swapped, fromCsv = false, tier = tier)
     }
 
     private suspend fun showReview(rows: List<ReviewRow>, swapped: Boolean, fromCsv: Boolean, tier: ImportTier? = null) {

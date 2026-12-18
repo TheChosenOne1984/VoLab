@@ -203,7 +203,7 @@ class LoopbackDuelTest {
         g.state.await { it is SessionState.Playing }
         g.leave()
         assertEquals(SessionState.Ended(EndReason.PEER_LEFT), h.state.await { it is SessionState.Ended })
-        assertEquals(SessionState.Ended(EndReason.SELF_LEFT), g.state.value)
+        assertEquals(SessionState.Ended(EndReason.SELF_LEFT), g.state.await { it is SessionState.Ended })
         assertNull(h.reconnectUntil.value)
     }
 

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Image
@@ -106,6 +107,7 @@ fun LanguageScreen(
     val selected by viewModel.selectedBatch.collectAsStateWithLifecycle()
     val vocab by viewModel.vocab.collectAsStateWithLifecycle()
     val aiMode by viewModel.aiMode.collectAsStateWithLifecycle()
+    val onDeviceReady by viewModel.onDeviceReady.collectAsStateWithLifecycle()
     val importEnabled by viewModel.importEnabled.collectAsStateWithLifecycle()
     val lastOnline by viewModel.lastImportOnline.collectAsStateWithLifecycle()
     val ttsHint by viewModel.ttsHint.collectAsStateWithLifecycle()
@@ -165,6 +167,7 @@ fun LanguageScreen(
     if (showImport) {
         ImportChooserDialog(
             aiMode = aiMode,
+            onDeviceReady = onDeviceReady,
             lastOnline = lastOnline,
             onDismiss = { showImport = false },
             onChoose = { source, online ->
@@ -584,6 +587,7 @@ fun VocabEditDialog(
 @Composable
 private fun ImportChooserDialog(
     aiMode: AiImportMode,
+    onDeviceReady: Boolean,
     lastOnline: Boolean,
     onDismiss: () -> Unit,
     onChoose: (ImportSource, Boolean) -> Unit,
@@ -635,6 +639,21 @@ private fun ImportChooserDialog(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+                // "KI-Vorschläge": online with the online AI, otherwise with the AI on the device (if it is there).
+                val suggestPossible = if (online) onlinePossible else onDeviceReady
+                if (onlinePossible || onDeviceReady) {
+                    HorizontalDivider()
+                    ImportOption(Icons.Filled.AutoAwesome, stringResource(R.string.suggest_option), suggestPossible) {
+                        onChoose(ImportSource.SUGGEST, online)
+                    }
+                    if (!suggestPossible) {
+                        Text(
+                            stringResource(R.string.suggest_option_needs_online),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
                 HorizontalDivider()
                 ImportOption(Icons.Filled.Description, stringResource(R.string.import_csv), true) { onChoose(ImportSource.CSV, false) }

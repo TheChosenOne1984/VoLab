@@ -10,6 +10,12 @@ sealed interface ExtractionInput {
 
     /** OCR result as JSON (lines with bounding boxes); no image leaves the device. */
     class Text(val ocrJson: String, override val sourceLocaleHint: String?, override val targetLocaleHint: String?) : ExtractionInput
+
+    /** "KI-Vorschläge": only languages, grade, count and the topic word are sent. */
+    class Topic(val request: SuggestRequest) : ExtractionInput {
+        override val sourceLocaleHint: String get() = request.sourceLocale
+        override val targetLocaleHint: String get() = request.targetLocale
+    }
 }
 
 data class VocabCandidate(

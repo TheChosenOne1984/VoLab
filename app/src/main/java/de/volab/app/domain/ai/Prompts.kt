@@ -49,14 +49,19 @@ internal object Prompts {
      * One message for a chat app (ChatGPT, Claude, …), pasted or shared by a parent. Same rules as the API prompt;
      * the answer must be JSON in a code block so the user can copy it in one go and [LlmJsonParser] can read it.
      */
-    fun chatApp(input: ExtractionInput): String = buildString {
-        append(system(input.sourceLocaleHint, input.targetLocaleHint))
-        append("\n\n")
-        when (input) {
-            is ExtractionInput.Image -> append(imageInstruction()).append(" The photo is attached.")
-            is ExtractionInput.Text -> append(textInstruction()).append("\n\n").append(input.ocrJson)
+    fun chatApp(input: ExtractionInput): String = if (input is ExtractionInput.Topic) {
+        SuggestPrompts.chatApp(input.request)
+    } else {
+        buildString {
+            append(system(input.sourceLocaleHint, input.targetLocaleHint))
+            append("\n\n")
+            when (input) {
+                is ExtractionInput.Image -> append(imageInstruction()).append(" The photo is attached.")
+                is ExtractionInput.Text -> append(textInstruction()).append("\n\n").append(input.ocrJson)
+                is ExtractionInput.Topic -> Unit
+            }
+            append("\n\nReply with the JSON only, inside one ```json code block, so it can be copied in one go.")
         }
-        append("\n\nReply with the JSON only, inside one ```json code block, so it can be copied in one go.")
     }
 
     val schema: JsonObject = Json.parseToJsonElement(

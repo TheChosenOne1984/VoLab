@@ -122,8 +122,10 @@ object FakeOnDeviceAi : OnDeviceLlm {
     @Volatile var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
 
     val prompts = CopyOnWriteArrayList<String>()
+    val systems = CopyOnWriteArrayList<String>()
 
     fun reset() {
+        systems.clear()
         status = OnDeviceAiStatus.UNSUPPORTED
         answer = ""
         gate = null
@@ -140,6 +142,7 @@ object FakeOnDeviceAi : OnDeviceLlm {
 
     override suspend fun generate(system: String, prompt: String, imageJpeg: ByteArray?): String {
         prompts += prompt
+        systems += system
         gate?.await()
         return answer
     }

@@ -164,12 +164,22 @@ class OpenAiCompatibleExtractor internal constructor(
         putJsonArray("messages") {
             addJsonObject {
                 put("role", "system")
-                put("content", Prompts.system(input.sourceLocaleHint, input.targetLocaleHint))
+                put(
+                    "content",
+                    if (input is ExtractionInput.Topic) {
+                        SuggestPrompts.system(
+                            input.request,
+                        )
+                    } else {
+                        Prompts.system(input.sourceLocaleHint, input.targetLocaleHint)
+                    },
+                )
             }
             addJsonObject {
                 put("role", "user")
                 when (input) {
                     is ExtractionInput.Text -> put("content", Prompts.textInstruction() + "\n\n" + input.ocrJson)
+                    is ExtractionInput.Topic -> put("content", SuggestPrompts.user(input.request))
                     is ExtractionInput.Image -> putJsonArray("content") {
                         // Text first, then the image (recommended by OpenRouter).
                         addJsonObject {

@@ -61,6 +61,9 @@ Ab Werk **nichts**. Nur diese Dinge, und nur wenn sie jemand bewusst einschaltet
      Servern in der EU weiter und speichert nach eigenen Angaben keine Anfragen und Antworten. Auch hier bittet VoLab
      zusätzlich um Anbieter ohne Speicherung und ohne Training. Es gelten die Bedingungen von EUrouter
      (eurouter.ai/terms, eurouter.ai/privacy) und vom Modellanbieter.
+   - **KI-Vorschläge** (eine KI schlägt Übungswörter vor): Gesendet werden nur die beiden Sprachen, die Klasse
+     (1–10), die Anzahl und ein Thema-Wort (ein Wort, nur Buchstaben, höchstens 20 Zeichen) – kein Foto, nichts über
+     das Kind. Dieselben Schalter wie beim Foto-Import gelten. Mit der KI auf dem Gerät geht dabei gar nichts weg.
    - Pro Lernendem lässt sich festlegen, ob Online-KI erlaubt ist (ab Werk: nein).
    - In der Version **„offline“** (z. B. für F-Droid) ist Online-KI gar nicht eingebaut, und die App hat keine
      Internet-Berechtigung. Die Übergabe an eine KI-App gibt es dort weiterhin, weil sie keine Internet-Berechtigung

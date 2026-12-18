@@ -143,6 +143,10 @@ Was die automatischen Tests nicht abdecken:
       speichert die Bilder → „Aus Bildern lesen“ → alle auswählen → Vorschau. Nur einen Teil auswählen: Anzeige
       „x von n“, Rest nachwählen oder scannen. Messenger verkleinern Bilder – prüfen, dass sie trotzdem lesbar sind.
     - Kind ohne „Import anzeigen“: Empfangen-Symbol fehlt.
+12. **KI-Vorschläge:** Sprache → Import → „Online“ → „KI-Vorschläge (Thema, Klasse)“ → Klasse 6, 30 Wörter,
+    Thema „Schule“ → Hinweis zeigt genau die vier Angaben → „Vorschläge holen“ → Prüfen → Speichern (neue Liste
+    „Schule“). Dann: Thema „Zoo Tiere“ (abgelehnt: ein Wort), ein unpassendes Thema (keine Wörter, Hinweis), 100 Wörter
+    (dauert länger). Auf dem Pixel zusätzlich „Offline“ (KI auf dem Gerät): Fortschritt „x von n Wörtern“.
 
 ## Projektstruktur
 
