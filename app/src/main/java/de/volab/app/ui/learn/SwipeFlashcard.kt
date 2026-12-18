@@ -86,8 +86,9 @@ fun SwipeFlashcardContent(
     card: CardUi,
     onReveal: () -> Unit,
     onGrade: (Grade) -> Unit,
-    onSpeakPrompt: () -> Unit,
-    onSpeakAnswer: () -> Unit,
+    /** Null: this language is never read aloud (Latin), no speaker button. */
+    onSpeakPrompt: (() -> Unit)?,
+    onSpeakAnswer: (() -> Unit)?,
 ) {
     val revealed = card.phase != Phase.Asking
     val remaining = card.total - card.index - 1
@@ -274,7 +275,7 @@ private fun StackCard(offsetDp: Int, scale: Float) {
 }
 
 @Composable
-private fun CardFront(card: CardUi, onSpeakPrompt: () -> Unit) {
+private fun CardFront(card: CardUi, onSpeakPrompt: (() -> Unit)?) {
     CenteredScroll {
         Text(
             card.item.prompt,
@@ -282,8 +283,10 @@ private fun CardFront(card: CardUi, onSpeakPrompt: () -> Unit) {
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )
-        IconButton(onClick = onSpeakPrompt, modifier = Modifier.size(56.dp)) {
-            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.learn_listen_prompt))
+        if (onSpeakPrompt != null) {
+            IconButton(onClick = onSpeakPrompt, modifier = Modifier.size(56.dp)) {
+                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.learn_listen_prompt))
+            }
         }
         Spacer(Modifier.height(16.dp))
         Text(
@@ -296,12 +299,14 @@ private fun CardFront(card: CardUi, onSpeakPrompt: () -> Unit) {
 }
 
 @Composable
-private fun CardBack(card: CardUi, onSpeakPrompt: () -> Unit, onSpeakAnswer: () -> Unit) {
+private fun CardBack(card: CardUi, onSpeakPrompt: (() -> Unit)?, onSpeakAnswer: (() -> Unit)?) {
     CenteredScroll {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(card.item.prompt, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            IconButton(onClick = onSpeakPrompt) {
-                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.learn_listen_prompt))
+            if (onSpeakPrompt != null) {
+                IconButton(onClick = onSpeakPrompt) {
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.learn_listen_prompt))
+                }
             }
         }
         HorizontalDivider(Modifier.padding(vertical = 12.dp).widthIn(max = 160.dp))
@@ -311,8 +316,10 @@ private fun CardBack(card: CardUi, onSpeakPrompt: () -> Unit, onSpeakAnswer: () 
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )
-        IconButton(onClick = onSpeakAnswer, modifier = Modifier.size(56.dp)) {
-            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.learn_listen_answer))
+        if (onSpeakAnswer != null) {
+            IconButton(onClick = onSpeakAnswer, modifier = Modifier.size(56.dp)) {
+                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.learn_listen_answer))
+            }
         }
         val alts = card.item.acceptedAnswers.drop(1)
         if (alts.isNotEmpty()) {

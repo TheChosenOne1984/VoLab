@@ -16,7 +16,10 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 
-/** Latin has no speech recognition: speaking is offered only when the answer is German. */
+/**
+ * Latin is neither read aloud nor recognised: speaking an answer is offered only when the answer is German, and
+ * "listen & speak" (question read aloud) never, because one side of the pair is always Latin.
+ */
 @HiltAndroidTest
 class LatinSetupTest : UiTestBase() {
     @Inject lateinit var pins: PinManager
@@ -40,7 +43,7 @@ class LatinSetupTest : UiTestBase() {
     private fun exists(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun speakingOnlyWhenAnsweringInGerman() {
+    fun speakingOnlyWhenAnsweringInGerman_neverReadAloud() {
         launch()
         clickText("Mia")
         clickText("Latein")
@@ -49,11 +52,13 @@ class LatinSetupTest : UiTestBase() {
         val la = Languages.displayName("la")
         val de = Languages.displayName("de")
         compose.waitUntilExists(str(R.string.speech_not_for_language, la, de))
-        compose.waitUntilExists(str(R.string.tts_substitute_voice, la, Languages.displayName("it")))
+        compose.waitUntilExists(str(R.string.tts_not_for_language, la))
         assertThat(exists(str(R.string.answer_listen))).isFalse()
+        assertThat(exists(str(R.string.answer_speech))).isFalse()
 
         clickText("$la → $de")
-        compose.waitUntilExists(str(R.string.answer_listen))
+        compose.waitUntilExists(str(R.string.answer_speech))
+        assertThat(exists(str(R.string.answer_listen))).isFalse()
         assertThat(exists(str(R.string.speech_not_for_language, la, de))).isFalse()
     }
 }

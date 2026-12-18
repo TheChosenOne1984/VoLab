@@ -105,6 +105,22 @@ data class SetupUi(
         }
 
     val speechChoices: Boolean get() = speechAvailable && unrecognizableAnswerLanguage == null
+
+    /** Language that is never read aloud (Latin), or null. */
+    val unspeakableLanguage: String?
+        get() = listOfNotNull(language?.sourceLocale, language?.targetLocale).firstOrNull { !LanguageSupport.canSpeak(it) }
+
+    /** "Listen & speak" reads the question aloud: the question language must be speakable too. */
+    val listenChoice: Boolean
+        get() {
+            val l = language ?: return false
+            val prompts = when (direction) {
+                StudyDirection.SRC_TO_TGT -> listOf(l.sourceLocale)
+                StudyDirection.TGT_TO_SRC -> listOf(l.targetLocale)
+                StudyDirection.MIXED -> listOf(l.sourceLocale, l.targetLocale)
+            }
+            return speechChoices && prompts.all { LanguageSupport.canSpeak(it) }
+        }
 }
 
 @HiltViewModel
@@ -239,7 +255,7 @@ fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, v
                     add(Triple(AnswerType.SCRAMBLE, R.string.answer_scramble, Icons.Filled.Abc))
                     if (ui.speechChoices) {
                         add(Triple(AnswerType.SPEECH, R.string.answer_speech, Icons.Filled.Mic))
-                        add(Triple(AnswerType.LISTEN, R.string.answer_listen, Icons.Filled.Headphones))
+                        if (ui.listenChoice) add(Triple(AnswerType.LISTEN, R.string.answer_listen, Icons.Filled.Headphones))
                     }
                 }
                 TileGrid(types, ui.answerType, vm::setAnswerType)
@@ -262,11 +278,7 @@ fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, v
                         stringResource(R.string.speech_not_for_language, Languages.displayName(noSpeechLang), Languages.displayName(other)),
                     )
                 }
-                listOfNotNull(lang?.sourceLocale, lang?.targetLocale)
-                    .firstNotNullOfOrNull { tag -> LanguageSupport.voiceSubstitute(tag)?.let { tag to it } }
-                    ?.let { (tag, voice) ->
-                        Hint(stringResource(R.string.tts_substitute_voice, Languages.displayName(tag), Languages.displayName(voice)))
-                    }
+                ui.unspeakableLanguage?.let { tag -> Hint(stringResource(R.string.tts_not_for_language, Languages.displayName(tag))) }
             }
         }
     }
@@ -372,6 +384,9 @@ private fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
 
 private val SPEECH_TYPES = setOf(AnswerType.SPEECH, AnswerType.LISTEN)
 
-/** Speaking modes only where the answers can be recognised. */
-private fun SetupUi.withValidAnswerType(fallback: AnswerType) =
-    if (answerType in SPEECH_TYPES && !speechChoices) copy(answerType = fallback) else this
+/** Speaking modes only where the answers can be recognised (and, for "listen", the questions can be read aloud). */
+private fun SetupUi.withValidAnswerType(fallback: AnswerType) = when {
+    answerType in SPEECH_TYPES && !speechChoices -> copy(answerType = fallback)
+    answerType == AnswerType.LISTEN && !listenChoice -> copy(answerType = fallback)
+    else -> this
+}

@@ -329,7 +329,7 @@
     <string name="speech_local_unavailable">Spracherkennung geht auf diesem Gerät nicht ohne Internet. Die Online-Erkennung lässt sich in den Einstellungen erlauben. Jetzt einfach tippen.</string>
     <string name="speech_no_recognizer">Dieses Gerät hat keine Spracherkennung. Bitte tippen.</string>
     <string name="speech_failed">Das hat nicht geklappt. Versuch es nochmal oder tippe.</string>
-    <string name="tts_substitute_voice">%1$s wird mit der Stimme für %2$s vorgelesen. Eine eigene Stimme dafür gibt es auf Android nicht.</string>
+    <string name="tts_not_for_language">%1$s wird nicht vorgelesen: Android hat dafür keine echte Stimme, und eine falsche Aussprache wäre schlechter als keine.</string>
     <string name="speech_not_for_language">Für %1$s gibt es keine Spracherkennung. Sprechen geht, wenn du auf %2$s antwortest.</string>
     <string name="speech_failed_code">Fehlercode %1$d (%2$s)</string>
     <string name="speech_pack_missing">Das Sprachpaket für diese Sprache fehlt noch. Es lässt sich in den Einstellungen laden. Jetzt einfach tippen.</string>
@@ -508,39 +508,90 @@
     <string name="stickers_count">%1$d von %2$d gesammelt</string>
     <string name="sticker_locked">Noch nicht gesammelt</string>
     <string name="sticker_first_round">Los geht’s!</string>
-    <string name="sticker_first_round_desc">Schaffe deine erste Runde.</string>
-    <string name="sticker_stars_10">Sternchen</string>
-    <string name="sticker_stars_10_desc">Sammle 10 Sterne.</string>
-    <string name="sticker_stars_50">Sternenhimmel</string>
-    <string name="sticker_stars_50_desc">Sammle 50 Sterne.</string>
-    <string name="sticker_stars_200">Supernova</string>
-    <string name="sticker_stars_200_desc">Sammle 200 Sterne.</string>
+    <string name="sticker_rounds_25">Dranbleiber</string>
+    <string name="sticker_rounds_100">Rundenkönig</string>
+    <string name="sticker_rounds_250">Unermüdlich</string>
+    <string name="sticker_stars_25">Sternchen</string>
+    <string name="sticker_stars_100">Sternenhimmel</string>
+    <string name="sticker_stars_300">Sternschnuppe</string>
+    <string name="sticker_stars_750">Supernova</string>
+    <string name="sticker_stars_1500">Galaxie</string>
     <string name="sticker_streak_3">Funke</string>
-    <string name="sticker_streak_3_desc">Lerne an 3 Tagen in Folge.</string>
     <string name="sticker_streak_7">Feuer und Flamme</string>
-    <string name="sticker_streak_7_desc">Lerne an 7 Tagen in Folge.</string>
+    <string name="sticker_streak_14">Zwei starke Wochen</string>
     <string name="sticker_streak_30">Ausdauer-Profi</string>
-    <string name="sticker_streak_30_desc">Lerne an 30 Tagen in Folge.</string>
-    <string name="sticker_days_20">Fleißig</string>
-    <string name="sticker_days_20_desc">Lerne an 20 Tagen.</string>
+    <string name="sticker_streak_100">Unaufhaltsam</string>
+    <string name="sticker_streak_365">Ein ganzes Jahr</string>
+    <string name="sticker_days_10">Fleißig</string>
+    <string name="sticker_days_30">Gute Gewohnheit</string>
+    <string name="sticker_days_100">Hundert Tage</string>
+    <string name="sticker_days_200">Lernprofi</string>
+    <string name="sticker_days_365">Jahresheld</string>
     <string name="sticker_perfect">Fehlerfrei</string>
-    <string name="sticker_perfect_desc">Schaffe eine Runde mit mindestens 5 Wörtern ohne Fehler.</string>
     <string name="sticker_perfect_10">Volltreffer</string>
-    <string name="sticker_perfect_10_desc">Schaffe 10 fehlerfreie Runden.</string>
+    <string name="sticker_perfect_50">Perfektionist</string>
     <string name="sticker_flower_1">Erste Blüte</string>
-    <string name="sticker_flower_1_desc">Lass eine Pflanze im Garten blühen.</string>
+    <string name="sticker_flower_10">Blumenstrauß</string>
     <string name="sticker_flower_25">Blumenbeet</string>
-    <string name="sticker_flower_25_desc">Lass 25 Pflanzen blühen.</string>
     <string name="sticker_flower_100">Zaubergarten</string>
-    <string name="sticker_flower_100_desc">Lass 100 Pflanzen blühen.</string>
+    <string name="sticker_flower_250">Blühende Wiese</string>
+    <string name="sticker_flower_500">Wald der Wörter</string>
+    <string name="sticker_correct_100">Hundert richtig</string>
+    <string name="sticker_correct_500">Wissensdurst</string>
+    <string name="sticker_correct_1000">Tausendsassa</string>
+    <string name="sticker_correct_2500">Wortschatz-Sammler</string>
+    <string name="sticker_correct_5000">Gedächtnis-Meister</string>
+    <string name="sticker_correct_10000">Legende</string>
     <string name="sticker_blitz_10">Flink</string>
-    <string name="sticker_blitz_10_desc">Schaffe 10 richtige in einer Blitzrunde.</string>
     <string name="sticker_blitz_20">Blitzschnell</string>
-    <string name="sticker_blitz_20_desc">Schaffe 20 richtige in einer Blitzrunde.</string>
+    <string name="sticker_blitz_30">Lichtgeschwindigkeit</string>
     <string name="sticker_match_first">Paar-Profi</string>
-    <string name="sticker_match_first_desc">Spiele „Paare finden“.</string>
+    <string name="sticker_match_10">Paar-Detektiv</string>
+    <string name="sticker_match_50">Paar-Meister</string>
     <string name="sticker_scramble_first">Wortbastler</string>
-    <string name="sticker_scramble_first_desc">Spiele eine Runde Buchstabensalat.</string>
+    <string name="sticker_scramble_10">Buchstaben-Jongleur</string>
+    <string name="sticker_scramble_50">Wortzauberer</string>
+    <string name="sticker_progress">%1$d von %2$d</string>
+    <plurals name="sticker_goal_rounds">
+        <item quantity="one">Schaffe deine erste Runde.</item>
+        <item quantity="other">Schaffe %d Runden.</item>
+    </plurals>
+    <plurals name="sticker_goal_stars">
+        <item quantity="one">Sammle %d Stern.</item>
+        <item quantity="other">Sammle %d Sterne.</item>
+    </plurals>
+    <plurals name="sticker_goal_streak">
+        <item quantity="one">Lerne an %d Tag.</item>
+        <item quantity="other">Lerne an %d Tagen in Folge.</item>
+    </plurals>
+    <plurals name="sticker_goal_days">
+        <item quantity="one">Lerne an %d Tag.</item>
+        <item quantity="other">Lerne an %d verschiedenen Tagen.</item>
+    </plurals>
+    <plurals name="sticker_goal_perfect">
+        <item quantity="one">Schaffe eine Runde mit mindestens 10 Wörtern ohne Fehler.</item>
+        <item quantity="other">Schaffe %d Runden mit mindestens 10 Wörtern ohne Fehler.</item>
+    </plurals>
+    <plurals name="sticker_goal_flowers">
+        <item quantity="one">Lass eine Pflanze im Garten blühen.</item>
+        <item quantity="other">Lass %d Pflanzen im Garten blühen.</item>
+    </plurals>
+    <plurals name="sticker_goal_correct">
+        <item quantity="one">Beantworte %d Frage richtig.</item>
+        <item quantity="other">Beantworte insgesamt %d Fragen richtig.</item>
+    </plurals>
+    <plurals name="sticker_goal_blitz">
+        <item quantity="one">Schaffe %d richtige in einer Blitzrunde.</item>
+        <item quantity="other">Schaffe %d richtige in einer Blitzrunde.</item>
+    </plurals>
+    <plurals name="sticker_goal_match">
+        <item quantity="one">Spiele „Paare finden“.</item>
+        <item quantity="other">Spiele %d-mal „Paare finden“.</item>
+    </plurals>
+    <plurals name="sticker_goal_scramble">
+        <item quantity="one">Spiele eine Runde Buchstabensalat.</item>
+        <item quantity="other">Spiele %d Runden Buchstabensalat.</item>
+    </plurals>
     <plurals name="reward_stars">
         <item quantity="one">%d Stern</item>
         <item quantity="other">%d Sterne</item>

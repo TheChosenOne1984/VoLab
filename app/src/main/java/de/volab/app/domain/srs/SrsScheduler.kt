@@ -28,7 +28,10 @@ interface SrsScheduler {
     fun next(state: ReviewStateEntity, grade: Grade, now: Long): ReviewStateEntity
 }
 
-/** Classic SuperMemo-2 (Wozniak 1990) with a minimum ease of 1.3. */
+/**
+ * Classic SuperMemo-2 (Wozniak 1990) with a minimum ease of 1.3. Correct answers before a word is due do not grow
+ * the interval; wrong ones still reset it.
+ */
 class Sm2Scheduler : SrsScheduler {
     override fun initial(vocabId: Long, direction: Direction, now: Long) = ReviewStateEntity(
         vocabId = vocabId,
@@ -53,6 +56,11 @@ class Sm2Scheduler : SrsScheduler {
                 dueAt = now + DAY_MS,
                 lastResult = q,
             )
+        } else if (state.lastResult != null && now < state.dueAt) {
+            // Correct, but before it was due (e.g. "all words" or the same lesson twice in a row): the word was
+            // just seen, so this says little about long-term memory. The interval stays; otherwise a few rounds
+            // in a row would push a word weeks away (and make it bloom in the garden) without real learning.
+            state.copy(lastResult = q)
         } else {
             val reps = state.reps + 1
             val interval = when (reps) {

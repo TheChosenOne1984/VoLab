@@ -66,15 +66,12 @@ class TtsManager @Inject constructor(@ApplicationContext private val context: Co
     }
 
     suspend fun availability(localeTag: String): TtsAvailability {
+        if (!LanguageSupport.canSpeak(localeTag)) return TtsAvailability.NOT_SUPPORTED
         val engine = engine() ?: return TtsAvailability.NO_ENGINE
         return when (engine.isLanguageAvailable(Locale.forLanguageTag(localeTag))) {
             TextToSpeech.LANG_MISSING_DATA -> TtsAvailability.MISSING_DATA
             TextToSpeech.LANG_NOT_SUPPORTED -> TtsAvailability.NOT_SUPPORTED
             else -> if (offlineVoice(engine, localeTag) != null) TtsAvailability.READY else TtsAvailability.MISSING_DATA
-        }.let { own ->
-            // No voice of its own (Latin): fine if the substitute voice is there.
-            val sub = LanguageSupport.voiceSubstitute(localeTag)
-            if (own != TtsAvailability.READY && sub != null && offlineVoice(engine, sub) != null) TtsAvailability.READY else own
         }
     }
 
@@ -109,10 +106,9 @@ class TtsManager @Inject constructor(@ApplicationContext private val context: Co
     private fun nextId() = "volab-${ids.incrementAndGet()}"
 
     private suspend fun start(text: String, localeTag: String, rate: Float, id: String): Boolean {
+        if (!LanguageSupport.canSpeak(localeTag)) return false
         val engine = engine() ?: return false
-        val voice = offlineVoice(engine, localeTag)
-            ?: LanguageSupport.voiceSubstitute(localeTag)?.let { offlineVoice(engine, it) }
-            ?: return false
+        val voice = offlineVoice(engine, localeTag) ?: return false
         return withContext(Dispatchers.Main) {
             engine.voice = voice
             engine.setSpeechRate(rate)

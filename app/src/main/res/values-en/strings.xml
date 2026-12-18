@@ -328,7 +328,7 @@
     <string name="speech_local_unavailable">Speech recognition doesn\'t work on this device without the internet. Online recognition can be allowed in the settings. Just type for now.</string>
     <string name="speech_no_recognizer">This device has no speech recognition. Please type.</string>
     <string name="speech_failed">That didn\'t work. Try again or type.</string>
-    <string name="tts_substitute_voice">%1$s is read aloud with the %2$s voice. Android has no voice of its own for it.</string>
+    <string name="tts_not_for_language">%1$s is not read aloud: Android has no real voice for it, and a wrong pronunciation would be worse than none.</string>
     <string name="speech_not_for_language">There is no speech recognition for %1$s. Speaking works when you answer in %2$s.</string>
     <string name="speech_failed_code">Error code %1$d (%2$s)</string>
     <string name="speech_pack_missing">The language pack for this language is missing. It can be loaded in the settings. Just type for now.</string>
@@ -507,39 +507,90 @@
     <string name="stickers_count">%1$d of %2$d collected</string>
     <string name="sticker_locked">Not collected yet</string>
     <string name="sticker_first_round">Off we go!</string>
-    <string name="sticker_first_round_desc">Finish your first round.</string>
-    <string name="sticker_stars_10">Little star</string>
-    <string name="sticker_stars_10_desc">Collect 10 stars.</string>
-    <string name="sticker_stars_50">Starry sky</string>
-    <string name="sticker_stars_50_desc">Collect 50 stars.</string>
-    <string name="sticker_stars_200">Supernova</string>
-    <string name="sticker_stars_200_desc">Collect 200 stars.</string>
+    <string name="sticker_rounds_25">Keeping at it</string>
+    <string name="sticker_rounds_100">Round champion</string>
+    <string name="sticker_rounds_250">Tireless</string>
+    <string name="sticker_stars_25">Little star</string>
+    <string name="sticker_stars_100">Starry sky</string>
+    <string name="sticker_stars_300">Shooting star</string>
+    <string name="sticker_stars_750">Supernova</string>
+    <string name="sticker_stars_1500">Galaxy</string>
     <string name="sticker_streak_3">Spark</string>
-    <string name="sticker_streak_3_desc">Learn 3 days in a row.</string>
     <string name="sticker_streak_7">On fire</string>
-    <string name="sticker_streak_7_desc">Learn 7 days in a row.</string>
+    <string name="sticker_streak_14">Two strong weeks</string>
     <string name="sticker_streak_30">Marathon</string>
-    <string name="sticker_streak_30_desc">Learn 30 days in a row.</string>
-    <string name="sticker_days_20">Busy bee</string>
-    <string name="sticker_days_20_desc">Learn on 20 days.</string>
+    <string name="sticker_streak_100">Unstoppable</string>
+    <string name="sticker_streak_365">A whole year</string>
+    <string name="sticker_days_10">Busy bee</string>
+    <string name="sticker_days_30">Good habit</string>
+    <string name="sticker_days_100">A hundred days</string>
+    <string name="sticker_days_200">Learning pro</string>
+    <string name="sticker_days_365">Hero of the year</string>
     <string name="sticker_perfect">Flawless</string>
-    <string name="sticker_perfect_desc">Finish a round of at least 5 words without a mistake.</string>
     <string name="sticker_perfect_10">Bullseye</string>
-    <string name="sticker_perfect_10_desc">Finish 10 flawless rounds.</string>
+    <string name="sticker_perfect_50">Perfectionist</string>
     <string name="sticker_flower_1">First bloom</string>
-    <string name="sticker_flower_1_desc">Make a plant in your garden bloom.</string>
+    <string name="sticker_flower_10">Bouquet</string>
     <string name="sticker_flower_25">Flower bed</string>
-    <string name="sticker_flower_25_desc">Make 25 plants bloom.</string>
     <string name="sticker_flower_100">Magic garden</string>
-    <string name="sticker_flower_100_desc">Make 100 plants bloom.</string>
+    <string name="sticker_flower_250">Meadow in bloom</string>
+    <string name="sticker_flower_500">Forest of words</string>
+    <string name="sticker_correct_100">A hundred right</string>
+    <string name="sticker_correct_500">Thirst for knowledge</string>
+    <string name="sticker_correct_1000">Whiz kid</string>
+    <string name="sticker_correct_2500">Word collector</string>
+    <string name="sticker_correct_5000">Memory master</string>
+    <string name="sticker_correct_10000">Legend</string>
     <string name="sticker_blitz_10">Quick</string>
-    <string name="sticker_blitz_10_desc">Get 10 right in a lightning round.</string>
     <string name="sticker_blitz_20">Lightning fast</string>
-    <string name="sticker_blitz_20_desc">Get 20 right in a lightning round.</string>
+    <string name="sticker_blitz_30">Speed of light</string>
     <string name="sticker_match_first">Pair pro</string>
-    <string name="sticker_match_first_desc">Play “Find pairs”.</string>
+    <string name="sticker_match_10">Pair detective</string>
+    <string name="sticker_match_50">Pair master</string>
     <string name="sticker_scramble_first">Word builder</string>
-    <string name="sticker_scramble_first_desc">Play a round of letter jumble.</string>
+    <string name="sticker_scramble_10">Letter juggler</string>
+    <string name="sticker_scramble_50">Word wizard</string>
+    <string name="sticker_progress">%1$d of %2$d</string>
+    <plurals name="sticker_goal_rounds">
+        <item quantity="one">Finish your first round.</item>
+        <item quantity="other">Finish %d rounds.</item>
+    </plurals>
+    <plurals name="sticker_goal_stars">
+        <item quantity="one">Collect %d star.</item>
+        <item quantity="other">Collect %d stars.</item>
+    </plurals>
+    <plurals name="sticker_goal_streak">
+        <item quantity="one">Learn on %d day.</item>
+        <item quantity="other">Learn %d days in a row.</item>
+    </plurals>
+    <plurals name="sticker_goal_days">
+        <item quantity="one">Learn on %d day.</item>
+        <item quantity="other">Learn on %d different days.</item>
+    </plurals>
+    <plurals name="sticker_goal_perfect">
+        <item quantity="one">Finish a round of at least 10 words without a mistake.</item>
+        <item quantity="other">Finish %d rounds of at least 10 words without a mistake.</item>
+    </plurals>
+    <plurals name="sticker_goal_flowers">
+        <item quantity="one">Make a plant in your garden bloom.</item>
+        <item quantity="other">Make %d plants in your garden bloom.</item>
+    </plurals>
+    <plurals name="sticker_goal_correct">
+        <item quantity="one">Answer %d question correctly.</item>
+        <item quantity="other">Answer %d questions correctly in total.</item>
+    </plurals>
+    <plurals name="sticker_goal_blitz">
+        <item quantity="one">Get %d right in a lightning round.</item>
+        <item quantity="other">Get %d right in a lightning round.</item>
+    </plurals>
+    <plurals name="sticker_goal_match">
+        <item quantity="one">Play “Find pairs”.</item>
+        <item quantity="other">Play “Find pairs” %d times.</item>
+    </plurals>
+    <plurals name="sticker_goal_scramble">
+        <item quantity="one">Play a round of letter jumble.</item>
+        <item quantity="other">Play %d rounds of letter jumble.</item>
+    </plurals>
     <plurals name="reward_stars">
         <item quantity="one">%d star</item>
         <item quantity="other">%d stars</item>

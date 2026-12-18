@@ -7,9 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -87,7 +90,7 @@ fun StickerAlbumScreen(onBack: () -> Unit, vm: StickerAlbumViewModel = hiltViewM
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) { StatsCard(s, owned.size) }
-            items(Sticker.entries) { StickerCell(it, it in owned) }
+            items(Sticker.entries) { StickerCell(it, it in owned, it.progress(s)) }
         }
     }
 }
@@ -142,10 +145,10 @@ private fun Stat(icon: ImageVector, tint: Color, value: String, desc: String) {
 }
 
 @Composable
-private fun StickerCell(sticker: Sticker, owned: Boolean) {
+private fun StickerCell(sticker: Sticker, owned: Boolean, progress: Int) {
     val look = sticker.look()
     val title = stringResource(look.title)
-    val desc = stringResource(look.desc)
+    val desc = stickerGoalText(sticker)
     val lockedText = stringResource(R.string.sticker_locked)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -159,5 +162,18 @@ private fun StickerCell(sticker: Sticker, owned: Boolean) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+        // Long goals: show how far it is, so a locked sticker is a target and not just a grey circle.
+        if (!owned && sticker.goal > 1) {
+            Spacer(Modifier.height(4.dp))
+            LinearProgressIndicator(
+                progress = { progress.toFloat() / sticker.goal },
+                modifier = Modifier.widthIn(max = 96.dp).fillMaxWidth(),
+            )
+            Text(
+                stringResource(R.string.sticker_progress, progress, sticker.goal),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

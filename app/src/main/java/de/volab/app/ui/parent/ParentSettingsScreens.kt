@@ -40,6 +40,7 @@ import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.settings.AppSettings
 import de.volab.app.data.settings.PrivacyMode
 import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.domain.LanguageSupport
 import de.volab.app.speech.AnswerListener
 import de.volab.app.speech.OnDeviceStatus
 import de.volab.app.tts.TtsManager
@@ -74,6 +75,7 @@ class ParentSettingsViewModel @Inject constructor(
 
     fun refreshSpeechStatus() = viewModelScope.launch {
         val tags = library.observeAllLocales().first().map { it.substringBefore('-').lowercase() }.distinct().sorted()
+            .filter { LanguageSupport.canRecognize(it) } // no language pack exists for Latin
         _speechStatus.value = tags.map { it to speech.onDeviceStatus(it) }
     }
 

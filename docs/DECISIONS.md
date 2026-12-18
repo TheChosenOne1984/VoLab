@@ -428,13 +428,14 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 ## Sprache (STT/TTS)
 
 - **Latein** (Kai): Android hat weder eine Latein-Stimme noch eine Latein-Spracherkennung.
-  - Vorlesen mit **italienischer Stimme** als Ersatz (`LanguageSupport`). Italienisch liegt am nächsten (reine
-    Vokale, jeder Buchstabe wird gesprochen); eine deutsche Stimme würde „v“ als „f“ und „ae“ als „ä“ lesen. Die
-    Lern-Einstellung zeigt dazu einen kurzen Hinweis.
+  - **Latein wird nicht vorgelesen** (`LanguageSupport.canSpeak`). Zuerst gab es die italienische Stimme als Ersatz;
+    Kai hat das getestet und verworfen (Dez. 2026): Eine falsche Aussprache lehrt das Falsche, keine ist besser.
+    Lautsprecher-Knöpfe fehlen bei lateinischen Wörtern (Vokabelliste, Karteikarte, Lernen), automatisches
+    Vorlesen überspringt sie, die Lern-Einstellung sagt kurz, warum. Unter „Sprachpakete“ taucht Latein nicht auf.
   - Spracherkennung: Ein italienischer Erkenner macht aus Latein italienische Wörter, das ist unbrauchbar.
-    Deshalb gibt es „Sprechen“ und „Hören & sprechen“ nur, wenn die Antwort in einer erkennbaren Sprache ist
-    (also „Latein → Deutsch“), mit einem Hinweis, warum. Eine gemerkte Sprech-Auswahl wird sonst auf
-    Tippen/Karteikarte zurückgesetzt.
+    Deshalb gibt es „Sprechen“ nur, wenn die Antwort in einer erkennbaren Sprache ist (also „Latein → Deutsch“), mit
+    einem Hinweis, warum. „Hören & sprechen“ liest zusätzlich die Frage vor und fehlt deshalb bei Latein ganz.
+    Eine gemerkte Sprech-Auswahl wird sonst auf Tippen/Karteikarte zurückgesetzt.
   - Längenzeichen (ā, ē …) zählen beim Prüfen nicht (war schon so, jetzt mit Test).
 
 - **Spracherkennung zuerst auf dem Gerät** (API 31+ `createOnDeviceSpeechRecognizer`, ab 33 mit Modell-Check über
@@ -495,12 +496,25 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Sitzungen und dem Lernstand. Begründung: keine DB-Migration, nichts kann inkonsistent werden, und Backups
   enthalten alles automatisch.
 - **Sterne pro Runde:** ≥ 90 % richtig → 3, ≥ 70 % → 2, sonst 1 (für jede Runde gibt es mindestens einen Stern).
-  Blitzrunde: ≥ 15 → 3, ≥ 10 → 2, ≥ 5 → 1.
+  **Kurze Runden bringen weniger** (Kai, Dez. 2026: „Auszeichnungen verdient man sich zu leicht, besonders mit
+  wenigen Wörtern“): unter 5 Antworten höchstens 1 Stern, unter 10 höchstens 2. Blitzrunde: ≥ 15 → 3, ≥ 10 → 2,
+  ≥ 5 → 1. Verworfen: Tageslimit für Sterne – fühlt sich nach Strafe an.
+- **Lernen vor der Zeit lässt Wörter nicht wachsen:** Eine richtige Antwort, bevor ein Wort fällig ist (z. B. die
+  gleiche Lektion dreimal hintereinander), verlängert das SM-2-Intervall nicht mehr. Vorher wuchs ein Wort bei vier
+  Runden am Stück auf 38 Tage – im Garten eine Blume nach fünf Minuten, und das Wort kam erst nach Wochen wieder,
+  obwohl es nicht sitzt. Eine falsche Antwort setzt weiter zurück (das ist echte Information). Üben ist trotzdem
+  jederzeit erlaubt und zählt für Sterne und Runden. Eine Blume braucht damit mindestens etwa drei Wochen.
 - **Serie** (Tage in Folge) zählt, solange heute oder gestern gelernt wurde. Die längste Serie bleibt gespeichert,
   einmal erreichte Sticker bleiben für immer. Kein „Serie verloren!“-Hinweis, um keine Verlustangst zu erzeugen.
-- **17 Sticker** (Sticker-Album über das Pokal-Symbol beim Kind): erste Runde; 10/50/200 Sterne; 3/7/30 Tage in Folge;
-  20 Lerntage; fehlerfreie Runde (mind. 5 Wörter) und 10 davon; 1/25/100 Blumen; 10/20 in der Blitzrunde; erstes
-  Paare-Spiel; erster Buchstabensalat. Neue Sticker erscheinen in der Zusammenfassung.
+- **44 Sticker in 10 Familien** mit steigenden Zielen (Sticker-Album über das Pokal-Symbol beim Kind): Runden
+  1/25/100/250; Sterne 25/100/300/750/1500; Tage in Folge 3/7/14/30/100/365; Lerntage 10/30/100/200/365;
+  fehlerfreie Runden mit mind. 10 Wörtern 1/10/50; Blumen 1/10/25/100/250/500; richtige Antworten insgesamt
+  100/500/1000/2500/5000/10 000; Blitzrunde 10/20/30; Paare finden 1/10/50; Buchstabensalat 1/10/50. Die großen
+  Ziele dauern bei täglichem Lernen Monate bis ein Jahr – gewollt, damit es immer etwas zu erreichen gibt. Gesperrte
+  Sticker zeigen den Fortschritt („72 von 100“). Ein Sticker = Familie + Ziel; der Beschreibungstext kommt als
+  Plural aus der Familie, so braucht ein neuer Sticker nur Name, Symbol und Farbe. Neue Sticker erscheinen in der
+  Zusammenfassung. Da Belohnungen berechnet werden, gelten die neuen Regeln auch rückwirkend: Wer vorher viele kurze
+  Runden gespielt hat, hat jetzt weniger Sterne und evtl. einen Sticker weniger (vor dem Play-Release unkritisch).
 - **Vokabel-Garten** (Blumen-Symbol auf der Sprachseite): jedes Wort ist eine Pflanze. Stufe nach SM-2-Intervall:
   nie geübt → Samen, ≤ 1 Tag → Keimling, ≤ 6 Tage → Pflänzchen, ≤ 20 Tage → Knospe, darüber → Blume. Ein Tropfen
   heißt „fällig“; „Jetzt gießen“ startet das Lernen. Gezeichnet mit Canvas, keine Bild-Bibliothek.

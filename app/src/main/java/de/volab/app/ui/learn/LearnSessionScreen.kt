@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.volab.app.R
 import de.volab.app.data.settings.AnswerType
+import de.volab.app.domain.LanguageSupport
 import de.volab.app.domain.match.MatchQuality
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.Centered
@@ -125,8 +126,8 @@ private fun CardContent(card: CardUi, vm: LearnSessionViewModel) {
             card,
             onReveal = vm::reveal,
             onGrade = { vm.gradeFlashcard(it) },
-            onSpeakPrompt = vm::speakPrompt,
-            onSpeakAnswer = vm::speakAnswer,
+            onSpeakPrompt = vm::speakPrompt.takeIf { LanguageSupport.canSpeak(vm.promptLocale(card.item)) },
+            onSpeakAnswer = vm::speakAnswer.takeIf { LanguageSupport.canSpeak(vm.answerLocale(card.item)) },
         )
         return
     }
@@ -155,8 +156,10 @@ private fun CardContent(card: CardUi, vm: LearnSessionViewModel) {
                     textAlign = TextAlign.Center,
                     fontWeight = FontWeight.SemiBold,
                 )
-                IconButton(onClick = vm::speakPrompt, modifier = Modifier.size(KidTouchTarget)) {
-                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.learn_listen_prompt))
+                if (LanguageSupport.canSpeak(vm.promptLocale(card.item))) {
+                    IconButton(onClick = vm::speakPrompt, modifier = Modifier.size(KidTouchTarget)) {
+                        Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.learn_listen_prompt))
+                    }
                 }
                 if (card.item.vocab.notes.isNotBlank() && card.phase != Phase.Asking) {
                     Text(card.item.vocab.notes, style = MaterialTheme.typography.bodyMedium)
@@ -181,8 +184,10 @@ private fun CardContent(card: CardUi, vm: LearnSessionViewModel) {
 private fun AnswerReveal(card: CardUi, vm: LearnSessionViewModel) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(card.item.answer, style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
-        IconButton(onClick = vm::speakAnswer, modifier = Modifier.size(KidTouchTarget)) {
-            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.learn_listen_answer))
+        if (LanguageSupport.canSpeak(vm.answerLocale(card.item))) {
+            IconButton(onClick = vm::speakAnswer, modifier = Modifier.size(KidTouchTarget)) {
+                Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = stringResource(R.string.learn_listen_answer))
+            }
         }
     }
     val alts = card.item.acceptedAnswers.drop(1)

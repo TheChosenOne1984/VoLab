@@ -77,6 +77,7 @@ import de.volab.app.R
 import de.volab.app.data.db.BatchWithCount
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.db.VocabEntity
+import de.volab.app.domain.LanguageSupport
 import de.volab.app.domain.ai.AiBlockReason
 import de.volab.app.domain.ai.AiImportMode
 import de.volab.app.tts.TtsAvailability
@@ -431,13 +432,15 @@ private fun VocabPane(
                     },
                     trailingContent = {
                         Row {
-                            IconButton(onClick = {
-                                onSpeak(v.targetText, language.targetLocale)
-                            }, modifier = Modifier.size(KidTouchTarget)) {
-                                Icon(
-                                    Icons.AutoMirrored.Filled.VolumeUp,
-                                    contentDescription = stringResource(R.string.action_speak_word, v.targetText),
-                                )
+                            if (LanguageSupport.canSpeak(language.targetLocale)) {
+                                IconButton(onClick = {
+                                    onSpeak(v.targetText, language.targetLocale)
+                                }, modifier = Modifier.size(KidTouchTarget)) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.VolumeUp,
+                                        contentDescription = stringResource(R.string.action_speak_word, v.targetText),
+                                    )
+                                }
                             }
                             VocabMenu(onEdit = { editing = v }, onDelete = { deleting = v })
                         }
