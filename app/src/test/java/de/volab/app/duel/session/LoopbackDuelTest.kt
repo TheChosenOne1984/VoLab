@@ -73,8 +73,20 @@ class LoopbackDuelTest {
     private class FakeDiscovery : DuelDiscovery {
         val hosts = MutableStateFlow<List<DuelHost>>(emptyList())
 
-        override suspend fun advertise(port: Int, deviceName: String): Closeable {
-            hosts.value = listOf(DuelHost("k", deviceName, Protocol.VERSION, InetAddress.getLoopbackAddress(), port))
+        override suspend fun advertise(port: Int, deviceName: String, extra: Map<String, String>): Closeable {
+            hosts.value =
+                listOf(
+                    DuelHost(
+                        "k",
+                        deviceName,
+                        Protocol.VERSION,
+                        InetAddress.getLoopbackAddress(),
+                        port,
+                        extra["kind"] ?: DuelHost.KIND_DUEL,
+                        extra["title"].orEmpty(),
+                        extra["n"]?.toIntOrNull() ?: 0,
+                    ),
+                )
             return Closeable { hosts.value = emptyList() }
         }
 

@@ -161,13 +161,16 @@ object TestDuel {
     const val DEVICE_NAME = "Testgerät"
 
     val discovery = object : de.volab.app.duel.net.DuelDiscovery {
-        override suspend fun advertise(port: Int, deviceName: String): java.io.Closeable {
+        override suspend fun advertise(port: Int, deviceName: String, extra: Map<String, String>): java.io.Closeable {
             val host = de.volab.app.duel.net.DuelHost(
                 "k$port",
                 deviceName,
                 de.volab.app.duel.protocol.Protocol.VERSION,
                 java.net.InetAddress.getLoopbackAddress(),
                 port,
+                extra["kind"] ?: de.volab.app.duel.net.DuelHost.KIND_DUEL,
+                extra["title"].orEmpty(),
+                extra["n"]?.toIntOrNull() ?: 0,
             )
             hosts.value = hosts.value + host
             return java.io.Closeable { hosts.value = hosts.value - host }
@@ -197,4 +200,24 @@ class TestDuelEnvironment : de.volab.app.duel.android.DuelEnvironment {
 object FakeDuelModule {
     @Provides
     fun environment(): de.volab.app.duel.android.DuelEnvironment = TestDuelEnvironment()
+}
+
+/** Codes the fake scanner "reads": a test sends them, the receive screen gets them as if from the camera. */
+object TestQr {
+    val codes = kotlinx.coroutines.channels.Channel<String>(kotlinx.coroutines.channels.Channel.UNLIMITED)
+}
+
+class FakeQrScanner : de.volab.app.share.QrScanner {
+    @androidx.compose.runtime.Composable
+    override fun Scanner(onCode: (String) -> Unit, modifier: androidx.compose.ui.Modifier) {
+        androidx.compose.runtime.LaunchedEffect(Unit) { for (c in TestQr.codes) onCode(c) }
+        androidx.compose.foundation.layout.Box(modifier)
+    }
+}
+
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [de.volab.app.di.ShareModule::class])
+object FakeShareModule {
+    @Provides
+    fun provideScanner(): de.volab.app.share.QrScanner = FakeQrScanner()
 }

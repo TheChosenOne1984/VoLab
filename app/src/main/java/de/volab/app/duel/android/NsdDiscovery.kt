@@ -37,11 +37,11 @@ class NsdDiscovery @Inject constructor(@ApplicationContext context: Context) : D
     private val nsd = context.getSystemService(NsdManager::class.java)
     private val executor = Executor { it.run() }
 
-    override suspend fun advertise(port: Int, deviceName: String): Closeable {
+    override suspend fun advertise(port: Int, deviceName: String, extra: Map<String, String>): Closeable {
         var attempt = 0
         while (true) {
             try {
-                return register(port, deviceName)
+                return register(port, deviceName, extra)
             } catch (e: DiscoveryException) {
                 if (e.error == DiscoveryError.PERMISSION || ++attempt >= RETRIES) throw e
                 delay(RETRY_MS * attempt)
@@ -49,36 +49,38 @@ class NsdDiscovery @Inject constructor(@ApplicationContext context: Context) : D
         }
     }
 
-    private suspend fun register(port: Int, deviceName: String): Closeable = suspendCancellableCoroutine { cont ->
-        val info = NsdServiceInfo().apply {
-            serviceName = deviceName.take(MAX_NAME).ifBlank { "VoLab" }
-            serviceType = Protocol.SERVICE_TYPE
-            setPort(port)
-            setAttribute("proto", Protocol.VERSION.toString())
-            setAttribute("app", APP)
-            setAttribute("dev", deviceName.take(MAX_NAME))
-        }
-        val listener = object : NsdManager.RegistrationListener {
-            override fun onServiceRegistered(registered: NsdServiceInfo) {
-                val handle = Closeable { runCatching { nsd.unregisterService(this) } }
-                if (cont.isActive) cont.resume(handle) else handle.close()
+    private suspend fun register(port: Int, deviceName: String, extra: Map<String, String>): Closeable =
+        suspendCancellableCoroutine { cont ->
+            val info = NsdServiceInfo().apply {
+                serviceName = deviceName.take(MAX_NAME).ifBlank { "VoLab" }
+                serviceType = Protocol.SERVICE_TYPE
+                setPort(port)
+                setAttribute("proto", Protocol.VERSION.toString())
+                setAttribute("app", APP)
+                setAttribute("dev", deviceName.take(MAX_NAME))
+                extra.forEach { (k, v) -> setAttribute(k, v.take(MAX_NAME)) }
             }
+            val listener = object : NsdManager.RegistrationListener {
+                override fun onServiceRegistered(registered: NsdServiceInfo) {
+                    val handle = Closeable { runCatching { nsd.unregisterService(this) } }
+                    if (cont.isActive) cont.resume(handle) else handle.close()
+                }
 
-            override fun onRegistrationFailed(failed: NsdServiceInfo, errorCode: Int) {
-                if (cont.isActive) cont.resumeWithException(DiscoveryException(errorOf(errorCode)))
+                override fun onRegistrationFailed(failed: NsdServiceInfo, errorCode: Int) {
+                    if (cont.isActive) cont.resumeWithException(DiscoveryException(errorOf(errorCode)))
+                }
+
+                override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
+
+                override fun onUnregistrationFailed(info: NsdServiceInfo, errorCode: Int) = Unit
             }
-
-            override fun onServiceUnregistered(info: NsdServiceInfo) = Unit
-
-            override fun onUnregistrationFailed(info: NsdServiceInfo, errorCode: Int) = Unit
+            cont.invokeOnCancellation { runCatching { nsd.unregisterService(listener) } }
+            try {
+                nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
+            } catch (e: RuntimeException) {
+                cont.resumeWithException(DiscoveryException(DiscoveryError.FAILED))
+            }
         }
-        cont.invokeOnCancellation { runCatching { nsd.unregisterService(listener) } }
-        try {
-            nsd.registerService(info, NsdManager.PROTOCOL_DNS_SD, listener)
-        } catch (e: RuntimeException) {
-            cont.resumeWithException(DiscoveryException(DiscoveryError.FAILED))
-        }
-    }
 
     override fun browse(): Flow<List<DuelHost>> = callbackFlow {
         val hosts = LinkedHashMap<String, DuelHost>()
@@ -190,6 +192,9 @@ class NsdDiscovery @Inject constructor(@ApplicationContext context: Context) : D
             proto = attr("proto")?.toIntOrNull() ?: 0,
             address = address,
             port = info.port,
+            kind = attr("kind") ?: DuelHost.KIND_DUEL,
+            title = attr("title").orEmpty(),
+            words = attr("n")?.toIntOrNull() ?: 0,
         )
     }
 

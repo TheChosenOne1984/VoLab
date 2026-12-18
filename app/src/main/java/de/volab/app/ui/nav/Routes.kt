@@ -42,6 +42,14 @@ data class StickersRoute(val learnerId: Long)
 @Serializable
 data class DuelRoute(val learnerId: Long)
 
+/** Pass words of this language to other devices (QR codes or Wi-Fi). */
+@Serializable
+data class ShareSendRoute(val languageId: Long)
+
+/** Receive words from another device for this learner. */
+@Serializable
+data class ShareReceiveRoute(val learnerId: Long)
+
 enum class ImportSource { CAMERA, GALLERY, CSV, TEXT }
 
 @Serializable

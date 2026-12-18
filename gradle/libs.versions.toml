@@ -24,6 +24,8 @@ mlkitText = "16.0.1"
 mlkitFace = "16.1.7"
 mlkitLanguageId = "17.0.6"
 mlkitGenaiPrompt = "1.0.0"
+mlkitBarcode = "17.3.0"
+zxing = "3.5.4"
 exifinterface = "1.4.2"
 appcompat = "1.8.0"
 junit = "4.13.2"
@@ -36,6 +38,8 @@ robolectric = "4.18.1"
 ktlintPlugin = "15.0.1"
 
 [libraries]
+mlkit-barcode-scanning = { module = "com.google.mlkit:barcode-scanning", version.ref = "mlkitBarcode" }
+zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }

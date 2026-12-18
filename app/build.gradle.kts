@@ -187,6 +187,11 @@ dependencies {
     implementation(libs.mlkit.language.id)
     // Tier 2 (Addendum 01): Gemini Nano on the device via AICore. Behind OnDeviceLlm and Features.ON_DEVICE_AI.
     implementation(libs.mlkit.genai.prompt)
+    // Vokabeln per QR-Code teilen: ML Kit liest QR-Codes auf dem Gerät (gebündeltes Modell, kein Nachladen,
+    // Telemetrie wie bei den anderen ML-Kit-Teilen abgeschaltet). ZXing (Apache 2.0, reines Java, keine
+    // Berechtigungen) erzeugt die Codes; im Unit-Test liest es sie zur Kontrolle auch zurück.
+    implementation(libs.mlkit.barcode.scanning)
+    implementation(libs.zxing.core)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)

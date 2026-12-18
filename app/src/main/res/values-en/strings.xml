@@ -459,7 +459,7 @@
     <string name="about_h_stored">What is stored – and where?</string>
     <string name="about_stored">Only on this device: learners\' names, languages, lessons, words, progress and settings. PIN and API key are encrypted. Photos are not stored.</string>
     <string name="about_h_sent">What can leave the device?</string>
-    <string name="about_sent">Nothing by default. VoLab reads photos of vocabulary lists on the device – with text recognition and, if the phone has one, its built-in AI. Nothing is sent.\nOnly if you turn it on:\n1. Online AI for photo import (only for allowed people and only when chosen for an import): redacted text or redacted photo to the AI service you set up – with a preview every time. Or you hand it to an AI app yourself.\n2. Online speech recognition (only if allowed): the spoken answer to the system\'s speech recognition service.\n3. Export: only to a file you choose yourself.\n4. Duel for two (only when you start one): device name, picture number, the words of the game and the answers to the other device in the same Wi-Fi – never to the internet, no server, no chat.</string>
+    <string name="about_sent">Nothing by default. VoLab reads photos of vocabulary lists on the device – with text recognition and, if the phone has one, its built-in AI. Nothing is sent.\nOnly if you turn it on:\n1. Online AI for photo import (only for allowed people and only when chosen for an import): redacted text or redacted photo to the AI service you set up – with a preview every time. Or you hand it to an AI app yourself.\n2. Online speech recognition (only if allowed): the spoken answer to the system\'s speech recognition service.\n3. Export: only to a file you choose yourself.\n4. Duel for two (only when you start one): device name, picture number, the words of the game and the answers to the other device in the same Wi-Fi – never to the internet, no server, no chat.\n5. Sharing words (only when you share): by QR code without any network, or in the Wi-Fi directly to devices that receive. Only words and list names, notes only if you choose, no learning progress.</string>
     <string name="about_h_google">Google ML Kit</string>
     <string name="about_google">Text recognition, language detection of the columns and face recognition run on the device with Google ML Kit. This is how VoLab reads vocabulary lists from photos without the internet. If the phone has its own AI (Gemini Nano), it helps – also only on the device. ML Kit would send anonymous usage statistics to Google. VoLab turns this off: the statistics are discarded on the device.</string>
     <string name="about_h_not">What VoLab does not do</string>
@@ -686,6 +686,63 @@
     <string name="duel_save_list">List</string>
     <string name="duel_save_new_list">New list</string>
     <string name="duel_save_batch_default">Duel with %1$s</string>
+    <string name="share_send_open">Share words</string>
+    <string name="share_receive_open">Receive words</string>
+    <string name="share_send_title">Share words</string>
+    <string name="share_send_intro">Pass words on to another device. Only the words and the names of the lists go along, no learning progress.</string>
+    <string name="share_send_lists">Which lists?</string>
+    <string name="share_send_all_lists">All lists</string>
+    <string name="share_send_notes">Include notes</string>
+    <string name="share_send_notes_hint">Notes are often personal. That is why they stay off until you switch them on.</string>
+    <string name="share_send_nothing">These lists have no words yet.</string>
+    <string name="share_send_too_many">That is too many words at once (2000 at most). Choose fewer lists.</string>
+    <string name="share_send_qr">Show QR code</string>
+    <string name="share_qr_too_many">Too many words for QR codes. Choose fewer lists or send over the Wi-Fi.</string>
+    <string name="share_send_wifi">Send to devices in the Wi-Fi</string>
+    <string name="share_send_wifi_hint">Good for a whole class: everyone in the same Wi-Fi who opens “Receive words” gets the words at once.</string>
+    <string name="share_qr_how">On the other device: open VoLab, choose “Receive words” and “Scan QR code”.</string>
+    <string name="share_qr_part">Code %1$d of %2$d</string>
+    <string name="share_qr_prev">Previous code</string>
+    <string name="share_qr_next">Next code</string>
+    <string name="share_qr_pause">Pause</string>
+    <string name="share_qr_play">Keep turning</string>
+    <string name="share_qr_bright">Tip: turn up the screen brightness. The codes change by themselves until the other device has them all.</string>
+    <string name="share_wifi_privacy_title">Only in the Wi-Fi</string>
+    <string name="share_wifi_privacy_short">Devices in the same Wi-Fi see your device name “%1$s” and the names of the lists. They only get the words when you tap “Send”.</string>
+    <string name="share_wifi_privacy_details">Sharing runs directly between the devices in the same Wi-Fi or hotspot. There is no server and no account, and nothing goes to the internet.\n\nWhat is sent: the device name, the number of your picture, the names of the lists, the words with translations and – only if you switch it on – the notes. No learning progress, no children\'s names.\n\nWhoever receives something sees what arrives before saving and can throw it away.</string>
+    <string name="share_wifi_failed">The Wi-Fi did not work just now. Check that Wi-Fi is on and try again.</string>
+    <string name="share_wifi_waiting">Waiting for devices … There, choose “Receive words” and “Search in the Wi-Fi”.</string>
+    <string name="share_status_waiting">waiting</string>
+    <string name="share_status_sent">sent</string>
+    <string name="share_status_saved">saved</string>
+    <string name="share_status_gone">not saved or gone</string>
+    <string name="share_send_one">Send</string>
+    <string name="share_receive_title">Receive words</string>
+    <string name="share_receive_intro">Get words from another device. Before anything is saved, you see what arrives.</string>
+    <string name="share_receive_scan">Scan QR code</string>
+    <string name="share_receive_scan_hint">Works without any internet: the camera reads the codes the other device shows. The pictures are not stored.</string>
+    <string name="share_receive_wifi">Search in the Wi-Fi</string>
+    <string name="share_receive_wifi_hint">When someone in the same Wi-Fi is sending words, for example the teacher.</string>
+    <string name="share_scan_point">Point the camera at the QR code.</string>
+    <string name="share_scan_progress">%1$d of %2$d codes read</string>
+    <string name="share_scan_missing">Still missing: %1$s</string>
+    <string name="share_scan_invalid">These codes do not fit together or are damaged.</string>
+    <string name="share_scan_again">Scan again</string>
+    <string name="share_receive_searching">Looking for devices that send words …</string>
+    <string name="share_fail_version">The other device has a different VoLab version. Update both devices.</string>
+    <string name="share_fail_busy">Too many are already waiting at this device. Try again in a moment.</string>
+    <string name="share_fail_left">The other device stopped sharing.</string>
+    <string name="share_search_again">Search again</string>
+    <string name="share_receive_wait">Connected to “%1$s”. Waiting until the words are sent …</string>
+    <string name="share_preview_from">From “%1$s”</string>
+    <string name="share_preview_qr">From the QR code</string>
+    <string name="share_preview_language">Save in</string>
+    <string name="share_preview_merge">Lists with the same name are filled up.</string>
+    <string name="share_preview_check_title">Quick check</string>
+    <string name="share_preview_check">The words come from another device. Look at them after saving and fix anything that is wrong.</string>
+    <string name="share_discard">Throw away</string>
+    <string name="share_open_language">Go to language</string>
+    <string name="share_words_in_lists">%1$s in %2$s</string>
     <plurals name="sticker_goal_rounds">
         <item quantity="one">Finish your first round.</item>
         <item quantity="other">Finish %d rounds.</item>
@@ -813,5 +870,33 @@
     <plurals name="duel_saved_duplicates">
         <item quantity="one">%d was already there.</item>
         <item quantity="other">%d were already there.</item>
+    </plurals>
+    <plurals name="share_words">
+        <item quantity="one">%d word</item>
+        <item quantity="other">%d words</item>
+    </plurals>
+    <plurals name="share_lists">
+        <item quantity="one">%d list</item>
+        <item quantity="other">%d lists</item>
+    </plurals>
+    <plurals name="share_qr_count">
+        <item quantity="one">Fits in one QR code.</item>
+        <item quantity="other">Needs %d QR codes one after another.</item>
+    </plurals>
+    <plurals name="share_send_all">
+        <item quantity="one">Send to %d device</item>
+        <item quantity="other">Send to all (%d)</item>
+    </plurals>
+    <plurals name="share_preview_new">
+        <item quantity="one">%d new word.</item>
+        <item quantity="other">%d new words.</item>
+    </plurals>
+    <plurals name="share_preview_dupes">
+        <item quantity="one">%d is already there and is skipped.</item>
+        <item quantity="other">%d are already there and are skipped.</item>
+    </plurals>
+    <plurals name="share_done">
+        <item quantity="one">Saved %1$d word in “%2$s”.</item>
+        <item quantity="other">Saved %1$d words in “%2$s”.</item>
     </plurals>
 </resources>

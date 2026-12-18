@@ -37,6 +37,8 @@ import de.volab.app.ui.parent.ParentSection
 import de.volab.app.ui.parent.ParentSecurityScreen
 import de.volab.app.ui.progress.GardenScreen
 import de.volab.app.ui.progress.StickerAlbumScreen
+import de.volab.app.ui.share.ShareReceiveScreen
+import de.volab.app.ui.share.ShareSendScreen
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -80,6 +82,7 @@ fun VoLabNavHost() {
                 onLanguage = { nav.navigate(LanguageRoute(it)) },
                 onStickers = { nav.navigate(StickersRoute(it)) },
                 onDuel = { nav.navigate(DuelRoute(it)) },
+                onReceive = { nav.navigate(ShareReceiveRoute(it)) },
             )
         }
         composable<LanguageRoute> {
@@ -88,6 +91,7 @@ fun VoLabNavHost() {
                 onGarden = { nav.navigate(GardenRoute(it)) },
                 onLearn = { lang, batch -> nav.navigate(LearnSetupRoute(lang, batch)) },
                 onImport = { lang, batch, source, online -> nav.navigate(ImportRoute(lang, batch, source.name, online)) },
+                onShare = { nav.navigate(ShareSendRoute(it)) },
             )
         }
         composable<LearnSetupRoute> {
@@ -109,6 +113,16 @@ fun VoLabNavHost() {
             GardenScreen(onBack = { nav.popBackStack() }, onWater = { nav.navigate(LearnSetupRoute(it)) })
         }
         composable<StickersRoute> { StickerAlbumScreen(onBack = { nav.popBackStack() }) }
+        composable<ShareSendRoute> { ShareSendScreen(onClose = { nav.popBackStack() }) }
+        composable<ShareReceiveRoute> {
+            ShareReceiveScreen(
+                onClose = { nav.popBackStack() },
+                onOpenLanguage = { id ->
+                    nav.popBackStack()
+                    nav.navigate(LanguageRoute(id))
+                },
+            )
+        }
         composable<DuelRoute> { DuelScreen(onClose = { nav.popBackStack() }) }
         composable<ImportRoute> { ImportScreen(onClose = { nav.popBackStack() }) }
 

@@ -82,6 +82,15 @@ Ab Werk **nichts**. Nur diese Dinge, und nur wenn sie jemand bewusst einschaltet
    Gerät hält die Wörter nur im Speicher; gespeichert werden sie dort nur, wenn jemand nach dem Spiel „Vokabeln
    speichern“ wählt. Der Verlauf (Gegner-Gerät, Datum, Spielart, Punkte) bleibt auf dem Gerät und lässt sich
    löschen.
+5. **Vokabeln teilen.** Nur wenn jemand Vokabeln an ein anderes Gerät gibt:
+   - **Per QR-Code:** Das Gerät zeigt Codes auf dem Bildschirm, das andere liest sie mit der Kamera. Dabei geht gar
+     nichts über ein Netz. Die Kamerabilder werden nur auf dem Gerät gelesen und nicht gespeichert.
+   - **Im WLAN:** direkt an Geräte im selben WLAN oder Hotspot, nie ins Internet. Andere Geräte sehen den
+     **Gerätenamen** und die **Namen der Listen**; die Wörter bekommen sie erst, wenn der Sender „Senden“ tippt.
+
+   Geteilt werden nur die **Wörter mit Übersetzungen** und die **Namen der Listen** – Notizen nur, wenn man es
+   einschaltet. Kein Lernstand, kein Name des Kindes. Wer empfängt, sieht vorher, was ankommt, und kann es
+   verwerfen. Empfangen geht nur, wenn für das Kind „Import“ eingeschaltet ist.
 
 ## Google ML Kit
 
@@ -105,10 +114,10 @@ Cloud-Backups.
 
 | Berechtigung | Wofür | Wann gefragt |
 |---|---|---|
-| Kamera | Vokabeln abfotografieren | erst beim ersten Foto |
+| Kamera | Vokabeln abfotografieren, QR-Codes beim Teilen lesen | erst beim ersten Foto oder Scan |
 | Mikrofon | Sprechen-Modus | erst beim ersten Sprechen |
-| Internet | Online-KI beim Import (`full`) und Duell im lokalen Netz (beide Versionen; fehlt in „offline“ ohne Duell) | – |
-| Geräte im lokalen Netzwerk (Android 17+) | Duell: das andere Gerät im WLAN finden und verbinden | erst beim ersten Duell |
+| Internet | Online-KI beim Import (`full`), Duell und Teilen im lokalen Netz (beide Versionen; fehlt in „offline“ ohne Duell) | – |
+| Geräte im lokalen Netzwerk (Android 17+) | Duell und Teilen im WLAN: andere Geräte finden und verbinden | erst beim ersten Duell oder Teilen im WLAN |
 | Biometrie | Einstellungen per Fingerabdruck öffnen (optional, nur mit PIN) | – |
 
 ## Deine Kontrolle

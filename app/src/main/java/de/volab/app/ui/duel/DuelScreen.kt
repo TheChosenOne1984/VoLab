@@ -64,7 +64,7 @@ private const val LOCAL_NETWORK_SDK = 37
 fun localNetworkGranted(context: Context): Boolean = Build.VERSION.SDK_INT < LOCAL_NETWORK_SDK ||
     ContextCompat.checkSelfPermission(context, LOCAL_NETWORK_PERMISSION) == PackageManager.PERMISSION_GRANTED
 
-private fun openAppSettings(context: Context) = context.startActivity(
+fun openAppSettings(context: Context) = context.startActivity(
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
 )

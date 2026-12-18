@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.LocalFlorist
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -97,6 +98,7 @@ fun LanguageScreen(
     onGarden: (languageId: Long) -> Unit,
     onLearn: (languageId: Long, batchId: Long) -> Unit,
     onImport: (languageId: Long, batchId: Long, source: ImportSource, online: Boolean) -> Unit,
+    onShare: (languageId: Long) -> Unit = {},
     viewModel: LanguageViewModel = hiltViewModel(),
 ) {
     val language by viewModel.language.collectAsStateWithLifecycle()
@@ -127,6 +129,7 @@ fun LanguageScreen(
                     selectedId = selected?.id,
                     onBack = onBack,
                     onGarden = { onGarden(lang.id) },
+                    onShare = if (batches.orEmpty().any { it.vocabCount > 0 }) ({ onShare(lang.id) }) else null,
                     onLearnAll = { onLearn(lang.id, NO_ID) },
                     onImport = if (importEnabled) ({ showImport = true }) else null,
                     onSelect = { id -> scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) } },
@@ -197,6 +200,7 @@ private fun BatchListPane(
     selectedId: Long?,
     onBack: () -> Unit,
     onGarden: () -> Unit,
+    onShare: (() -> Unit)?,
     onLearnAll: () -> Unit,
     onImport: (() -> Unit)?,
     onSelect: (Long) -> Unit,
@@ -211,6 +215,11 @@ private fun BatchListPane(
     Scaffold(
         topBar = {
             VoTopBar(language.displayName, onBack = onBack) {
+                if (onShare != null) {
+                    IconButton(onClick = onShare, modifier = Modifier.size(KidTouchTarget)) {
+                        Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.share_send_open))
+                    }
+                }
                 IconButton(onClick = onGarden, modifier = Modifier.size(KidTouchTarget)) {
                     Icon(Icons.Filled.LocalFlorist, contentDescription = stringResource(R.string.garden_open), tint = Color(0xFF43A047))
                 }

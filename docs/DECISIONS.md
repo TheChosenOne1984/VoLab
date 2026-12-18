@@ -63,6 +63,70 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
    Fragen zu „Nutzer können interagieren“ entsprechend beantworten.
 10. **Zwei-Geräte-Test (Handy + Tablet) steht aus.** Automatisch getestet ist alles über Loopback; NSD im echten WLAN,
     Hotspot und Client-Isolation lassen sich nur von Hand prüfen (Ablauf im README).
+11. **QR-Codes mit echter Kamera testen.** Erzeugen und Lesen der Codes ist automatisch geprüft (ZXing liest die
+    gerenderten Codes im Unit-Test zurück), die Kamera nicht. Bitte einmal Handy → Tablet und Tablet → Handy
+    probieren, auch mit vielen Wörtern (mehrere Codes). Liest das Tablet die dichten Codes schlecht, mache ich die
+    Codes kleiner (weniger Zeichen pro Code, dafür mehr Codes) – eine Zahl in `QrTransfer.CHUNK`.
+
+---
+
+## Vokabeln teilen: QR-Code und WLAN (Dez. 2026)
+
+Kai: „Ich finde die Übertragung in einem QR Code sehr charmant. Das hätte ich gern. Neben Lehrkraft an viele
+Kinder. Beides soll möglich sein.“
+
+### Was geteilt wird
+
+- **Nur Texte und Listennamen:** Wort, Übersetzung, weitere Übersetzungen, Name der Liste, Sprachcodes und der Name
+  der Sprache beim Absender. Kein Lernstand, keine IDs, kein Name des Kindes. Format `SharePackage` (kurze
+  JSON-Feldnamen, Version 1), höchstens 2000 Wörter / 50 Listen.
+- **Notizen sind aus**, bis man „Notizen mitschicken“ einschaltet – Notizen sind oft persönlich („kann ich nie“).
+- **Senden geht immer** (Symbol „Teilen“ oben in der Sprache), auch für Kinder ohne Import-Erlaubnis: Es verlässt
+  nichts das Gerät, ohne dass jemand es auf dem anderen Gerät aktiv holt.
+- **Empfangen nur mit „Import anzeigen“:** Das Empfangen-Symbol beim Kind erscheint nur, wenn der Import für dieses
+  Kind eingeschaltet ist. Empfangen ist ein Import und folgt deshalb derselben Einstellung (kein neuer Schalter).
+- **Vor dem Speichern** zeigt die App, was ankommt (Listen, Anzahl, neue Wörter, schon vorhandene), mit „Verwerfen“.
+  Der Empfänger prüft alles wie beim Duell (`ShareValidator`: Version, Sprachcode-Muster, Längen, Steuerzeichen).
+- **Wohin:** eine Sprache des Kindes mit demselben Sprachpaar (in beiden Richtungen – bei umgekehrter Richtung
+  werden Wort und Übersetzung getauscht, die weiteren Übersetzungen fallen dann weg, weil sie zur anderen Seite
+  gehören) oder eine neue Sprache mit dem Namen des Absenders. Listen behalten ihren Namen; gibt es dort schon eine
+  Liste mit gleichem Namen, wird sie **ergänzt** statt verdoppelt. Wörter, die es in der Sprache schon gibt, werden
+  übersprungen (wie beim Duell).
+
+### QR-Code (geht immer offline, in jeder Variante)
+
+- **Format:** JSON → zlib (Deflater, stärkste Stufe) → **Base45** (RFC 9285) → Stücke zu 800 Zeichen mit Kopf
+  `VL1:<ID>:<i>:<n>:`. Base45 nutzt nur Zeichen aus dem QR-„Alphanumerisch“-Modus (5,5 Bit pro Zeichen statt 8 im
+  Byte-Modus) – dasselbe Verfahren wie beim EU-Impfzertifikat. Ein Code bleibt so bei Version ≤ 20 mit
+  Fehlerkorrektur M (im Unit-Test geprüft), höchstens 30 Codes. Zum Entpacken höchstens 600 KB (Schutz gegen
+  „Zip-Bomben“).
+- **Mehrere Codes:** wechseln automatisch alle 2 s (anhalten, vor, zurück möglich). Der Empfänger sammelt in
+  beliebiger Reihenfolge, Doppelte stören nicht, ein Code aus einer anderen Übertragung beginnt neu. Anzeige
+  „3 von 5 Codes gelesen“, „Es fehlen noch: 2, 4“.
+- Verworfen: **Android-„Teilen“ als Datei** (würde Dateien in Messenger/Cloud bringen – genau das soll nicht
+  passieren); **Nearby Connections** (Play-Dienste, Bluetooth/Standort-Berechtigungen).
+
+### WLAN: einer sendet, viele empfangen (z. B. Lehrkraft → Klasse)
+
+- Gleiches Grundgerüst wie das Duell: NSD-Dienst `_vokabelduell._tcp` mit TXT `kind=share`, Titel (Listennamen) und
+  Wortzahl; dieselbe Rahmung, Herzschlag, Nur-lokal-Regel und Erlaubnis `ACCESS_LOCAL_NETWORK`. Die Duell-Suche
+  zeigt nur `kind=duel`, die Teilen-Suche nur `kind=share`. Neue Nachrichten `share_ask`, `share_data`,
+  `share_thanks`; Protokollversion bleibt 1 (alte Duell-Nachrichten unverändert).
+- **Ablauf:** Der Sender wartet; jedes Gerät, das „Im WLAN suchen“ wählt und ihn antippt, erscheint in seiner Liste
+  („wartet“). Erst „An alle senden“ (oder „Senden“ je Gerät) schickt die Wörter. Danach zeigt die Liste „gespeichert“
+  oder „nicht gespeichert“. Kein Bestätigen jedes Kindes wie beim Duell, weil nichts zurückkommt außer „gespeichert
+  ja/nein“; höchstens 40 Empfänger gleichzeitig.
+- Nur wenn das Duell eingebaut ist (`Features.WIFI_SHARE = Features.DUEL`); im Build ohne Netz bleibt der QR-Code.
+
+### Bibliotheken
+
+- **ML Kit Barcode Scanning 17.3.0 (gebündelt)** liest die Codes aus dem Kamerabild – auf dem Gerät, Modell in der
+  App, kein Download über Play-Dienste. Passt zu den anderen ML-Kit-Teilen; der Telemetrie-Versand ist schon für
+  alle ML-Kit-Teile abgeschaltet (Manifest). Keine neue Berechtigung (Kamera gab es schon). Verworfen: ZXing auch zum
+  Lesen (schwächer bei schrägen, unscharfen Bildschirm-Fotos), die „Code Scanner“-API der Play-Dienste (lädt das
+  Modell nach, eigenes UI).
+- **ZXing core 3.5.4** (Apache 2.0, reines Java, ~550 KB) erzeugt die QR-Bilder. Es gibt in Android keinen
+  QR-Erzeuger; ZXing ist der Standard. Im Unit-Test liest ZXing die Codes außerdem zurück.
 
 ---
 
@@ -305,6 +369,8 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 | ML Kit Text Recognition v2 + Face Detection (gebündelt) | Schwärzen und Offline-Erkennung auf dem Gerät | Vorgabe; gebündelt = keine Modell-Downloads |
 | ML Kit Language ID (gebündelt) | Offline-Import: welche Spalte welche Sprache ist | Addendum 01; siehe M4a |
 | ML Kit GenAI Prompt API | KI auf dem Gerät (Gemini Nano) beim Foto-Import | Addendum 01; siehe M4b |
+| ML Kit Barcode Scanning (gebündelt) | QR-Codes beim Vokabeln-Teilen lesen | siehe „Vokabeln teilen“ |
+| ZXing core | QR-Codes erzeugen | siehe „Vokabeln teilen“ |
 | Robolectric, Truth, Turbine, MockWebServer, espresso-intents | nur Tests | Standardwerkzeuge; espresso-intents stubbt den System-Dateiauswahldialog im Import-Test |
 
 ## Datenschutz & Sicherheit
@@ -624,7 +690,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (166 `full`, 145 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (250 `full`, 229 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
@@ -634,8 +700,11 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Sperre, Fairness-Fenster, Zeitablauf, verdeckte Memory-Karten), Ausgleich, Protokoll (Roundtrip, fremde Version,
   kaputt, zu groß, abgeschnitten, falsche Reihenfolge), Prüfung empfangener Daten, Nur-lokal-Regel (Internet-Adressen
   werden abgelehnt), Uhrenabgleich, und Host + Gast über echte Sockets auf 127.0.0.1 (ganzes Spiel, Revanche,
-  Abbruch + Wiederverbinden, Gast kommt nicht zurück, Verlassen, Ablehnen, besetzt).
-- **Instrumentierte Tests (42):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  Abbruch + Wiederverbinden, Gast kommt nicht zurück, Verlassen, Ablehnen, besetzt). Teilen: Base45 (RFC-Beispiele),
+  QR-Stücke in beliebiger Reihenfolge, fremde/kaputte Codes, Zip-Bombe, zu groß, echte QR-Bilder (ZXing schreibt und
+  liest zurück, Version ≤ 20), Prüfung empfangener Pakete, Speicherplan (Tausch, Doppelte, gleichnamige Listen) und
+  ein Sender mit zwei Empfängern über Loopback (an alle, an einen, Sender geht, falsche Version).
+- **Instrumentierte Tests (47):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
@@ -647,7 +716,10 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album, ein Schlüssel pro KI-Dienst (speichern, wechseln, beide bleiben erhalten), „Eigene KI-App“ (falsche PIN →
   nichts passiert, richtige PIN → Übergabe an Gemini abgefangen, Antwort einfügen → Prüfen → Speichern; braucht
   ein Emulator-Image mit Gemini), Duell als Host (Anfrage annehmen, spielen, gewinnen, Revanche, Verlauf) und als Gast
-  (Spiel in der Liste, spielen, Vokabeln speichern) – das andere Gerät läuft dabei im Test über Loopback.
-  Hilt-Testmodule ersetzen DB (in-memory), KI (Fake) und die Duell-Suche (im Speicher statt NSD).
+  (Spiel in der Liste, spielen, Vokabeln speichern) – das andere Gerät läuft dabei im Test über Loopback. Teilen:
+  QR-Code wird angezeigt, Empfangen ist ohne Import-Erlaubnis versteckt, mehrere QR-Codes über eine Fake-Kamera
+  (umgedrehte Richtung, Doppelte, gleichnamige Liste), Empfang vom „Lehrer-Tablet“ im WLAN (neue Sprache), Senden an
+  zwei Geräte.
+  Hilt-Testmodule ersetzen DB (in-memory), KI (Fake), die Duell-Suche (im Speicher statt NSD) und den QR-Scanner.
 - **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

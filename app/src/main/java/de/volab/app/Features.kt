@@ -16,4 +16,10 @@ object Features {
      * `-Pvolab.offlineDuel=false`.
      */
     val DUEL: Boolean = BuildConfig.DUEL_ENABLED
+
+    /**
+     * Passing words to other devices over the Wi-Fi (one sender, many receivers). Uses the same local-network
+     * permission as the duel, so it is built in exactly when the duel is. QR codes work in every build.
+     */
+    val WIFI_SHARE: Boolean = DUEL
 }

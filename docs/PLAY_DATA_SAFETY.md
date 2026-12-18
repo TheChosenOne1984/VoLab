@@ -37,6 +37,11 @@ lokalen Netz – nicht an den Entwickler oder Dritte, kein Server. Nach Googles 
 Hilfe prüfen. Für die Fragen zu „Nutzer können interagieren“: ja, eingeschränkt – zwei Geräte im selben WLAN, nur
 nach Bestätigung des Gastgebers, ohne Chat und ohne Freitext.
 
+**Vokabeln teilen:** QR-Codes gehen von Bildschirm zu Kamera (kein Netz). Im WLAN gehen Gerätename, Avatar-Nummer,
+Listennamen und Wörter (Notizen nur auf Wunsch) direkt an Geräte im lokalen Netz, die aktiv empfangen – nicht an den
+Entwickler oder Dritte. Gleiche Einordnung wie das Duell. Empfangene Wörter werden vor dem Speichern angezeigt; kein
+Freitext außer Wörtern und Listennamen, der Empfang ist an die Import-Erlaubnis des Kindes gebunden.
+
 Nicht erhoben: Name (bleibt lokal), Standort, Kontakte, Geräte-IDs, Werbe-ID (entfernt), Finanzdaten, Gesundheit,
 Nachrichten, Dateien, Kalender, Web-Verlauf.
 
@@ -55,7 +60,7 @@ Nachrichten, Dateien, Kalender, Web-Verlauf.
 ## Berechtigungen im fertigen Manifest
 
 `CAMERA`, `INTERNET` (`full`; `offline` nur für das Duell im lokalen Netz, fehlt mit `-Pvolab.offlineDuel=false`),
-`ACCESS_LOCAL_NETWORK` (Duell, Android 17+), `RECORD_AUDIO`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_NETWORK_STATE`,
+`ACCESS_LOCAL_NETWORK` (Duell und Teilen im WLAN, Android 17+), `RECORD_AUDIO`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_NETWORK_STATE`,
 `com.google.android.apps.aicore.service.BIND_SERVICE` (KI auf dem Gerät), App-interne
 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Begründungen in `docs/DECISIONS.md`.
 

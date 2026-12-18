@@ -241,7 +241,10 @@ class DuelViewModel @Inject constructor(
         browseJob = viewModelScope.launch {
             env.discovery.browse()
                 .catch { e -> browse.update { it.copy(error = (e as? DiscoveryException)?.error ?: DiscoveryError.FAILED) } }
-                .collect { hosts -> browse.update { it.copy(hosts = hosts.sortedBy { h -> h.deviceName.lowercase() }) } }
+                .collect { hosts ->
+                    val duels = hosts.filter { h -> h.kind == DuelHost.KIND_DUEL }
+                    browse.update { it.copy(hosts = duels.sortedBy { h -> h.deviceName.lowercase() }) }
+                }
         }
     }
 

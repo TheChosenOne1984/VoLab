@@ -111,3 +111,19 @@ data object Leave : DuelMessage
 @Serializable
 @SerialName("error")
 data class ErrorMsg(val code: String) : DuelMessage
+
+// --- Sharing words over Wi-Fi (one sender, many receivers) -------------------------------------
+
+/** Receiver → sender: "please send me the words" (after [Hello]). */
+@Serializable
+@SerialName("share_ask")
+data object ShareAsk : DuelMessage
+
+@Serializable
+@SerialName("share_data")
+data class ShareData(val pkg: de.volab.app.share.SharePackage) : DuelMessage
+
+/** Receiver → sender: words arrived ([saved]: the receiver kept them). */
+@Serializable
+@SerialName("share_thanks")
+data class ShareThanks(val saved: Boolean) : DuelMessage

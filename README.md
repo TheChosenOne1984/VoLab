@@ -8,6 +8,9 @@ Online-KI in den Einstellungen bewusst ein. Die Einstellungen sind ab Werk offen
 Neu (Addendum 02): **Duell zu zweit** im selben WLAN oder Hotspot – sechs Spielarten, ohne Server, ohne Konto,
 nichts geht ins Internet.
 
+Neu: **Vokabeln teilen** – per QR-Code (ganz ohne Netz) oder im WLAN von einem Gerät an viele (z. B. Lehrkraft an
+die Klasse). Nur Wörter und Listennamen, kein Lernstand.
+
 Zwei Varianten (Build-Flavors):
 
 - **full**: mit Online-KI (OpenRouter, EUrouter, …) und der Berechtigung `INTERNET`.
@@ -128,6 +131,15 @@ Was die automatischen Tests nicht abdecken:
     - Erlaubnis ablehnen: verständlicher Hinweis mit „Einstellungen öffnen“.
     - **Schul-WLAN / Client-Isolation:** Findet B nichts, kommt nach 10 s der Hotspot-Hinweis. Test: A macht den
       mobilen Hotspot an, B verbindet sich damit – das Duell muss dann gehen (ohne Datenvolumen).
+11. **Vokabeln teilen** (zwei Geräte):
+    - QR: A → Sprache → Teilen-Symbol → Listen wählen → „QR-Code zeigen“. B → Kind → Empfangen-Symbol (Pfeil nach
+      unten) → „QR-Code scannen“ → Kamera auf A halten. Mit vielen Wörtern (mehrere Codes) wiederholen; die Codes
+      wechseln alle 2 s, B zeigt „x von n Codes gelesen“. Danach Vorschau → „Vokabeln speichern“ → Wörter prüfen.
+    - Umgekehrte Sprache: B hat „Englisch → Deutsch“, A sendet „Deutsch → Englisch“: Wörter müssen richtig herum
+      ankommen.
+    - WLAN: A → „An Geräte im WLAN senden“. B (und am besten C) → „Im WLAN suchen“ → A antippen. A sieht beide als
+      „wartet“ → „An alle senden“ → B speichert, C verwirft → A zeigt „gespeichert“ / „nicht gespeichert“.
+    - Kind ohne „Import anzeigen“: Empfangen-Symbol fehlt.
 
 ## Projektstruktur
 

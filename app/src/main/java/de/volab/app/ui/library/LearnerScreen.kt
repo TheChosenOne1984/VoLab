@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
@@ -98,6 +99,7 @@ fun LearnerScreen(
     onLanguage: (Long) -> Unit,
     onStickers: (learnerId: Long) -> Unit,
     onDuel: (learnerId: Long) -> Unit = {},
+    onReceive: (learnerId: Long) -> Unit = {},
     viewModel: LearnerViewModel = hiltViewModel(),
 ) {
     val learner by viewModel.learner.collectAsStateWithLifecycle()
@@ -110,6 +112,12 @@ fun LearnerScreen(
         topBar = {
             VoTopBar(title = learner?.name.orEmpty(), onBack = onBack) {
                 learner?.let { l ->
+                    // Receiving words counts as an import: only when the parents allow imports for this child.
+                    if (l.importEnabled) {
+                        IconButton(onClick = { onReceive(l.id) }, modifier = Modifier.size(KidTouchTarget)) {
+                            Icon(Icons.Filled.Download, contentDescription = stringResource(R.string.share_receive_open))
+                        }
+                    }
                     // Addendum 02: local duel (only if built in, see Features.DUEL).
                     if (Features.DUEL) {
                         IconButton(onClick = { onDuel(l.id) }, modifier = Modifier.size(KidTouchTarget)) {
