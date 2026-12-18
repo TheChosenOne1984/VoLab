@@ -25,11 +25,14 @@ jobs:
           :app:lintFullDebug :app:lintOfflineDebug
           :app:testFullDebugUnitTest :app:testOfflineDebugUnitTest
           :app:assembleFullDebug :app:assembleOfflineDebug
-      - name: Offline APK must not request INTERNET
-        run: |
-          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
-          ! $AAPT dump permissions app/build/outputs/apk/offline/debug/app-offline-debug.apk | grep -q "android.permission.INTERNET"
       - uses: actions/upload-artifact@v4
         with:
           name: apks
           path: app/build/outputs/apk/**/*.apk
+      # Addendum 02: the default offline APK has the local duel (INTERNET for local sockets only). Built without the
+      # duel, it must not request any network permission.
+      - name: Offline APK without duel must not request INTERNET
+        run: |
+          ./gradlew --no-daemon -Pvolab.offlineDuel=false :app:testOfflineDebugUnitTest :app:assembleOfflineDebug
+          AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
+          ! $AAPT dump permissions app/build/outputs/apk/offline/debug/app-offline-debug.apk | grep -qE "android.permission.(INTERNET|ACCESS_LOCAL_NETWORK)"

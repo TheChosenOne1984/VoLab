@@ -37,7 +37,7 @@ Im Prüfen-Schritt steht immer, welche Stufe die Vokabeln erkannt hat.
 
 ## Was kann das Gerät verlassen?
 
-Ab Werk **nichts**. Nur diese drei Dinge, und nur wenn sie jemand in den Einstellungen bewusst einschaltet:
+Ab Werk **nichts**. Nur diese Dinge, und nur wenn sie jemand bewusst einschaltet oder startet:
 
 1. **Online-KI beim Import.** Ab Werk ist sie aus. Sie muss in den Einstellungen erlaubt werden (mit Erklärung zur
    Einwilligung), es braucht einen eigenen API-Schlüssel, und sie muss pro Lernendem freigeschaltet sein. Danach gilt:
@@ -70,6 +70,18 @@ Ab Werk **nichts**. Nur diese drei Dinge, und nur wenn sie jemand in den Einstel
    Spracherkennungsdienst des Geräts gesendet (meist Google). VoLab speichert keine Aufnahmen.
 3. **Export.** Eine Sicherungsdatei wird nur dorthin geschrieben, wo du sie selbst ablegst. Der API-Schlüssel ist
    nie enthalten.
+4. **Duell zu zweit.** Nur wenn zwei Kinder ein Duell starten, und nur an das andere Gerät im selben WLAN oder
+   Hotspot – nie ins Internet, es gibt keinen Server und kein Konto. VoLab verbindet sich dabei nur mit Adressen im
+   lokalen Netz. Gesendet werden:
+   - der **Gerätename** (z. B. „Pixel von Mama“) – nicht der Name des Kindes; die App zeigt vorher an, unter welchem
+     Namen man zu sehen ist,
+   - die **Nummer des Bildes** (Avatar),
+   - die **Wörter des Spiels** (nur die Texte, kein Lernstand) und die **Antworten** während des Spiels.
+
+   Es gibt keinen Chat und keine freien Texte. Wer ein Spiel erstellt, muss jeden Mitspieler bestätigen. Das andere
+   Gerät hält die Wörter nur im Speicher; gespeichert werden sie dort nur, wenn jemand nach dem Spiel „Vokabeln
+   speichern“ wählt. Der Verlauf (Gegner-Gerät, Datum, Spielart, Punkte) bleibt auf dem Gerät und lässt sich
+   löschen.
 
 ## Google ML Kit
 
@@ -95,7 +107,8 @@ Cloud-Backups.
 |---|---|---|
 | Kamera | Vokabeln abfotografieren | erst beim ersten Foto |
 | Mikrofon | Sprechen-Modus | erst beim ersten Sprechen |
-| Internet | nur Online-KI beim Import (fehlt in der Version „offline“) | – |
+| Internet | Online-KI beim Import (`full`) und Duell im lokalen Netz (beide Versionen; fehlt in „offline“ ohne Duell) | – |
+| Geräte im lokalen Netzwerk (Android 17+) | Duell: das andere Gerät im WLAN finden und verbinden | erst beim ersten Duell |
 | Biometrie | Einstellungen per Fingerabdruck öffnen (optional, nur mit PIN) | – |
 
 ## Deine Kontrolle

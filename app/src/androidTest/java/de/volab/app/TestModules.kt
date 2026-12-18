@@ -151,3 +151,50 @@ object FakeOnDeviceAiModule {
     @Provides
     fun provideOnDeviceLlm(): OnDeviceLlm = FakeOnDeviceAi
 }
+
+/**
+ * Duel without a real Wi-Fi: games are "announced" in memory and played over loopback sockets (127.0.0.1), so
+ * a test can be host or guest against a session running in the test itself.
+ */
+object TestDuel {
+    val hosts = kotlinx.coroutines.flow.MutableStateFlow<List<de.volab.app.duel.net.DuelHost>>(emptyList())
+    const val DEVICE_NAME = "Testgerät"
+
+    val discovery = object : de.volab.app.duel.net.DuelDiscovery {
+        override suspend fun advertise(port: Int, deviceName: String): java.io.Closeable {
+            val host = de.volab.app.duel.net.DuelHost(
+                "k$port",
+                deviceName,
+                de.volab.app.duel.protocol.Protocol.VERSION,
+                java.net.InetAddress.getLoopbackAddress(),
+                port,
+            )
+            hosts.value = hosts.value + host
+            return java.io.Closeable { hosts.value = hosts.value - host }
+        }
+
+        override fun browse(): kotlinx.coroutines.flow.Flow<List<de.volab.app.duel.net.DuelHost>> = hosts
+    }
+
+    fun reset() {
+        hosts.value = emptyList()
+    }
+}
+
+class TestDuelEnvironment : de.volab.app.duel.android.DuelEnvironment {
+    override val discovery = TestDuel.discovery
+    override val connector = de.volab.app.duel.net.DuelConnector.Tcp
+    override val clock = de.volab.app.duel.net.MonoClock { android.os.SystemClock.elapsedRealtime() }
+    override val timing = de.volab.app.duel.net.DuelTiming()
+
+    override fun deviceName() = TestDuel.DEVICE_NAME
+
+    override val appVersion = "test"
+}
+
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [de.volab.app.di.DuelModule::class])
+object FakeDuelModule {
+    @Provides
+    fun environment(): de.volab.app.duel.android.DuelEnvironment = TestDuelEnvironment()
+}

@@ -12,6 +12,10 @@ plugins {
 
 // Optional release signing: create keystore.properties (not in git) with
 // storeFile, storePassword, keyAlias, keyPassword.
+// Addendum 02: the local duel needs sockets, so the offline build gets INTERNET too (restricted to local addresses in
+// code). `-Pvolab.offlineDuel=false` builds an offline APK without the duel and without any network permission.
+val offlineDuel = (findProperty("volab.offlineDuel") as String?)?.toBoolean() ?: true
+
 val keystoreProps = Properties().apply {
     val f = rootProject.file("keystore.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -42,12 +46,14 @@ android {
         create("full") {
             dimension = "network"
             buildConfigField("boolean", "ONLINE_AI", "true")
+            buildConfigField("boolean", "DUEL_ENABLED", "true")
         }
         create("offline") {
             dimension = "network"
             applicationIdSuffix = ".offline"
             versionNameSuffix = "-offline"
             buildConfigField("boolean", "ONLINE_AI", "false")
+            buildConfigField("boolean", "DUEL_ENABLED", offlineDuel.toString())
         }
     }
 
@@ -93,6 +99,8 @@ android {
     sourceSets {
         // Room schemas for MigrationTestHelper (instrumented tests).
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
+        // Offline without duel: a manifest that removes every network permission.
+        if (!offlineDuel) getByName("offline").manifest.srcFile("src/offlineNoNetwork/AndroidManifest.xml")
     }
 
     packaging {

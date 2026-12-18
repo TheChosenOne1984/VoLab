@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
@@ -52,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import de.volab.app.Features
 import de.volab.app.R
 import de.volab.app.data.db.LanguageWithCount
 import de.volab.app.data.db.LearnerEntity
@@ -95,6 +97,7 @@ fun LearnerScreen(
     onBack: () -> Unit,
     onLanguage: (Long) -> Unit,
     onStickers: (learnerId: Long) -> Unit,
+    onDuel: (learnerId: Long) -> Unit = {},
     viewModel: LearnerViewModel = hiltViewModel(),
 ) {
     val learner by viewModel.learner.collectAsStateWithLifecycle()
@@ -107,6 +110,12 @@ fun LearnerScreen(
         topBar = {
             VoTopBar(title = learner?.name.orEmpty(), onBack = onBack) {
                 learner?.let { l ->
+                    // Addendum 02: local duel (only if built in, see Features.DUEL).
+                    if (Features.DUEL) {
+                        IconButton(onClick = { onDuel(l.id) }, modifier = Modifier.size(KidTouchTarget)) {
+                            Icon(Icons.Filled.SportsEsports, contentDescription = stringResource(R.string.duel_open))
+                        }
+                    }
                     IconButton(onClick = { onStickers(l.id) }, modifier = Modifier.size(KidTouchTarget)) {
                         Icon(
                             Icons.Filled.EmojiEvents,

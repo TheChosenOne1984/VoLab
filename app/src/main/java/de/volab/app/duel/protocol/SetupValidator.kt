@@ -1,0 +1,50 @@
+package de.volab.app.duel.protocol
+
+import de.volab.app.duel.game.DuelModeKind
+import de.volab.app.duel.game.DuelOptions
+import de.volab.app.duel.game.DuelVocab
+import de.volab.app.duel.game.Handicap
+import de.volab.app.duel.game.MemoryMode
+
+/**
+ * Checks everything that comes from the other device (Addendum 02: "validate all received data; never trust the
+ * peer"). Texts are trimmed and shortened, control characters removed; impossible numbers make the setup invalid.
+ */
+object SetupValidator {
+    private val LOCALE = Regex("^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$")
+    private val CONTROL = Regex("[\\p{Cc}\\p{Cf}]")
+
+    fun clean(text: String, max: Int = Protocol.MAX_TEXT): String = text.replace(CONTROL, " ").trim().take(max)
+
+    fun deviceName(raw: String): String = clean(raw, Protocol.MAX_DEVICE_NAME).ifBlank { "?" }
+
+    /** The cleaned setup, or null if it cannot be played. */
+    fun validate(setup: GameSetup): GameSetup? {
+        if (!LOCALE.matches(setup.sourceLocale) || !LOCALE.matches(setup.targetLocale)) return null
+        if (setup.vocab.size !in 2..Protocol.MAX_VOCAB) return null
+        val vocab = setup.vocab.map { v ->
+            DuelVocab(clean(v.source), clean(v.target), v.alternatives.take(MAX_ALTERNATIVES).map { clean(it) }.filter { it.isNotEmpty() })
+        }
+        if (vocab.any { it.source.isEmpty() || it.target.isEmpty() }) return null
+        val options = validOptions(setup.options) ?: return null
+        if (options.mode == DuelModeKind.MEMORY && vocab.size < MIN_MEMORY_PAIRS) return null
+        return setup.copy(vocab = vocab, options = options)
+    }
+
+    fun validOptions(o: DuelOptions): DuelOptions? {
+        if (o.secondsPerQuestion !in 3..120) return null
+        if (o.rounds !in 1..100) return null
+        if (o.ropeSteps !in 1..20) return null
+        if (o.timeLimitSeconds !in 10..1800) return null
+        if (o.coopTarget !in 1..500) return null
+        if (o.handicaps.size > 2) return null
+        return o.copy(handicaps = (o.handicaps + listOf(Handicap(), Handicap())).take(2))
+    }
+
+    private const val MAX_ALTERNATIVES = 10
+    private const val MIN_MEMORY_PAIRS = 2
+
+    init {
+        check(MemoryMode.MAX_PAIRS >= MIN_MEMORY_PAIRS)
+    }
+}

@@ -32,9 +32,8 @@ object AiAppShare {
             val info = pm.queryIntentActivities(probe, 0).firstOrNull() ?: return@mapNotNull null
             AiAppTarget(
                 known.packageName,
-                info.loadLabel(pm).toString().ifBlank {
-                    known.name
-                },
+                // The app's name, not the share target's label (Gemini calls that "Add to Chat").
+                info.activityInfo.applicationInfo.loadLabel(pm).toString().ifBlank { known.name },
                 runCatching { info.loadIcon(pm) }.getOrNull(),
             )
         }

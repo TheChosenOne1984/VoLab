@@ -2,10 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Only these three permissions are allowed (see AGENT_INSTRUCTIONS.md). The `offline` flavor removes INTERNET. -->
+    <!-- Only these permissions are allowed (see AGENT_INSTRUCTIONS.md and Addendum 02). INTERNET is needed for online
+         AI (full) and for the local duel's sockets (both flavors; the duel only talks to local addresses).
+         An offline build with -Pvolab.offlineDuel=false removes INTERNET and ACCESS_LOCAL_NETWORK. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Addendum 02: Android 17+ asks the user before an app may talk to devices in the local network (duel). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- Library-added permissions are reviewed in docs/DECISIONS.md (merged manifest check). -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />

@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import de.volab.app.Features
+import de.volab.app.duel.game.DuelOptions
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -52,6 +53,9 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         val pinLockedUntil = longPreferencesKey("pin_locked_until")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val onDeviceAi = booleanPreferencesKey("on_device_ai")
+        val duelHistory = stringPreferencesKey("duel_history")
+        val duelSpeak = booleanPreferencesKey("duel_speak")
+        val duelOptions = stringPreferencesKey("duel_options")
     }
 
     val settings: Flow<AppSettings> = store.data.map { p ->
@@ -137,6 +141,34 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
     suspend fun setPinFailures(count: Int, lockedUntil: Long) = store.edit {
         it[Keys.pinFailures] = count
         it[Keys.pinLockedUntil] = lockedUntil
+    }
+
+    // --- Duel (Addendum 02): local history, nothing is ever sent ----------------------------------
+
+    /** Played duels, newest first (at most [DuelHistory.MAX]). */
+    val duelHistory: Flow<List<DuelHistoryEntry>> = store.data.map { DuelHistory.decode(it[Keys.duelHistory]) }
+
+    suspend fun addDuelHistory(entry: DuelHistoryEntry) = store.edit {
+        it[Keys.duelHistory] = DuelHistory.encode(listOf(entry) + DuelHistory.decode(it[Keys.duelHistory]))
+    }
+
+    suspend fun clearDuelHistory(learnerId: Long) = store.edit {
+        it[Keys.duelHistory] = DuelHistory.encode(DuelHistory.decode(it[Keys.duelHistory]).filter { e -> e.learnerId != learnerId })
+    }
+
+    /** Read words aloud in the duel (per device, off by default). */
+    val duelSpeak: Flow<Boolean> = store.data.map { it[Keys.duelSpeak] ?: false }
+
+    suspend fun setDuelSpeak(enabled: Boolean) = store.edit { it[Keys.duelSpeak] = enabled }
+
+    /** The host's last game options, as a starting point for the next game. */
+    val duelOptions: Flow<DuelOptions> = store.data.map { p ->
+        p[Keys.duelOptions]?.let { runCatching { DuelHistory.json.decodeFromString(DuelOptions.serializer(), it) }.getOrNull() }
+            ?: DuelOptions()
+    }
+
+    suspend fun setDuelOptions(options: DuelOptions) = store.edit {
+        it[Keys.duelOptions] = DuelHistory.json.encodeToString(DuelOptions.serializer(), options)
     }
 
     suspend fun clear() = store.edit { it.clear() }

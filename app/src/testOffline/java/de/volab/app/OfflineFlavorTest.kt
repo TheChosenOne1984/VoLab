@@ -30,12 +30,25 @@ class OfflineFlavorTest {
         assertThat(settings.current().aiProfile).isEqualTo(AiProfile.APP)
     }
 
-    /** Robolectric reads the merged manifest: no library may bring INTERNET back. */
-    @Test
-    fun mergedManifestHasNoInternetPermission() {
+    private fun permissions(): List<String> {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val info = context.packageManager.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
-        assertThat(info.requestedPermissions.orEmpty().toList()).doesNotContain(android.Manifest.permission.INTERNET)
-        assertThat(info.requestedPermissions.orEmpty().toList()).contains(android.Manifest.permission.CAMERA)
+        return info.requestedPermissions.orEmpty().toList()
+    }
+
+    /**
+     * Robolectric reads the merged manifest. With the duel (default), INTERNET is there for local sockets only;
+     * built with -Pvolab.offlineDuel=false, no library may bring INTERNET back.
+     */
+    @Test
+    fun mergedManifestHasNetworkOnlyForTheDuel() {
+        assertThat(permissions()).contains(android.Manifest.permission.CAMERA)
+        if (Features.DUEL) {
+            assertThat(permissions()).contains(android.Manifest.permission.INTERNET)
+            assertThat(permissions()).contains("android.permission.ACCESS_LOCAL_NETWORK")
+        } else {
+            assertThat(permissions()).doesNotContain(android.Manifest.permission.INTERNET)
+            assertThat(permissions()).doesNotContain("android.permission.ACCESS_LOCAL_NETWORK")
+        }
     }
 }

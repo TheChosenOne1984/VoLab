@@ -38,6 +38,10 @@ data class GardenRoute(val languageId: Long)
 @Serializable
 data class StickersRoute(val learnerId: Long)
 
+/** Addendum 02: local duel for this learner (lobby, setup, join, game, result in one screen). */
+@Serializable
+data class DuelRoute(val learnerId: Long)
+
 enum class ImportSource { CAMERA, GALLERY, CSV, TEXT }
 
 @Serializable

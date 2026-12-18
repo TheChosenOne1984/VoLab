@@ -15,6 +15,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.data.secure.PinManager
 import de.volab.app.data.settings.AnswerType
 import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.ui.duel.DuelScreen
 import de.volab.app.ui.games.BlitzScreen
 import de.volab.app.ui.games.MatchScreen
 import de.volab.app.ui.home.HomeScreen
@@ -78,6 +79,7 @@ fun VoLabNavHost() {
                 onBack = { nav.popBackStack() },
                 onLanguage = { nav.navigate(LanguageRoute(it)) },
                 onStickers = { nav.navigate(StickersRoute(it)) },
+                onDuel = { nav.navigate(DuelRoute(it)) },
             )
         }
         composable<LanguageRoute> {
@@ -107,6 +109,7 @@ fun VoLabNavHost() {
             GardenScreen(onBack = { nav.popBackStack() }, onWater = { nav.navigate(LearnSetupRoute(it)) })
         }
         composable<StickersRoute> { StickerAlbumScreen(onBack = { nav.popBackStack() }) }
+        composable<DuelRoute> { DuelScreen(onClose = { nav.popBackStack() }) }
         composable<ImportRoute> { ImportScreen(onClose = { nav.popBackStack() }) }
 
         // --- Parent area: every destination is behind the PIN gate --------------------------

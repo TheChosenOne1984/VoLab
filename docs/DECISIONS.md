@@ -47,6 +47,101 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
    unbundled Varianten über Google Play Services – dann lädt das Gerät die Modelle nach, was der Vorgabe „lokal,
    ohne Nachladen“ widerspricht. Daher: gebündelt.
 
+7. **`INTERNET` auch im `offline`-Flavor (Addendum 02).** Das Duell braucht Sockets, also `INTERNET`. Addendum 02
+   verlangt das ausdrücklich; der Duell-Code spricht nur mit lokalen Adressen (`LocalAddressPolicy`, getestet). Wer
+   eine Variante ganz ohne Netz braucht (z. B. F-Droid): `./gradlew assembleOfflineRelease -Pvolab.offlineDuel=false`
+   – dann fehlen `INTERNET` und `ACCESS_LOCAL_NETWORK`, das Duell ist ausgeblendet. CI baut und prüft genau diese
+   Variante mit aapt2.
+8. **Neue Berechtigung `ACCESS_LOCAL_NETWORK` (Android 17).** Laufzeit-Berechtigung (Gruppe „Geräte in der Nähe“),
+   ab targetSdk 37 Pflicht für TCP/UDP/NSD im lokalen Netz. Wird erst beim Tippen auf „Spiel erstellen“/„Spiel
+   beitreten“ angefragt, mit kurzem Hinweis vorher. Eine Play-Richtlinie speziell zu dieser Berechtigung habe ich
+   **nicht** gelesen – vor dem Release prüfen. Auf dem Pixel (Android 17) einmal echt testen: Ablehnen →
+   verständlicher Hinweis mit „Einstellungen öffnen“.
+9. **Familien-Richtlinie: Spieler interagieren miteinander.** Nur Gerätename und Bild-Nummer, kein Freitext, kein
+   Chat; der Host muss jeden Mitspieler bestätigen. Der Gerätename kann trotzdem einen echten Namen enthalten
+   („Pixel von Ella“) – die Lobby zeigt deshalb vorher, unter welchem Namen man zu sehen ist. In der Play-Console die
+   Fragen zu „Nutzer können interagieren“ entsprechend beantworten.
+10. **Zwei-Geräte-Test (Handy + Tablet) steht aus.** Automatisch getestet ist alles über Loopback; NSD im echten WLAN,
+    Hotspot und Client-Isolation lassen sich nur von Hand prüfen (Ablauf im README).
+
+---
+
+## Addendum 02: Lokales Duell (M7 + M7b, Dez. 2026)
+
+Kai: „fang mit Addendum 02 an und baue es bis zuende“. M7 und M7b sind **in einem Commit** entstanden: Protokoll,
+Spiel-Engine und UI sind für alle sechs Modi gemeinsam (Protokollversion 1 deckt alles ab), eine Aufteilung hätte
+einen Zwischenstand mit halben Dateien bedeutet.
+
+### Ablauf und Architektur
+
+- **Host entscheidet alles.** Nur der Host hat die Spiellogik (`DuelMode` je Modus: `setup`, `onAnswer`, `onTick`,
+  `isFinished`, `result`, plus `view`). Er schickt dem Gast nach jeder Änderung dessen **komplette Sicht**
+  (`ViewUpdate`). Der Gast zeigt nur an und schickt Antworten bzw. Memory-Züge. – Begründung: eine Nachricht für
+  alle sechs Modi, der Gast kann nichts falsch nachrechnen, verdeckte Memory-Karten verlassen den Host nie.
+  Abweichung von der Protokoll-Skizze: `QuestionStart`/`QuestionResult` gehen in `ViewUpdate` auf.
+- **Zeit.** Jeder Modus rechnet auf der Spieluhr des Hosts (monoton, steht bei Verbindungsabbruch still – so läuft
+  während des Wartens keine Frage ab). Zeiten in einer Sicht werden pro Empfänger in dessen Uhr umgerechnet.
+  Uhrenabgleich NTP-artig, Median aus 5 Messungen. Der Countdown (3 s) startet so auf beiden Geräten gleichzeitig.
+- **Reaktionszeit** misst jedes Gerät selbst (ab Sichtbarwerden der Frage). Der Host deckelt die gemeldete Zeit
+  auf das, was er selbst gesehen hat (+500 ms Toleranz) – gegen Messfehler und Schummeln.
+- **Schnelles Duell, wer war zuerst?** Nach der ersten richtigen Antwort wartet der Host 400 ms auf eine schnellere
+  von der anderen Seite; entschieden wird nach Reaktionszeit, nicht nach Ankunft. So entscheidet nie das Netz.
+  Falsche Antwort: 2 s Sperre. Keiner weiß es: Lösung für beide, Wort auf beiden Übungslisten.
+- **Antwortprüfung** wie im Einzelspiel (`AnswerMatcher`, Tippfehler und Artikel tolerant); Auswahl exakt.
+- **Modi:** Tauziehen (Seil 3/5/7 Schritte, bei Zeitende gewinnt die Seite, zu der das Seil hängt, Mitte =
+  unentschieden); Wettlauf (gleiche Liste, jeder im eigenen Tempo, Zeitlimit je Wort, bei Punktgleichstand gewinnt,
+  wer früher fertig war); Sudden Death (abwechselnd, Zeit ×0,9 pro Runde, mindestens 3 s, der Zuschauer sieht die
+  Frage ohne Antwortknöpfe); Memory (höchstens 8 Paare, ein Paar behält den Zug, falsches Paar 1,5 s sichtbar);
+  Koop (Liste aufgeteilt in gerade/ungerade Positionen, damit niemand wartet; Teamziel gegen die Uhr).
+- **Ausgleich (M7b)** pro Spieler: mehr Zeit (×1,5), Auswahl statt Tippen, leichtere Richtung (Antwort in der
+  Ausgangssprache). Memory hat keinen Ausgleich (kein Zeitdruck, keine Eingabe).
+- **Revanche / Neues Spiel** startet nur der Host (er entscheidet alles); die Verbindung bleibt dabei bestehen. Der
+  Gast sieht „… kann eine Revanche oder ein neues Spiel starten“. Jede Partie hat eine `gameId`, Nachrichten
+  einer alten Partie werden verworfen.
+- **Kein Chat, keine Bestenlisten, keine Serien.** Spracheingabe im Duell aus; Vorlesen pro Gerät, ab Werk aus
+  (Latein nie).
+
+### Netzwerk
+
+- **Finden:** `NsdManager`, Dienst `_vokabelduell._tcp`, TXT `proto`, `app`, `dev`. Ab Android 14
+  `registerServiceInfoCallback`, darunter `resolveService` nacheinander (nur einer gleichzeitig erlaubt) mit
+  Wiederholung. Kein Multicast-Lock (bräuchte eine weitere Berechtigung), kein Standort, kein Bluetooth.
+- **Verbinden:** TCP auf einem freien Port, JSON mit 4-Byte-Längenpräfix (kotlinx.serialization, Typfeld `t`),
+  höchstens 1 MB pro Nachricht, Protokollversion im `Hello` beider Seiten. Unbekannte Felder werden ignoriert,
+  unbekannte Typen und kaputte Daten beenden die Verbindung.
+- **Nur lokal:** Der Gast verbindet sich nur mit Loopback, RFC 1918, Link-Local und IPv6-ULA
+  (`LocalAddressPolicy`, Test mit Internet-Adressen). Der Host lauscht auf allen Schnittstellen (WLAN und Hotspot
+  wechseln ihre Adressen) und schließt Verbindungen von anderen Adressen sofort. Verworfen: Binden an einzelne
+  Adressen – bricht, wenn das Gerät während des Wartens das Netz wechselt.
+- **Ein Gast pro Spiel:** Beitrittsanfrage mit Dialog beim Host; weitere Anfragen bekommen „besetzt“. Nach dem
+  Annehmen wird die Ankündigung abgemeldet und der Server-Socket geschlossen.
+- **Abbruch:** Herzschlag alle 2 s, nach 6 s ohne Nachricht gilt die Verbindung als weg. Der Host pausiert und
+  öffnet denselben Port für 30 s wieder; der Gast versucht es alle 1,5 s direkt (ohne NSD, mit Token aus
+  `JoinAccepted`). Dialog „Verbindung unterbrochen“ mit „Erneut verbinden“ (Gast) und „Beenden“.
+- **Client-Isolation:** Findet der Gast nach 10 s nichts (oder wartet der Host 10 s), erklärt ein Hinweis, dass
+  Schul-WLANs Geräte oft trennen, und schlägt einen Handy-Hotspot vor.
+- **Berechtigung:** `ACCESS_LOCAL_NETWORK` (Android 17, targetSdk 37), Ablauf nach
+  https://developer.android.com/privacy-and-security/local-network-permission: `checkSelfPermission`, dann
+  `RequestPermission`. Ohne sie meldet NSD `FAILURE_PERMISSION_DENIED` (7) – die App zeigt dann einen Hinweis.
+- **Gerätename:** `Settings.Global.DEVICE_NAME`, sonst `Build.MODEL` – nie der Name des Kindes. Bereinigt
+  (höchstens 40 Zeichen, keine Steuerzeichen). Dazu nur die Bild-Nummer des Avatars.
+
+### Inhalte und Daten
+
+- `GameSetup` enthält nur Texte (Wort, Übersetzung, Alternativen) und Sprachcodes – keine IDs, kein Lernstand.
+  Der Gast prüft alles (höchstens 2000 Wörter, je 200 Zeichen, Steuerzeichen entfernt, Sprachcode-Muster,
+  Zahlenbereiche) und hält die Wörter nur im Speicher.
+- **„Vokabeln speichern“ (Gast):** Sprache des Kindes mit demselben Sprachpaar (auch umgekehrt; dann werden die
+  Texte getauscht) oder neue Sprache; neue oder bestehende Liste. Wörter, die es in der Sprache schon gibt
+  (Wort + Übersetzung, Groß-/Kleinschreibung egal), werden übersprungen.
+- **Verlauf:** Gerätename des Gegners, Datum, Modus, Punkte, Ausgang – als kurze JSON-Liste im Einstellungsspeicher
+  (höchstens 50, pro Kind löschbar, weg mit „Alle Daten löschen“). Keine Datenbank-Migration nötig.
+- **Schalter:** `Features.DUEL` (`BuildConfig.DUEL_ENABLED`): `full` immer, `offline` außer mit
+  `-Pvolab.offlineDuel=false` (siehe offene Punkte).
+
+Nebenbei gefunden: Eine neue Gemini-Version nennt ihr Teilen-Ziel „Add to Chat“. Die Auswahl „Welche KI-App?“
+zeigt deshalb jetzt den **App-Namen** statt der Bezeichnung des Teilen-Ziels.
+
 ---
 
 ## Addendum 01: Offline zuerst, Einstellungen statt Elternbereich (Dez. 2026)
@@ -535,8 +630,12 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
   des Schwärz-Editors, Layout-Analyse und Spaltenzuordnung (OCR-Fixtures), Flavor-Prüfungen (kein INTERNET, kein
   OkHttp im `offline`-Build), Netz-Wächter, KI auf dem Gerät mit Fake-Modell (gültig, kaputt, erfunden, zu
-  wenig, Fehler, Zeitüberschreitung, Abschnitte).
-- **Instrumentierte Tests (40):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  wenig, Fehler, Zeitüberschreitung, Abschnitte). Duell (Addendum 02): jeder Modus (Punkte, Gleichstand, Ende,
+  Sperre, Fairness-Fenster, Zeitablauf, verdeckte Memory-Karten), Ausgleich, Protokoll (Roundtrip, fremde Version,
+  kaputt, zu groß, abgeschnitten, falsche Reihenfolge), Prüfung empfangener Daten, Nur-lokal-Regel (Internet-Adressen
+  werden abgelehnt), Uhrenabgleich, und Host + Gast über echte Sockets auf 127.0.0.1 (ganzes Spiel, Revanche,
+  Abbruch + Wiederverbinden, Gast kommt nicht zurück, Verlassen, Ablehnen, besetzt).
+- **Instrumentierte Tests (42):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
@@ -547,6 +646,8 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Zeile antippen, Pinch-Zoom), Karteikarte per Wischen, „Los!“ ohne
   Scrollen sichtbar, Buchstabensalat, Paare finden, Blitzrunde, Garten + Sticker-Album, ein Schlüssel pro KI-Dienst (speichern, wechseln, beide bleiben erhalten), „Eigene KI-App“ (falsche PIN →
   nichts passiert, richtige PIN → Übergabe an Gemini abgefangen, Antwort einfügen → Prüfen → Speichern; braucht
-  ein Emulator-Image mit Gemini). Hilt-Testmodule ersetzen DB (in-memory) und KI (Fake).
+  ein Emulator-Image mit Gemini), Duell als Host (Anfrage annehmen, spielen, gewinnen, Revanche, Verlauf) und als Gast
+  (Spiel in der Liste, spielen, Vokabeln speichern) – das andere Gerät läuft dabei im Test über Loopback.
+  Hilt-Testmodule ersetzen DB (in-memory), KI (Fake) und die Duell-Suche (im Speicher statt NSD).
 - **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

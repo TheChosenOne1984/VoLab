@@ -5,11 +5,16 @@ Karteikarten, Tippen, Auswahl und Sprechen, Vokabel-Import per Foto mit KI (opti
 Export als ZIP/CSV. Datenschutz zuerst: kein Server, kein Tracking, alles bleibt lokal – außer jemand schaltet die
 Online-KI in den Einstellungen bewusst ein. Die Einstellungen sind ab Werk offen; eine PIN ist freiwillig.
 
+Neu (Addendum 02): **Duell zu zweit** im selben WLAN oder Hotspot – sechs Spielarten, ohne Server, ohne Konto,
+nichts geht ins Internet.
+
 Zwei Varianten (Build-Flavors):
 
 - **full**: mit Online-KI (OpenRouter, EUrouter, …) und der Berechtigung `INTERNET`.
-- **offline**: ohne Online-KI-Code, ohne HTTP-Bibliothek und ohne `INTERNET` – nachprüfbar ohne Netz (z. B. für
-  F-Droid). Eigene App-ID `de.volab.app.offline`, lässt sich neben `full` installieren.
+- **offline**: ohne Online-KI-Code und ohne HTTP-Bibliothek. Eigene App-ID `de.volab.app.offline`, lässt sich neben
+  `full` installieren. Für das Duell hat sie `INTERNET` (nur für Verbindungen im lokalen Netz, im Code erzwungen).
+  Ganz ohne Netz: `./gradlew :app:assembleOfflineRelease -Pvolab.offlineDuel=false` (ohne Duell, ohne `INTERNET`,
+  nachprüfbar mit `aapt2 dump permissions`, z. B. für F-Droid).
 
 - Entscheidungen und Begründungen: [docs/DECISIONS.md](docs/DECISIONS.md) (oben: offene Punkte)
 - Datenschutz in einfachen Worten: [docs/PRIVACY.md](docs/PRIVACY.md)
@@ -111,6 +116,18 @@ Was die automatischen Tests nicht abdecken:
 7. **PIN vergessen:** PIN-Abfrage → „PIN vergessen?“ → zweimal bestätigen → alles ist gelöscht.
 8. **Tablet:** Sprache öffnen → Lektionsliste links, Vokabeln rechts.
 9. **Barrierefreiheit:** Schriftgröße auf Maximum, TalkBack einschalten, App einmal durchgehen.
+10. **Duell mit zwei Geräten** (z. B. Handy + Tablet, beide im selben WLAN):
+    - Gerät A: Kind → Controller-Symbol → „Spiel erstellen“ → (Android 17: Erlaubnis „Geräte im lokalen Netzwerk“)
+      → Wörter, Spielart, Einstellungen → „Spiel starten“.
+    - Gerät B: Kind → Controller-Symbol → „Spiel beitreten“ → Gerät A antippen. Auf A erscheint „… möchte
+      mitspielen“ → „Annehmen“. Countdown muss auf beiden gleichzeitig laufen.
+    - Alle sechs Spielarten einmal spielen, einmal mit Ausgleich (z. B. „Mehr Zeit“ für den Gast).
+    - WLAN auf B kurz aus- und wieder einschalten: „Verbindung unterbrochen“, Spiel pausiert, nach dem Wiederverbinden
+      geht es weiter. Länger als 30 s weg: Spiel endet mit Hinweis.
+    - Ergebnis: Revanche (A), „Neues Spiel“ (A), „Vokabeln speichern“ (B, Wörter landen ohne Doppelte in einer Liste).
+    - Erlaubnis ablehnen: verständlicher Hinweis mit „Einstellungen öffnen“.
+    - **Schul-WLAN / Client-Isolation:** Findet B nichts, kommt nach 10 s der Hotspot-Hinweis. Test: A macht den
+      mobilen Hotspot an, B verbindet sich damit – das Duell muss dann gehen (ohne Datenvolumen).
 
 ## Projektstruktur
 

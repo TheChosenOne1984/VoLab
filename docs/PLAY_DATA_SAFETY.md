@@ -31,6 +31,12 @@ Foto-Import in drei Stufen (für die Datenschutzerklärung und die Beschreibung 
 und sind daher keine Erhebung im Sinne von Play. Nur Stufe 3 (bzw. die Übergabe an eine KI-App) führt zu den
 Angaben oben.
 
+**Duell (Addendum 02):** Gerätename, Avatar-Nummer, Wörter und Antworten gehen nur direkt an das andere Gerät im
+lokalen Netz – nicht an den Entwickler oder Dritte, kein Server. Nach Googles Definition ist das keine Erhebung
+(nichts verlässt die Kontrolle der Nutzer in Richtung Entwickler/Dritte); vor dem Einreichen gegen die aktuelle
+Hilfe prüfen. Für die Fragen zu „Nutzer können interagieren“: ja, eingeschränkt – zwei Geräte im selben WLAN, nur
+nach Bestätigung des Gastgebers, ohne Chat und ohne Freitext.
+
 Nicht erhoben: Name (bleibt lokal), Standort, Kontakte, Geräte-IDs, Werbe-ID (entfernt), Finanzdaten, Gesundheit,
 Nachrichten, Dateien, Kalender, Web-Verlauf.
 
@@ -41,12 +47,15 @@ Nachrichten, Dateien, Kalender, Web-Verlauf.
 - Externe Links (Nutzungsbedingungen/Datenschutz der KI-Anbieter, TTS-Einstellungen) nur in den Einstellungen. Seit
   Addendum 01 ist die PIN davor freiwillig – siehe offene Punkte in `docs/DECISIONS.md`. Ausnahme laut Vorgabe: Der Hinweis auf fehlende Sprachdaten darf direkt in die System-TTS-Einstellungen führen.
 - Keine In-App-Käufe, keine Benachrichtigungen.
+- Duell: Interaktion nur zwischen zwei Geräten im selben lokalen Netz, Beitritt nur nach Bestätigung, kein Chat,
+  kein Freitext, keine Bestenlisten. Sichtbar ist nur der Gerätename und ein Avatar.
 - SDKs: Google ML Kit ist kein „Families Self-Certified SDK“ für Werbung; es dient nur der Texterkennung auf dem
   Gerät. Vor dem Release prüfen, ob ML Kit in der aktuellen Liste zulässiger SDKs für Familien-Apps steht.
 
 ## Berechtigungen im fertigen Manifest
 
-`CAMERA`, `INTERNET` (nur `full`), `RECORD_AUDIO`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_NETWORK_STATE`,
+`CAMERA`, `INTERNET` (`full`; `offline` nur für das Duell im lokalen Netz, fehlt mit `-Pvolab.offlineDuel=false`),
+`ACCESS_LOCAL_NETWORK` (Duell, Android 17+), `RECORD_AUDIO`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_NETWORK_STATE`,
 `com.google.android.apps.aicore.service.BIND_SERVICE` (KI auf dem Gerät), App-interne
 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Begründungen in `docs/DECISIONS.md`.
 
