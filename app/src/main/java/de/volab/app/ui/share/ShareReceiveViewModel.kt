@@ -14,6 +14,7 @@ import de.volab.app.duel.net.DiscoveryException
 import de.volab.app.duel.net.DuelHost
 import de.volab.app.duel.net.MonoClock
 import de.volab.app.duel.session.Peer
+import de.volab.app.share.QrImageReader
 import de.volab.app.share.QrScanner
 import de.volab.app.share.QrTransfer
 import de.volab.app.share.ShareImport
@@ -55,6 +56,7 @@ class ShareReceiveViewModel @Inject constructor(
     private val repo: LibraryRepository,
     private val env: DuelEnvironment,
     val scanner: QrScanner,
+    private val imageReader: QrImageReader,
 ) : ViewModel() {
     private val learnerId = savedState.toRoute<ShareReceiveRoute>().learnerId
     val learner = repo.observeLearner(learnerId).stateIn(viewModelScope, SharingStarted.Eagerly, null)
@@ -73,10 +75,45 @@ class ShareReceiveViewModel @Inject constructor(
     val preview = MutableStateFlow<ReceivePreview?>(null)
     val result = MutableStateFlow<ReceiveResult?>(null)
 
+    /** Codes already read (from pictures or the camera) are kept, so the rest can come either way. */
     fun startScan() {
+        if (scan.value is QrTransfer.Collector.State.Invalid) resetCodes()
+        step.value = ReceiveStep.SCAN
+    }
+
+    private fun resetCodes() {
         collector.reset()
         scan.value = QrTransfer.Collector.State.Empty
-        step.value = ReceiveStep.SCAN
+    }
+
+    /** Reading pictures right now. */
+    val imagesBusy = MutableStateFlow(false)
+
+    /** The picked pictures had no VoLab code. */
+    val imagesEmpty = MutableStateFlow(false)
+
+    /** QR codes received as pictures (e-mail, messenger): read on the device. */
+    fun readImages(uris: List<android.net.Uri>) {
+        if (uris.isEmpty()) return
+        viewModelScope.launch {
+            imagesBusy.value = true
+            imagesEmpty.value = false
+            if (scan.value is QrTransfer.Collector.State.Invalid) resetCodes()
+            val codes = imageReader.read(uris).filter { QrTransfer.parse(it) != null }
+            imagesBusy.value = false
+            if (codes.isEmpty()) {
+                imagesEmpty.value = true
+                return@launch
+            }
+            codes.forEach { c ->
+                val state = collector.add(c)
+                scan.value = state
+                if (state is QrTransfer.Collector.State.Done) {
+                    showPreview(state.pkg, from = null)
+                    return@launch
+                }
+            }
+        }
     }
 
     /** Called for every code the camera reads (the same code many times a second). */
@@ -87,7 +124,10 @@ class ShareReceiveViewModel @Inject constructor(
         if (state is QrTransfer.Collector.State.Done) viewModelScope.launch { showPreview(state.pkg, from = null) }
     }
 
-    fun rescan() = startScan()
+    fun rescan() {
+        resetCodes()
+        startScan()
+    }
 
     fun startBrowse() {
         browseJob?.cancel()
@@ -159,11 +199,13 @@ class ShareReceiveViewModel @Inject constructor(
         }
         receiver?.finish(saved = true)
         receiver = null
+        resetCodes()
         result.value = ReceiveResult(plan.newWords, plan.duplicates, language.displayName, langId)
         step.value = ReceiveStep.DONE
     }
 
     fun discard() {
+        resetCodes()
         receiver?.finish(saved = false)
         receiver = null
         preview.value = null

@@ -459,7 +459,7 @@
     <string name="about_h_stored">What is stored – and where?</string>
     <string name="about_stored">Only on this device: learners\' names, languages, lessons, words, progress and settings. PIN and API key are encrypted. Photos are not stored.</string>
     <string name="about_h_sent">What can leave the device?</string>
-    <string name="about_sent">Nothing by default. VoLab reads photos of vocabulary lists on the device – with text recognition and, if the phone has one, its built-in AI. Nothing is sent.\nOnly if you turn it on:\n1. Online AI for photo import (only for allowed people and only when chosen for an import): redacted text or redacted photo to the AI service you set up – with a preview every time. Or you hand it to an AI app yourself.\n2. Online speech recognition (only if allowed): the spoken answer to the system\'s speech recognition service.\n3. Export: only to a file you choose yourself.\n4. Duel for two (only when you start one): device name, picture number, the words of the game and the answers to the other device in the same Wi-Fi – never to the internet, no server, no chat.\n5. Sharing words (only when you share): by QR code without any network, or in the Wi-Fi directly to devices that receive. Only words and list names, notes only if you choose, no learning progress.</string>
+    <string name="about_sent">Nothing by default. VoLab reads photos of vocabulary lists on the device – with text recognition and, if the phone has one, its built-in AI. Nothing is sent.\nOnly if you turn it on:\n1. Online AI for photo import (only for allowed people and only when chosen for an import): redacted text or redacted photo to the AI service you set up – with a preview every time. Or you hand it to an AI app yourself.\n2. Online speech recognition (only if allowed): the spoken answer to the system\'s speech recognition service.\n3. Export: only to a file you choose yourself.\n4. Duel for two (only when you start one): device name, picture number, the words of the game and the answers to the other device in the same Wi-Fi – never to the internet, no server, no chat.\n5. Sharing words (only when you share): by QR code without any network, in the Wi-Fi directly to devices that receive, or as a picture through an app you choose (e-mail, messenger – its rules apply then). Only words and list names, notes only if you choose, no learning progress.</string>
     <string name="about_h_google">Google ML Kit</string>
     <string name="about_google">Text recognition, language detection of the columns and face recognition run on the device with Google ML Kit. This is how VoLab reads vocabulary lists from photos without the internet. If the phone has its own AI (Gemini Nano), it helps – also only on the device. ML Kit would send anonymous usage statistics to Google. VoLab turns this off: the statistics are discarded on the device.</string>
     <string name="about_h_not">What VoLab does not do</string>
@@ -742,6 +742,18 @@
     <string name="share_preview_check">The words come from another device. Look at them after saving and fix anything that is wrong.</string>
     <string name="share_discard">Throw away</string>
     <string name="share_open_language">Go to language</string>
+    <string name="share_image_button">Share as picture (e-mail, messenger …)</string>
+    <string name="share_image_notice_title">Through another app</string>
+    <string name="share_image_notice_short">The QR codes go as pictures to the app you choose. Its rules apply there, and anyone who has the pictures can read the words.</string>
+    <string name="share_image_notice_details">VoLab itself sends nothing: Android opens the app you choose (for example e-mail or a messenger) and hands it the pictures. What that app does with them – for example sending them through its servers or storing them – is up to its terms of use and privacy policy.\n\nThe pictures contain: the words with translations, the names of the lists and the name of the language – notes only if you include them. No learning progress, no child\'s name. A short message with the same details goes along.\n\nTo pass words on in the same room, the QR code on the screen or the Wi-Fi is the thriftier choice: nothing runs through other companies\' servers.</string>
+    <string name="share_image_caption">VoLab · code %1$d of %2$d</string>
+    <string name="share_image_subject">Words for VoLab: %1$s</string>
+    <string name="share_image_text">Words for VoLab: %1$s – %2$s (%3$s).\nHow to: save the pictures, then in VoLab choose “Receive words” → “Read from pictures” and select all pictures.</string>
+    <string name="share_image_chooser">Share QR codes with …</string>
+    <string name="share_receive_images">Read from pictures</string>
+    <string name="share_receive_images_hint">Did you get the codes as pictures, e.g. by e-mail or messenger? Save them and select them all here. They are read on the device.</string>
+    <string name="share_images_none">There was no VoLab code in these pictures.</string>
+    <string name="share_images_more">Select the other pictures or scan them.</string>
     <string name="share_words_in_lists">%1$s in %2$s</string>
     <plurals name="sticker_goal_rounds">
         <item quantity="one">Finish your first round.</item>

@@ -460,7 +460,7 @@
     <string name="about_h_stored">Was wird gespeichert – und wo?</string>
     <string name="about_stored">Nur auf diesem Gerät: Namen der Lernenden, Sprachen, Lektionen, Vokabeln, Lernstand und Einstellungen. PIN und API-Schlüssel sind verschlüsselt. Fotos werden nicht gespeichert.</string>
     <string name="about_h_sent">Was kann das Gerät verlassen?</string>
-    <string name="about_sent">Ab Werk nichts. Fotos von Vokabellisten liest VoLab auf dem Gerät – mit Texterkennung und, wenn das Handy eine hat, mit der eingebauten KI. Dabei wird nichts gesendet.\nNur wenn du es einschaltest:\n1. Online-KI beim Foto-Import (nur für freigeschaltete Personen und nur, wenn beim Import gewählt): geschwärzter Text oder geschwärztes Foto an den eingerichteten KI-Dienst – jedes Mal mit Vorschau. Oder du gibst es selbst an eine KI-App weiter.\n2. Online-Spracherkennung (nur wenn erlaubt): die gesprochene Antwort an den Spracherkennungsdienst des Systems.\n3. Export: nur in eine Datei, die du selbst auswählst.\n4. Duell zu zweit (nur wenn ihr eins startet): Gerätename, Bild-Nummer, die Wörter des Spiels und die Antworten an das andere Gerät im selben WLAN – nie ins Internet, kein Server, kein Chat.\n5. Vokabeln teilen (nur wenn du teilst): per QR-Code ganz ohne Netz, oder im WLAN direkt an Geräte, die empfangen. Nur Wörter und Listennamen, Notizen nur auf Wunsch, kein Lernstand.</string>
+    <string name="about_sent">Ab Werk nichts. Fotos von Vokabellisten liest VoLab auf dem Gerät – mit Texterkennung und, wenn das Handy eine hat, mit der eingebauten KI. Dabei wird nichts gesendet.\nNur wenn du es einschaltest:\n1. Online-KI beim Foto-Import (nur für freigeschaltete Personen und nur, wenn beim Import gewählt): geschwärzter Text oder geschwärztes Foto an den eingerichteten KI-Dienst – jedes Mal mit Vorschau. Oder du gibst es selbst an eine KI-App weiter.\n2. Online-Spracherkennung (nur wenn erlaubt): die gesprochene Antwort an den Spracherkennungsdienst des Systems.\n3. Export: nur in eine Datei, die du selbst auswählst.\n4. Duell zu zweit (nur wenn ihr eins startet): Gerätename, Bild-Nummer, die Wörter des Spiels und die Antworten an das andere Gerät im selben WLAN – nie ins Internet, kein Server, kein Chat.\n5. Vokabeln teilen (nur wenn du teilst): per QR-Code ganz ohne Netz, im WLAN direkt an Geräte, die empfangen, oder als Bild über eine App, die du auswählst (E-Mail, Messenger – dann gelten deren Regeln). Nur Wörter und Listennamen, Notizen nur auf Wunsch, kein Lernstand.</string>
     <string name="about_h_google">Google ML Kit</string>
     <string name="about_google">Texterkennung, Spracherkennung der Spalten und Gesichtserkennung laufen auf dem Gerät mit Google ML Kit. So liest VoLab Vokabellisten von Fotos ohne Internet. Hat das Handy eine eigene KI (Gemini Nano), hilft sie dabei – ebenfalls nur auf dem Gerät. ML Kit würde anonyme Nutzungsstatistiken an Google senden. VoLab schaltet diesen Versand ab: Die Statistiken werden auf dem Gerät verworfen.</string>
     <string name="about_h_not">Was VoLab nicht macht</string>
@@ -743,6 +743,18 @@
     <string name="share_preview_check">Die Wörter kommen von einem anderen Gerät. Schau sie dir nach dem Speichern an und korrigiere, was nicht stimmt.</string>
     <string name="share_discard">Verwerfen</string>
     <string name="share_open_language">Zur Sprache</string>
+    <string name="share_image_button">Als Bild teilen (E-Mail, Messenger …)</string>
+    <string name="share_image_notice_title">Über eine andere App</string>
+    <string name="share_image_notice_short">Die QR-Codes gehen als Bilder an die App, die du wählst. Dort gelten deren Regeln, und wer die Bilder hat, kann die Wörter lesen.</string>
+    <string name="share_image_notice_details">VoLab selbst sendet nichts: Android öffnet die App, die du auswählst (z. B. E-Mail oder einen Messenger), und gibt ihr die Bilder. Was diese App damit macht – zum Beispiel über ihre Server schicken oder speichern –, entscheiden ihre Nutzungsbedingungen und ihr Datenschutz.\n\nIn den Bildern stecken: die Wörter mit Übersetzungen, die Namen der Listen und der Name der Sprache – Notizen nur, wenn du sie mitschickst. Kein Lernstand, kein Name des Kindes. Dazu kommt ein kurzer Begleittext mit denselben Angaben.\n\nFür die Weitergabe im selben Raum ist der QR-Code auf dem Bildschirm oder das WLAN die sparsamere Wahl: Dabei läuft nichts über fremde Server.</string>
+    <string name="share_image_caption">VoLab · Code %1$d von %2$d</string>
+    <string name="share_image_subject">Vokabeln für VoLab: %1$s</string>
+    <string name="share_image_text">Vokabeln für VoLab: %1$s – %2$s (%3$s).\nSo geht es: Bilder speichern, dann in VoLab „Vokabeln empfangen“ → „Aus Bildern lesen“ und alle Bilder auswählen.</string>
+    <string name="share_image_chooser">QR-Codes teilen mit …</string>
+    <string name="share_receive_images">Aus Bildern lesen</string>
+    <string name="share_receive_images_hint">Hast du die Codes als Bilder bekommen, z. B. per E-Mail oder Messenger? Speichere sie und wähle hier alle aus. Sie werden auf dem Gerät gelesen.</string>
+    <string name="share_images_none">In diesen Bildern war kein VoLab-Code.</string>
+    <string name="share_images_more">Wähle die übrigen Bilder aus oder scanne sie.</string>
     <string name="share_words_in_lists">%1$s in %2$s</string>
     <plurals name="sticker_goal_rounds">
         <item quantity="one">Schaffe deine erste Runde.</item>

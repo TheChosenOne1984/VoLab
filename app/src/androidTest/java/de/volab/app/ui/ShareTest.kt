@@ -1,10 +1,22 @@
 package de.volab.app.ui
 
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.ClipData
+import android.content.Intent
+import android.net.Uri
+import android.provider.MediaStore
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.core.content.FileProvider
+import androidx.test.espresso.intent.Intents
+import androidx.test.espresso.intent.Intents.intending
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import androidx.test.rule.GrantPermissionRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.volab.app.R
@@ -14,6 +26,8 @@ import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.duel.net.DuelHost
 import de.volab.app.duel.session.Peer
+import de.volab.app.share.QrImageReader
+import de.volab.app.share.QrImages
 import de.volab.app.share.QrTransfer
 import de.volab.app.share.ShareList
 import de.volab.app.share.SharePackage
@@ -29,6 +43,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.hamcrest.Matchers.anyOf
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -45,6 +60,8 @@ class ShareTest : UiTestBase() {
     @Inject lateinit var library: LibraryRepository
 
     @Inject lateinit var settings: SettingsRepository
+
+    @Inject lateinit var imageReader: QrImageReader
 
     private val other = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var learner = 0L
@@ -174,5 +191,79 @@ class ShareTest : UiTestBase() {
         }
         a.finish(saved = true)
         compose.waitUntilExists(str(R.string.share_status_saved))
+    }
+
+    private fun addManyWords(n: Int) = runBlocking {
+        val batch = library.addBatch(language, "Unit 7")
+        (1..n).forEach { library.addVocab(batch, "Wort $it-${it * 7919 % 1000}", "word $it-${it * 104729 % 1000}") }
+    }
+
+    /** Real round trip: the PNGs handed to the share sheet are read back by ML Kit into the same words. */
+    @Test
+    fun send_asPictures_handsAllCodesToTheShareSheet() {
+        addManyWords(200)
+        Intents.init()
+        try {
+            intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, null))
+            openShareSend()
+            compose.onNodeWithTag("share_images").performScrollTo().performClick()
+            compose.waitUntil(15_000) { Intents.getIntents().any { it.action == Intent.ACTION_CHOOSER } }
+            val chooser = Intents.getIntents().first { it.action == Intent.ACTION_CHOOSER }
+
+            @Suppress("DEPRECATION")
+            val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+            assertEquals(Intent.ACTION_SEND_MULTIPLE, send.action)
+            assertEquals("image/png", send.type)
+            assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+            assertTrue(send.getStringExtra(Intent.EXTRA_TEXT)!!.contains("Englisch"))
+            @Suppress("DEPRECATION")
+            val uris = send.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)!!
+            assertTrue("several pictures", uris.size > 1)
+            val collector = QrTransfer.Collector()
+            val codes = runBlocking { imageReader.read(uris) }
+            assertEquals(uris.size, codes.size)
+            val done = codes.map { collector.add(it) }.last() as QrTransfer.Collector.State.Done
+            assertEquals(202, done.pkg.wordCount)
+            assertEquals(listOf("Tiere", "Unit 7"), done.pkg.lists.map { it.name })
+        } finally {
+            Intents.release()
+        }
+    }
+
+    @Test
+    fun receive_fromPictures_readsAllCodesAndSaves() {
+        val pkg = SharePackage(
+            src = "de",
+            tgt = "en",
+            lang = "Englisch",
+            lists = listOf(ShareList("Unit 9", (1..250).map { ShareWord("Ding $it-${it * 31 % 97}", "thing $it-${it * 17 % 89}") })),
+        )
+        val files = QrImages.write(context, QrTransfer.encode(pkg)) { i, n -> "Code $i/$n" }
+        assertTrue(files.size > 1)
+        val uris = files.map { FileProvider.getUriForFile(context, "${context.packageName}.share", it) }
+        val result = Intent().apply {
+            clipData =
+                ClipData.newRawUri(null, uris.first()).apply { uris.drop(1).forEach { addItem(ClipData.Item(it)) } }
+        }
+        Intents.init()
+        try {
+            intending(
+                anyOf(
+                    hasAction(MediaStore.ACTION_PICK_IMAGES),
+                    hasAction(Intent.ACTION_OPEN_DOCUMENT),
+                    hasAction(Intent.ACTION_GET_CONTENT),
+                ),
+            )
+                .respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, result))
+            openLearner()
+            compose.clickByDescription(str(R.string.share_receive_open))
+            clickText(str(R.string.share_receive_images))
+            compose.waitUntil(30_000) { compose.onAllNodes(hasText(str(R.string.share_preview_qr))).fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithTag("share_save").performScrollTo().performClick()
+            compose.waitUntilExists(str(R.string.share_open_language))
+            assertEquals(2 + 250, wordsOf(language).size)
+        } finally {
+            Intents.release()
+        }
     }
 }

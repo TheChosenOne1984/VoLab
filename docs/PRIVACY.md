@@ -85,6 +85,9 @@ Ab Werk **nichts**. Nur diese Dinge, und nur wenn sie jemand bewusst einschaltet
 5. **Vokabeln teilen.** Nur wenn jemand Vokabeln an ein anderes Gerät gibt:
    - **Per QR-Code:** Das Gerät zeigt Codes auf dem Bildschirm, das andere liest sie mit der Kamera. Dabei geht gar
      nichts über ein Netz. Die Kamerabilder werden nur auf dem Gerät gelesen und nicht gespeichert.
+   - **Als Bild (E-Mail, Messenger):** Nur wenn du „Als Bild teilen“ tippst. Android gibt die QR-Bilder an die App,
+     die du auswählst; ab da gelten deren Regeln (sie schickt die Bilder meist über ihre Server). VoLab selbst sendet
+     nichts. Wer die Bilder hat, kann die Wörter lesen.
    - **Im WLAN:** direkt an Geräte im selben WLAN oder Hotspot, nie ins Internet. Andere Geräte sehen den
      **Gerätenamen** und die **Namen der Listen**; die Wörter bekommen sie erst, wenn der Sender „Senden“ tippt.
 

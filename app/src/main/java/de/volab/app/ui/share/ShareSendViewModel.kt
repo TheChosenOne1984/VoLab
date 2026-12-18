@@ -1,14 +1,19 @@
 package de.volab.app.ui.share
 
+import android.content.Context
+import android.content.Intent
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import de.volab.app.R
 import de.volab.app.data.db.BatchWithCount
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.duel.android.DuelEnvironment
 import de.volab.app.duel.session.Peer
+import de.volab.app.share.QrImages
 import de.volab.app.share.QrTransfer
 import de.volab.app.share.ShareList
 import de.volab.app.share.SharePackage
@@ -16,6 +21,7 @@ import de.volab.app.share.ShareSender
 import de.volab.app.share.ShareWord
 import de.volab.app.ui.nav.ShareSendRoute
 import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,6 +33,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 enum class SendStep { CHOOSE, QR, WIFI }
 
@@ -45,6 +52,7 @@ class ShareSendViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val repo: LibraryRepository,
     private val env: DuelEnvironment,
+    @ApplicationContext private val context: Context,
 ) : ViewModel() {
     private val languageId = savedState.toRoute<ShareSendRoute>().languageId
 
@@ -96,6 +104,29 @@ class ShareSendViewModel @Inject constructor(
         val pkg = buildPackage() ?: return@launch
         qrCodes.value = runCatching { QrTransfer.encode(pkg) }.getOrNull() ?: return@launch
         step.value = SendStep.QR
+    }
+
+    /**
+     * The QR codes as pictures for the share sheet (e-mail, messenger, …). [onReady] gets the chooser intent; the
+     * user picks the app, VoLab sends nothing itself.
+     */
+    fun shareImages(onReady: (Intent) -> Unit) = viewModelScope.launch {
+        val pkg = buildPackage() ?: return@launch
+        val codes = runCatching { QrTransfer.encode(pkg) }.getOrNull() ?: return@launch
+        val files = withContext(Dispatchers.Default) {
+            QrImages.write(context, codes) { i, n -> context.getString(R.string.share_image_caption, i, n) }
+        }
+        val words = context.resources.getQuantityString(R.plurals.share_words, pkg.wordCount, pkg.wordCount)
+        val lists = pkg.lists.joinToString(", ") { it.name }
+        onReady(
+            QrImages.shareIntent(
+                context,
+                files,
+                subject = context.getString(R.string.share_image_subject, pkg.lang),
+                text = context.getString(R.string.share_image_text, pkg.lang, lists, words),
+                chooserTitle = context.getString(R.string.share_image_chooser),
+            ),
+        )
     }
 
     fun startWifi() = viewModelScope.launch {

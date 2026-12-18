@@ -2,6 +2,7 @@ package de.volab.app.ui.share
 
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Card
@@ -104,6 +106,7 @@ private fun ReceiveChoose(viewModel: ShareReceiveViewModel) {
             modifier = Modifier.fillMaxWidth(),
         )
         Text(stringResource(R.string.share_receive_scan_hint), style = MaterialTheme.typography.bodyMedium)
+        FromImages(viewModel)
         if (Features.WIFI_SHARE) {
             OutlinedButton(
                 onClick = { if (localNetworkGranted(context)) viewModel.startBrowse() else launcher.launch(LOCAL_NETWORK_PERMISSION) },
@@ -119,6 +122,41 @@ private fun ReceiveChoose(viewModel: ShareReceiveViewModel) {
                 TextButton(onClick = { openAppSettings(context) }) { Text(stringResource(R.string.duel_permission_settings)) }
             }
         }
+    }
+}
+
+/** Codes that came as pictures (e-mail, messenger): pick them, they are read on the device. */
+@Composable
+private fun FromImages(viewModel: ShareReceiveViewModel) {
+    val busy by viewModel.imagesBusy.collectAsStateWithLifecycle()
+    val empty by viewModel.imagesEmpty.collectAsStateWithLifecycle()
+    val state by viewModel.scan.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(QrTransfer.MAX_PARTS)) {
+        viewModel.readImages(it)
+    }
+    OutlinedButton(
+        onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        enabled = !busy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = KidTouchTarget),
+    ) {
+        Icon(Icons.Filled.Image, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.share_receive_images))
+    }
+    Text(stringResource(R.string.share_receive_images_hint), style = MaterialTheme.typography.bodyMedium)
+    when {
+        busy -> CircularProgressIndicator(Modifier.size(32.dp))
+        empty -> Text(stringResource(R.string.share_images_none), color = MaterialTheme.colorScheme.error)
+    }
+    when (val s = state) {
+        is QrTransfer.Collector.State.Progress -> Text(
+            stringResource(R.string.share_scan_progress, s.have, s.total) + ". " +
+                stringResource(R.string.share_scan_missing, s.missing.joinToString(", ")) + " " +
+                stringResource(R.string.share_images_more),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        QrTransfer.Collector.State.Invalid -> Text(stringResource(R.string.share_scan_invalid), color = MaterialTheme.colorScheme.error)
+        else -> Unit
     }
 }
 

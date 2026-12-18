@@ -139,6 +139,9 @@ Was die automatischen Tests nicht abdecken:
       ankommen.
     - WLAN: A → „An Geräte im WLAN senden“. B (und am besten C) → „Im WLAN suchen“ → A antippen. A sieht beide als
       „wartet“ → „An alle senden“ → B speichert, C verwirft → A zeigt „gespeichert“ / „nicht gespeichert“.
+    - Als Bild: A → „Als Bild teilen“ → per E-Mail **und** per Messenger (z. B. Signal/WhatsApp) an B schicken. B
+      speichert die Bilder → „Aus Bildern lesen“ → alle auswählen → Vorschau. Nur einen Teil auswählen: Anzeige
+      „x von n“, Rest nachwählen oder scannen. Messenger verkleinern Bilder – prüfen, dass sie trotzdem lesbar sind.
     - Kind ohne „Import anzeigen“: Empfangen-Symbol fehlt.
 
 ## Projektstruktur

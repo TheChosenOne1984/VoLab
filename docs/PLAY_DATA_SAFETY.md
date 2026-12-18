@@ -39,7 +39,9 @@ nach Bestätigung des Gastgebers, ohne Chat und ohne Freitext.
 
 **Vokabeln teilen:** QR-Codes gehen von Bildschirm zu Kamera (kein Netz). Im WLAN gehen Gerätename, Avatar-Nummer,
 Listennamen und Wörter (Notizen nur auf Wunsch) direkt an Geräte im lokalen Netz, die aktiv empfangen – nicht an den
-Entwickler oder Dritte. Gleiche Einordnung wie das Duell. Empfangene Wörter werden vor dem Speichern angezeigt; kein
+Entwickler oder Dritte. Gleiche Einordnung wie das Duell. „Als Bild teilen“ ist eine vom Nutzer ausgelöste Weitergabe über den
+System-Teilen-Dialog an eine App seiner Wahl – nach unserem Verständnis von der Angabepflicht ausgenommen
+(nutzerinitiiert, erwartet); vor dem Einreichen gegen die aktuelle Play-Hilfe prüfen. Empfangene Wörter werden vor dem Speichern angezeigt; kein
 Freitext außer Wörtern und Listennamen, der Empfang ist an die Import-Erlaubnis des Kindes gebunden.
 
 Nicht erhoben: Name (bleibt lokal), Standort, Kontakte, Geräte-IDs, Werbe-ID (entfernt), Finanzdaten, Gesundheit,

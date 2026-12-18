@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -171,6 +172,7 @@ private fun SendChoose(viewModel: ShareSendViewModel) {
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            if (s.canSend && s.qrCodes > 0) ShareAsImages(viewModel)
             if (Features.WIFI_SHARE) {
                 OutlinedButton(
                     onClick = {
@@ -191,6 +193,29 @@ private fun SendChoose(viewModel: ShareSendViewModel) {
             }
         }
     }
+}
+
+/**
+ * "Als Bild teilen": the codes as pictures through the Android share sheet. The words then leave through the app the
+ * user picks (mail, messenger), so a short notice with "Mehr" says so (Kai's rule for anything leaving the device).
+ */
+@Composable
+private fun ShareAsImages(viewModel: ShareSendViewModel) {
+    val context = LocalContext.current
+    OutlinedButton(
+        onClick = { viewModel.shareImages { context.startActivity(it) } },
+        modifier = Modifier.fillMaxWidth().heightIn(min = KidTouchTarget).testTag("share_images"),
+    ) {
+        Icon(Icons.Filled.Share, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.share_image_button))
+    }
+    NoticeCard(
+        title = stringResource(R.string.share_image_notice_title),
+        short = stringResource(R.string.share_image_notice_short),
+        details = stringResource(R.string.share_image_notice_details),
+        kind = NoticeKind.CLOUD,
+    )
 }
 
 /** A QR code as a crisp bitmap (one pixel per module; scaled up without smoothing). */
@@ -265,6 +290,7 @@ private fun SendQr(viewModel: ShareSendViewModel) {
             }
         }
         Text(stringResource(R.string.share_qr_bright), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        ShareAsImages(viewModel)
     }
 }
 

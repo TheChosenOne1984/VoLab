@@ -63,7 +63,7 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
    Fragen zu „Nutzer können interagieren“ entsprechend beantworten.
 10. **Zwei-Geräte-Test (Handy + Tablet) steht aus.** Automatisch getestet ist alles über Loopback; NSD im echten WLAN,
     Hotspot und Client-Isolation lassen sich nur von Hand prüfen (Ablauf im README).
-11. **QR-Codes mit echter Kamera testen.** Erzeugen und Lesen der Codes ist automatisch geprüft (ZXing liest die
+11. **QR-Codes mit echter Kamera und über Messenger testen.** Erzeugen und Lesen der Codes ist automatisch geprüft (ZXing liest die
     gerenderten Codes im Unit-Test zurück), die Kamera nicht. Bitte einmal Handy → Tablet und Tablet → Handy
     probieren, auch mit vielen Wörtern (mehrere Codes). Liest das Tablet die dichten Codes schlecht, mache ich die
     Codes kleiner (weniger Zeichen pro Code, dafür mehr Codes) – eine Zahl in `QrTransfer.CHUNK`.
@@ -103,8 +103,19 @@ Kinder. Beides soll möglich sein.“
 - **Mehrere Codes:** wechseln automatisch alle 2 s (anhalten, vor, zurück möglich). Der Empfänger sammelt in
   beliebiger Reihenfolge, Doppelte stören nicht, ein Code aus einer anderen Übertragung beginnt neu. Anzeige
   „3 von 5 Codes gelesen“, „Es fehlen noch: 2, 4“.
-- Verworfen: **Android-„Teilen“ als Datei** (würde Dateien in Messenger/Cloud bringen – genau das soll nicht
-  passieren); **Nearby Connections** (Play-Dienste, Bluetooth/Standort-Berechtigungen).
+- **Als Bild teilen (E-Mail, Messenger):** zuerst verworfen, dann auf Kais Wunsch eingebaut („Es soll auch möglich
+  sein die QR Codes über die teilen funktion von Android per E-Mail oder Messenger zu senden“). Ein Bild pro Code
+  (10 px pro Modul, ~1000 px; Messenger verkleinern Bilder, mehrere dichte Codes auf einem Bild würden unlesbar),
+  darunter „VoLab · Code 1 von 3“. Die PNGs liegen nur im Cache-Ordner `qr_share/` (einzige zusätzliche
+  FileProvider-Freigabe) und werden beim nächsten Teilen ersetzt. Dazu ein kurzer Begleittext mit Anleitung.
+  Weil die Wörter damit über eine fremde App (und deren Server) gehen, steht direkt am Knopf ein kurzer Hinweis mit
+  „Mehr“ (welche Daten, dass dort deren Regeln gelten, sparsamere Alternative) – wie Kais Vorgabe für alles, was das
+  Gerät verlässt. VoLab selbst sendet nichts; das geht deshalb auch im Build ohne Netz.
+- **Aus Bildern lesen:** Empfänger speichert die Bilder und wählt sie im Foto-Auswahldialog (keine Berechtigung
+  nötig) aus; ML Kit liest sie auf dem Gerät. Fehlende Codes können nachgewählt oder mit der Kamera gescannt werden –
+  der Sammler behält, was er schon hat. Verworfen: VoLab als Teilen-Ziel im System anmelden (Bild aus dem Messenger
+  direkt „an VoLab“) – braucht eine Auswahl des Kindes außerhalb der normalen Navigation; bei Bedarf später.
+- Verworfen: **Nearby Connections** (Play-Dienste, Bluetooth/Standort-Berechtigungen).
 
 ### WLAN: einer sendet, viele empfangen (z. B. Lehrkraft → Klasse)
 
@@ -704,7 +715,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   QR-Stücke in beliebiger Reihenfolge, fremde/kaputte Codes, Zip-Bombe, zu groß, echte QR-Bilder (ZXing schreibt und
   liest zurück, Version ≤ 20), Prüfung empfangener Pakete, Speicherplan (Tausch, Doppelte, gleichnamige Listen) und
   ein Sender mit zwei Empfängern über Loopback (an alle, an einen, Sender geht, falsche Version).
-- **Instrumentierte Tests (47):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+- **Instrumentierte Tests (49):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
@@ -719,7 +730,8 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   (Spiel in der Liste, spielen, Vokabeln speichern) – das andere Gerät läuft dabei im Test über Loopback. Teilen:
   QR-Code wird angezeigt, Empfangen ist ohne Import-Erlaubnis versteckt, mehrere QR-Codes über eine Fake-Kamera
   (umgedrehte Richtung, Doppelte, gleichnamige Liste), Empfang vom „Lehrer-Tablet“ im WLAN (neue Sprache), Senden an
-  zwei Geräte.
+  zwei Geräte, „Als Bild teilen“ (Teilen-Dialog bekommt alle PNGs; echtes ML Kit liest sie zurück) und „Aus Bildern
+  lesen“ (Foto-Auswahl gestubbt, echte PNGs, echtes ML Kit, gespeichert).
   Hilt-Testmodule ersetzen DB (in-memory), KI (Fake), die Duell-Suche (im Speicher statt NSD) und den QR-Scanner.
 - **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

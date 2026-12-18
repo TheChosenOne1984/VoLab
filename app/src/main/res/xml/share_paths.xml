@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the folder for the redacted photo handed to an AI app ("own AI app"). Nothing else is shareable. -->
+<!-- Only these folders are shareable: the redacted photo handed to an AI app ("own AI app") and the QR code images
+     for "share as picture". Nothing else. -->
 <paths>
     <cache-path name="ai_share" path="ai_share/" />
+    <cache-path name="qr_share" path="qr_share/" />
 </paths>
