@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/store/icon_512.png" width="120" alt="VoLab"></p>
+<p align="center"><img src="docs/store/icon_512.png" width="256" alt="VoLab"></p>
 
 # VoLab – Vokabeltrainer für Kinder
 
@@ -18,9 +18,9 @@ für mehrere Kinder auf einem Gerät. Ohne Werbung, ohne Tracking, ohne Konto. A
 
 **Vokabeln schnell erfassen**
 - Vokabelliste abfotografieren: VoLab erkennt Wörter und Übersetzungen direkt auf dem Gerät, auch ohne Internet.
-  Vor dem Speichern prüfst und korrigierst du jede Zeile.
+  Vor dem Speichern prüfst und korrigierst du jede Zeile. Mit optionaler online KI ist die Erkennung noch besser.
 - Eigene Listen anlegen, Wörter eintippen oder eine Tabelle (CSV) einlesen.
-- KI-Vorschläge: Übungswörter passend zur Klasse (1–10) und zu einem Thema. Unpassende Wörter lassen sich melden.
+- KI-Vorschläge: Übungswörter passend zur Klasse (1–10) und zu einem Thema.
 
 **Lernen, wie es passt**
 - Karteikarten, Eintippen, Auswahl, Buchstabensalat und Sprechen.
