@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Generates app/src/main/res/values{,-en}/strings.xml from strings_src.py.
+"""Generates app/src/main/res/values{,-de}/strings.xml from strings_src.py.
 
-Why: German (default) and English must always have the same keys. Editing one table keeps
+values/ is English (used for every system language except German), values-de/ is German.
+Why: German and English must always have the same keys. Editing one table keeps
 both locales in sync; a missing translation fails the generation.
 Run: python3 tools/gen_strings.py
 """
@@ -27,8 +28,8 @@ def write(folder, idx):
         if key in seen: sys.exit(f"duplicate key {key}")
         seen.add(key)
         v = vals[idx]
-        attr = ' translatable="false"' if key == "app_name" and idx == 0 else ''
-        if key == "app_name" and idx == 1: continue
+        attr = ' translatable="false"' if key in UNTRANSLATED and folder == "values" else ''
+        if key in UNTRANSLATED and folder != "values": continue
         fmt = ' formatted="false"' if "%" in v and not re.search(r"%\d\$", v) and "%%" not in v else ''
         out.append(f'    <string name="{key}"{attr}{fmt}>{esc(v)}</string>')
     for key, *vals in PLURALS:
@@ -47,6 +48,12 @@ for key, *vals in STRINGS:
     if len(vals) != 2 or not all(vals): sys.exit(f"missing translation for {key}")
     a = sorted(re.findall(r"%\d\$[sd]", vals[0])); b = sorted(re.findall(r"%\d\$[sd]", vals[1]))
     if a != b: sys.exit(f"placeholder mismatch in {key}")
-write("values", 0)
-write("values-en", 1)
+# Same text in every language (names of the languages themselves): only in values/.
+UNTRANSLATED = {"app_name", "app_language_de", "app_language_en"}
+write("values", 1)
+write("values-de", 0)
+old = os.path.join(ROOT, "values-en", "strings.xml")
+if os.path.exists(old):
+    os.remove(old)
+    os.rmdir(os.path.dirname(old))
 print(f"{len(STRINGS)} strings, {len(PLURALS)} plurals")

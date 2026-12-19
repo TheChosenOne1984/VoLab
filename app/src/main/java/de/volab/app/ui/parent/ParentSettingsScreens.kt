@@ -99,7 +99,7 @@ class ParentSettingsViewModel @Inject constructor(
     fun setSessionSize(size: Int) = viewModelScope.launch { repo.setSessionSize(size) }
 
     fun previewTts(text: String, rate: Float) = viewModelScope.launch {
-        tts.speak(text, java.util.Locale.getDefault().toLanguageTag(), rate)
+        tts.speak(text, de.volab.app.ui.common.AppLanguage.uiLocale.toLanguageTag(), rate)
     }
 }
 

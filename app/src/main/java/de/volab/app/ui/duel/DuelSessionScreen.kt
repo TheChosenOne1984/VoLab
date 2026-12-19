@@ -318,7 +318,13 @@ private fun StatsCard(result: DuelResult, mine: Int, peerName: String) {
     }
 }
 
-private fun seconds(ms: Long): String = if (ms <= 0) "–" else String.format(java.util.Locale.getDefault(), "%.1f s", ms / 1000.0)
+private fun seconds(ms: Long): String = if (ms <=
+    0
+) {
+    "–"
+} else {
+    String.format(de.volab.app.ui.common.AppLanguage.uiLocale, "%.1f s", ms / 1000.0)
+}
 
 @Composable
 private fun StatRow(label: String, mine: String, theirs: String, bold: Boolean = false) {

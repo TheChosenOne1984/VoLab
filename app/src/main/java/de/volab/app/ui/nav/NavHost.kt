@@ -32,6 +32,7 @@ import de.volab.app.ui.parent.ParentAiScreen
 import de.volab.app.ui.parent.ParentDataScreen
 import de.volab.app.ui.parent.ParentGate
 import de.volab.app.ui.parent.ParentHomeScreen
+import de.volab.app.ui.parent.ParentLanguageScreen
 import de.volab.app.ui.parent.ParentLearnersScreen
 import de.volab.app.ui.parent.ParentLearningScreen
 import de.volab.app.ui.parent.ParentPrivacyScreen
@@ -154,6 +155,9 @@ fun VoLabNavHost() {
         parentDestination<ParentLearningRoute>(nav, ::closeParent) {
             ParentLearningScreen(onBack = { nav.popBackStack() })
         }
+        parentDestination<ParentLanguageRoute>(nav, ::closeParent) {
+            ParentLanguageScreen(onBack = { nav.popBackStack() })
+        }
         parentDestination<ParentDataRoute>(nav, ::closeParent) {
             ParentDataScreen(onBack = { nav.popBackStack() }, onWiped = { toOnboarding(nav) })
         }
@@ -187,6 +191,7 @@ private fun ParentSection.route(): Any = when (this) {
     ParentSection.AI -> ParentProviderRoute
     ParentSection.PRIVACY -> ParentPrivacyRoute
     ParentSection.LEARNING -> ParentLearningRoute
+    ParentSection.LANGUAGE -> ParentLanguageRoute
     ParentSection.DATA -> ParentDataRoute
     ParentSection.SECURITY -> ParentSecurityRoute
     ParentSection.ABOUT -> ParentAboutRoute

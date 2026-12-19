@@ -10,6 +10,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PrivacyTip
@@ -29,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import de.volab.app.R
 import de.volab.app.ui.common.VoTopBar
 
-enum class ParentSection { LEARNERS, AI, PRIVACY, LEARNING, DATA, SECURITY, ABOUT }
+enum class ParentSection { LEARNERS, AI, PRIVACY, LEARNING, LANGUAGE, DATA, SECURITY, ABOUT }
 
 @Composable
 fun ParentHomeScreen(onClose: () -> Unit, onSection: (ParentSection) -> Unit) {
@@ -45,6 +46,9 @@ fun ParentHomeScreen(onClose: () -> Unit, onSection: (ParentSection) -> Unit) {
             }
             item {
                 Entry(Icons.Filled.School, R.string.parent_learning, R.string.parent_learning_sub) { onSection(ParentSection.LEARNING) }
+            }
+            item {
+                Entry(Icons.Filled.Language, R.string.parent_language, R.string.parent_language_sub) { onSection(ParentSection.LANGUAGE) }
             }
             item { Entry(Icons.Filled.Storage, R.string.parent_data, R.string.parent_data_sub) { onSection(ParentSection.DATA) } }
             item { Entry(Icons.Filled.Lock, R.string.parent_security, R.string.parent_security_sub) { onSection(ParentSection.SECURITY) } }

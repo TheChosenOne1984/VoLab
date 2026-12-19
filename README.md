@@ -76,7 +76,8 @@ Alle UI-Texte stehen in `tools/strings_src.py` (Deutsch + Englisch nebeneinander
 python3 tools/gen_strings.py
 ```
 
-Das erzeugt `app/src/main/res/values/strings.xml` (Deutsch, Standard) und `values-en/strings.xml` und meldet fehlende
+Das erzeugt `app/src/main/res/values/strings.xml` (Englisch, für alle Gerätesprachen außer Deutsch) und
+`values-de/strings.xml` (Deutsch) und meldet fehlende
 Übersetzungen oder abweichende Platzhalter. Die XML-Dateien nicht von Hand bearbeiten.
 
 ## Datenbank ändern
@@ -151,6 +152,10 @@ Was die automatischen Tests nicht abdecken:
     QR-Code. Bildschirmfoto versuchen (muss gesperrt sein). Tablet → Einstellungen → KI → „Schlüssel per QR-Code
     holen“ → scannen → Anfang/Ende stimmen → speichern → „Verbindung testen“. Außerdem: Code läuft nach 60 s ab;
     App in den Hintergrund → Code weg; Vokabel-Code scannen → „Das ist kein Schlüssel-Code“.
+14. **Sprache der App:** Einstellungen → „Sprache der App“ → English → alles englisch; App schließen und neu öffnen
+    → bleibt englisch. Zurück auf „Wie am Gerät“. Auf dem Tablet (vor Android 13 speichert AppCompat die Wahl)
+    dasselbe, inkl. Neustart des Tablets. Auf dem Pixel zusätzlich: Android-Einstellungen → Apps → VoLab → Sprache
+    zeigt dieselbe Wahl.
 
 ## Projektstruktur
 

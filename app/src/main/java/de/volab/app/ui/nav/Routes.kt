@@ -99,3 +99,7 @@ object ParentKeyGiveRoute
 /** Scan an AI key from another device's QR code. */
 @Serializable
 object ParentKeyReceiveRoute
+
+/** Language of the app: German, English or like the device. */
+@Serializable
+object ParentLanguageRoute

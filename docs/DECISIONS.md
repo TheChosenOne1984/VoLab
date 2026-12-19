@@ -74,6 +74,31 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 ---
 
+## Sprache der App: Deutsch oder Englisch (Dez. 2026)
+
+Kai: „Wenn die Systemsprache Deutsch ist, soll default deutsch sein, sonst immer Englisch. Die Sprache soll in den
+Einstellungen umgestellt werden können.“ Das ersetzt die ursprüngliche Vorgabe „Deutsch ist Standard“.
+
+- **Rückfall Englisch:** `values/` ist jetzt Englisch, `values-de/` Deutsch (`unqualifiedResLocale=en`). So wählt
+  Android ohne eigenen Code: Gerät auf Deutsch (auch Österreich/Schweiz) → Deutsch, jede andere Sprache → Englisch.
+  Vorher fiel z. B. ein französisches Gerät auf Deutsch zurück. Randfall: Steht Deutsch in der Sprachliste des
+  Geräts nur an zweiter Stelle hinter einer Sprache, die VoLab nicht hat (z. B. Französisch, Deutsch), nimmt
+  Android Deutsch – das ist Androids normales Verhalten und passt zur Absicht.
+- **Umschalten:** Einstellungen → „Sprache der App“: „Wie am Gerät“, „Deutsch“, „English“. Die Sprachnamen stehen
+  immer in ihrer eigenen Sprache, damit man zurückfindet. Gilt sofort (Android baut den Bildschirm neu auf, die
+  PIN-Freigabe bleibt bestehen). Wie alle Einstellungen hinter der optionalen PIN.
+- **Technik: Androids App-Sprache** (`AppCompatDelegate.setApplicationLocales`). Ab Android 13 speichert das System
+  die Wahl und zeigt sie auch unter Einstellungen → Apps → VoLab → Sprache (`generateLocaleConfig` liefert die
+  Liste en/de). Vor Android 13 speichert AppCompat sie in den App-Dateien (`autoStoreLocales`). Dafür ist
+  `MainActivity` jetzt eine `AppCompatActivity` (weiterhin eine `FragmentActivity` für die Biometrie) mit
+  AppCompat-Theme; AppCompat war schon eingebunden, keine neue Bibliothek, keine neue Berechtigung. Verworfen:
+  eigene Speicherung in DataStore plus `attachBaseContext` – mehr Code und auf Android 13+ nicht im Einklang mit
+  der Systemeinstellung.
+- **Sprachnamen und Zahlen** (z. B. „Englisch“ im Sprachpaar, „1,5 s“ im Duell, Vorlese-Probe) folgen jetzt der
+  App-Sprache statt der Gerätesprache (`AppLanguage.uiLocale`, gelesen aus der gerade geladenen Ressource).
+- **„Alles löschen“ behält die App-Sprache.** Sie ist eine Bedienungs-Einstellung, keine persönliche Angabe, und wer
+  nach dem Zurücksetzen neu einrichtet, soll die Texte weiter lesen können.
+
 ## KI-Schlüssel per QR-Code (Dez. 2026)
 
 Kai: „Was auch immer nervig ist, den API key für ein KI model auf einem Kinderhandy einzugeben. […] Wie könnte man den
@@ -441,7 +466,8 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
   versioniert `<adaptive-icon>` intern auf v26; ohne den Qualifier findet der Build das Launcher-Icon nicht
   (ausprobiert).
 - **Strings aus einer Quelle.** `tools/strings_src.py` enthält jeden Text auf Deutsch und Englisch;
-  `tools/gen_strings.py` erzeugt `values/` (Deutsch, Standard) und `values-en/` und prüft, dass Platzhalter in beiden
+  `tools/gen_strings.py` erzeugt `values/` (Englisch, Rückfall für alle Sprachen außer Deutsch) und `values-de/`
+  (siehe „Sprache der App“) und prüft, dass Platzhalter in beiden
   Sprachen übereinstimmen. So fehlt nie eine Übersetzung. Mengenangaben mit einer Zahl sind echte Plurals; Texte mit
   mehreren Zahlen sind als „Label: Zahl“ formuliert, damit sie grammatisch immer stimmen.
 - **Ansprache „du“** in der ganzen App – für Kinder natürlich, und für Eltern in einer Familien-App üblich.
@@ -781,7 +807,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (263 `full`, 241 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (268 `full`, 246 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
@@ -800,7 +826,8 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   und die Online-Anfrage (nur Anweisung + vier Werte, strukturierte Ausgabe, Privatsphäre-Weiterleitung).
   KI-Schlüssel per QR: Hin und zurück, nur Dienste mit Schlüssel, kaputte/fremde Codes, Vokabel- und
   Schlüssel-Codes getrennt, Maskierung (auch `toString` verrät den Schlüssel nicht).
-- **Instrumentierte Tests (53):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  App-Sprache (Robolectric): Gerät Deutsch/Österreich → Deutsch, Französisch/Englisch → Englisch.
+- **Instrumentierte Tests (54):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
@@ -820,7 +847,8 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Thema mit Leerzeichen abgelehnt, zu lang abgelehnt (nichts gesendet), feste Anweisung mit Klasse und Thema
   übergeben, Schimpfwort herausgefiltert, vorhandenes Wort markiert, Speichern in neue Liste „Bauernhof“.
   KI-Schlüssel per QR: Weitergeben ohne Einwilligung zeigt den Code und speichert nichts; Empfangen lehnt einen
-  Vokabel-Code ab, speichert den Schlüssel für EUrouter und wählt den Dienst aus.
+  Vokabel-Code ab, speichert den Schlüssel für EUrouter und wählt den Dienst aus. App-Sprache umschalten:
+  Deutsch → Texte deutsch, English → englisch, „Wie am Gerät“ → keine eigene Sprache mehr gespeichert.
   Hilt-Testmodule ersetzen DB (in-memory), KI (Fake), die Duell-Suche (im Speicher statt NSD) und den QR-Scanner.
 - **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.
