@@ -189,3 +189,8 @@ app/src/main/java/de/volab/app/
 tools/        Strings-Generator, OCR-Testdaten (ocr_fixtures.py)
 docs/         Entscheidungen, Datenschutz, Play-Notizen
 ```
+
+## Lizenz
+
+VoLab ist freie Software unter der [GNU General Public License v3.0 oder später](LICENSE). Weil VoLab Google ML Kit
+nutzt (nicht frei), gibt es dafür eine Zusatzerlaubnis nach Abschnitt 7 der GPL: siehe [NOTICE.md](NOTICE.md).
