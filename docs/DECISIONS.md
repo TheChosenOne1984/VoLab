@@ -122,7 +122,10 @@ synchronisiert.“ Rückfragen (Verschlüsselung Pflicht? Die zuletzt gelernte W
 - **Geräte verbinden:** Verbindungs-QR-Code (`VLSYNC1:` + Adresse, Benutzer, Passwort, Ordner, Schlüssel), 60 s,
   Bildschirmfotos gesperrt – wie beim KI-Schlüssel. Ohne zweites Gerät: Wiederherstellungscode (Ordner-ID + Schlüssel
   + Prüfsumme in Base32, 4er-Gruppen; Tippfehler werden erkannt, 0/O und 1/I verziehen) plus Anmeldedaten. Den Code
-  zeigt VoLab nach dem Einrichten und jederzeit auf der Sync-Seite (Bildschirmfotos gesperrt).
+  zeigt VoLab nach dem Einrichten und jederzeit auf der Sync-Seite (Bildschirmfotos gesperrt). Auf Wunsch von Kai
+  lässt er sich kopieren, z. B. für einen Passwort-Manager; die Kopie ist als vertraulich markiert
+  (`EXTRA_IS_SENSITIVE`), damit Android ab Version 13 sie in der Vorschau und in Tastatur-Vorschlägen verbirgt. Der
+  Code wird nicht automatisch aus der Zwischenablage gelöscht, weil man ihn sonst nicht in eine andere App einfügen kann.
 - **Drei Wege:** „Neu einrichten“ (erstes Gerät), „Mit QR-Code/Wiederherstellungscode verbinden“ für eine Person, die
   schon auf dem Gerät ist (gleiche Sprachen, Listen und Wörter werden zusammengelegt statt doppelt angelegt: gleiche
   uid, sonst Sprachpaar + Name, Listenname, Wort + Übersetzung ohne Groß/Klein und Leerzeichen), und „Lernende von

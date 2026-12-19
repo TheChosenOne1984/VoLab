@@ -1,6 +1,10 @@
 package de.volab.app.ui
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -8,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
+import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.volab.app.R
@@ -70,6 +75,14 @@ class SyncTest : UiTestBase() {
         compose.onNodeWithTag("sync_password").performTextInput(TestWebDav.PASSWORD)
         compose.onNodeWithTag("sync_connect").performScrollTo().performClick()
         compose.waitUntilExists(str(R.string.sync_code_text))
+        compose.onNodeWithTag("sync_code_copy").performScrollTo().performClick()
+        compose.waitUntilExists(str(R.string.sync_code_copied))
+        val shown = compose.onNodeWithTag("sync_code_text").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        var clip: ClipData? = null
+        instrumentation.runOnMainSync { clip = instrumentation.targetContext.getSystemService(ClipboardManager::class.java).primaryClip }
+        assertThat(clip!!.getItemAt(0).text.toString()).isEqualTo(shown)
+        assertThat(clip!!.description.extras.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE)).isTrue()
         compose.onNodeWithTag("sync_code_done").performScrollTo().performClick()
         compose.waitUntilExists(str(R.string.sync_card_on))
         compose.waitUntilExists(str(R.string.sync_now))

@@ -1,5 +1,10 @@
 package de.volab.app.ui.parent
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -456,7 +462,28 @@ private fun SyncCode(code: String, onDone: () -> Unit) {
             modifier = Modifier.padding(16.dp).testTag("sync_code_text"),
         )
     }
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+    val label = stringResource(R.string.sync_code_title)
+    OutlinedButton(
+        onClick = {
+            copySecret(context, label, code)
+            copied = true
+        },
+        modifier = Modifier.fillMaxWidth().testTag("sync_code_copy"),
+    ) { Text(stringResource(R.string.sync_code_copy)) }
+    if (copied) Text(stringResource(R.string.sync_code_copied), style = MaterialTheme.typography.bodyMedium)
     Button(onClick = onDone, modifier = Modifier.fillMaxWidth().testTag("sync_code_done")) { Text(stringResource(R.string.sync_code_done)) }
+}
+
+/** Copies the recovery code, marked as sensitive so Android hides it in the clipboard preview and keyboard suggestions. */
+private fun copySecret(context: Context, label: String, text: String) {
+    val cm = context.getSystemService(ClipboardManager::class.java) ?: return
+    cm.setPrimaryClip(
+        ClipData.newPlainText(label, text).apply {
+            description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        },
+    )
 }
 
 @Composable

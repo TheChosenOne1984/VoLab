@@ -855,8 +855,10 @@
     <string name="sync_found_title">Verbindung gefunden</string>
     <string name="sync_found_text">Speicher: %1$s\nBenutzer: %2$s</string>
     <string name="sync_code_title">Wiederherstellungscode</string>
-    <string name="sync_code_text">Schreibe diesen Code auf und bewahre ihn sicher auf. Mit ihm und den Anmeldedaten holst du die Lerndaten auf ein neues Gerät, auch wenn kein altes mehr da ist. Ohne den Code kann niemand die Daten lesen – auch du nicht.</string>
-    <string name="sync_code_done">Ich habe ihn aufgeschrieben</string>
+    <string name="sync_code_text">Schreibe diesen Code auf oder kopiere ihn in deinen Passwort-Manager und bewahre ihn sicher auf. Mit ihm und den Anmeldedaten holst du die Lerndaten auf ein neues Gerät, auch wenn kein altes mehr da ist. Ohne den Code kann niemand die Daten lesen – auch du nicht.</string>
+    <string name="sync_code_done">Ich habe ihn gesichert</string>
+    <string name="sync_code_copy">Code kopieren</string>
+    <string name="sync_code_copied">Kopiert. Füge den Code z. B. in deinen Passwort-Manager ein.</string>
     <string name="sync_qr_title">Gerät verbinden</string>
     <string name="sync_qr_text">Auf dem anderen Gerät: Eltern-Bereich → Lernende → „Lernende von anderem Gerät holen“ oder bei der Person → Synchronisation → Mit QR-Code verbinden.</string>
     <string name="sync_qr_notice_title">Enthält Passwort und Schlüssel</string>

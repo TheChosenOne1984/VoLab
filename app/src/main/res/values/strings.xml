@@ -858,8 +858,10 @@
     <string name="sync_found_title">Connection found</string>
     <string name="sync_found_text">Storage: %1$s\nUser: %2$s</string>
     <string name="sync_code_title">Recovery code</string>
-    <string name="sync_code_text">Write this code down and keep it safe. With it and the login you get the learning data onto a new device, even when no old one is left. Without the code nobody can read the data – not even you.</string>
-    <string name="sync_code_done">I have written it down</string>
+    <string name="sync_code_text">Write this code down or copy it into your password manager and keep it safe. With it and the login you get the learning data onto a new device, even when no old one is left. Without the code nobody can read the data – not even you.</string>
+    <string name="sync_code_done">I have saved it</string>
+    <string name="sync_code_copy">Copy code</string>
+    <string name="sync_code_copied">Copied. Paste the code into your password manager, for example.</string>
     <string name="sync_qr_title">Connect device</string>
     <string name="sync_qr_text">On the other device: parent area → Learners → “Get learner from another device”, or at the learner → Sync → Connect with QR code.</string>
     <string name="sync_qr_notice_title">Contains password and key</string>
