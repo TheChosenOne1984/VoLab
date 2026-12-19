@@ -14,7 +14,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      # The default package list of this action ("tools platform-tools") fails: "tools" no longer exists.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: SDK packages
         run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
       - uses: gradle/actions/setup-gradle@v4
