@@ -275,6 +275,14 @@ Vokabeln zu erzeugen und keine unpassenden wörter auszugeben.“
   ebenso gefiltert.
 - Gesendet werden nur: beide Sprachen, Klasse, Anzahl, Thema-Wort. Das zeigt die App vor dem Senden genau so an
   (Hinweis mit „Mehr“, Nutzungsbedingungen von Dienst und Modellanbieter).
+- **Wort melden (Google-Play-Richtlinie „KI-generierte Inhalte“, Dez. 2026).** Die Richtlinie verlangt, anstößige
+  KI-Inhalte in der App an den Entwickler melden zu können. Ob Wortvorschläge darunter fallen, ist offen; für eine
+  Kinder-App baut VoLab es trotzdem ein (Kai: „Ja, bau den Melde-Knopf“). Ohne Server ist die Meldung eine E-Mail:
+  „Unpassendes Wort melden“ in der Prüfliste → Wörter ankreuzen → (PIN, falls gesetzt, wie bei der Übergabe an eine
+  KI-App; öffnet eine andere App) → Mail-App mit Betreff und Text an `BuildConfig.CONTACT_EMAIL`
+  (`volab.contactEmail` in `gradle.properties`; leer = Empfänger selbst wählen). Inhalt: Wörter, Sprachen, Klasse,
+  Thema, Dienst und Modell bzw. „KI auf dem Gerät“/„eigene KI-App“, App-Version – nichts über das Kind. Die
+  gemeldeten Wörter werden aus der Liste genommen. Foto-Import mit KI ist nicht gemeldet: die KI schreibt dort nur ab.
 
 ---
 

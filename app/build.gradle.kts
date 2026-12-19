@@ -37,6 +37,10 @@ android {
         testInstrumentationRunner = "de.volab.app.HiltTestRunner"
         // Tier 2 (on-device AI, Gemini Nano): alpha/beta API, so it can be switched off for a build in one place.
         buildConfigField("boolean", "ON_DEVICE_AI", "true")
+        // Address for "Wort melden" (reports of unsuitable AI suggestions); set volab.contactEmail in gradle.properties.
+        val contactEmail = (findProperty("volab.contactEmail") as String?).orEmpty().trim()
+        require(contactEmail.isEmpty() || Regex("[^@\\s\"]+@[^@\\s\"]+\\.[^@\\s\"]+").matches(contactEmail)) { "volab.contactEmail" }
+        buildConfigField("String", "CONTACT_EMAIL", "\"$contactEmail\"")
     }
 
     // Addendum 01 §4: `full` = with online AI (Tier 3) and INTERNET; `offline` = neither, verifiably no network.

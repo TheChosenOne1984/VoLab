@@ -247,7 +247,12 @@ private fun ClipboardCard(shared: Boolean, copiedAgain: Boolean, onCopyAgain: ()
 }
 
 @Composable
-private fun ParentPinDialog(onVerify: (String, (PinCheck) -> Unit) -> Unit, onUnlocked: () -> Unit, onDismiss: () -> Unit) {
+internal fun ParentPinDialog(
+    onVerify: (String, (PinCheck) -> Unit) -> Unit,
+    onUnlocked: () -> Unit,
+    onDismiss: () -> Unit,
+    textRes: Int = R.string.handoff_pin_text,
+) {
     var pin by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<PinCheck?>(null) }
     AlertDialog(
@@ -264,7 +269,7 @@ private fun ParentPinDialog(onVerify: (String, (PinCheck) -> Unit) -> Unit, onUn
                         val secs = ((m.untilMillis - System.currentTimeMillis()) / 1000).toInt().coerceAtLeast(1)
                         Text(pluralStringResource(R.plurals.pin_locked, secs, secs), color = MaterialTheme.colorScheme.error)
                     }
-                    else -> Text(stringResource(R.string.handoff_pin_text))
+                    else -> Text(stringResource(textRes))
                 }
                 PinPad(
                     value = pin,

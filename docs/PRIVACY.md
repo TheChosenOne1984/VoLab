@@ -65,6 +65,10 @@ Ab Werk **nichts**. Nur diese Dinge, und nur wenn sie jemand bewusst einschaltet
    - **KI-Vorschläge** (eine KI schlägt Übungswörter vor): Gesendet werden nur die beiden Sprachen, die Klasse
      (1–10), die Anzahl und ein Thema-Wort (ein Wort, nur Buchstaben, höchstens 20 Zeichen) – kein Foto, nichts über
      das Kind. Dieselben Schalter wie beim Foto-Import gelten. Mit der KI auf dem Gerät geht dabei gar nichts weg.
+   - **Wort melden:** Bei KI-Vorschlägen kann man unpassende Wörter melden. VoLab sendet dabei selbst nichts, sondern
+     öffnet dein E-Mail-Programm mit einer fertigen Nachricht an den Entwickler: die gemeldeten Wörter, Sprachen,
+     Klasse, Thema, welche KI sie vorgeschlagen hat und die App-Version. Du siehst die Nachricht vor dem Senden. Ist
+     eine PIN gesetzt, wird sie vorher abgefragt.
    - Pro Lernendem lässt sich festlegen, ob Online-KI erlaubt ist (ab Werk: nein).
    - In der Version **„offline“** (z. B. für F-Droid) ist Online-KI gar nicht eingebaut, und die App hat keine
      Internet-Berechtigung. Die Übergabe an eine KI-App gibt es dort weiterhin, weil sie keine Internet-Berechtigung

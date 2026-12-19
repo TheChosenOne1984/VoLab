@@ -347,6 +347,7 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
                         short = stringResource(R.string.suggest_check_short),
                         kind = de.volab.app.ui.common.NoticeKind.WARNING,
                     )
+                    ReportButton(s, vm)
                 }
             }
             s.tier?.let { tier ->

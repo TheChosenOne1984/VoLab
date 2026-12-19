@@ -77,4 +77,4 @@ Nachrichten, Dateien, Kalender, Web-Verlauf.
 
 - applicationId `de.volab.app` durch die endgültige ID ersetzen.
 - Upload-Schlüssel anlegen, `keystore.properties` lokal hinterlegen (nicht einchecken), `./gradlew bundleRelease`.
-- Datenschutzerklärung öffentlich hosten (Inhalt: `docs/PRIVACY.md`) und in der Play-Console verlinken.
+- Datenschutzerklärung öffentlich hosten (`docs/PRIVACY_POLICY.md` + `.en.md`, Platzhalter ausfüllen) und in der Play-Console verlinken.

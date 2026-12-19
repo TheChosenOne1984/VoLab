@@ -397,6 +397,35 @@ class ImportViewModel @Inject constructor(
         onResult(result)
     }
 
+    /** "Wort melden" opens another app (mail): parents only, like the hand-over. Locks again right after. */
+    fun checkParentPin(pin: String, onResult: (PinCheck) -> Unit) = viewModelScope.launch {
+        val result = pins.verify(pin)
+        pins.lock()
+        onResult(result)
+    }
+
+    val reportNeedsPin: Boolean get() = pins.hasPin.value
+
+    /** The report e-mail for [keys] (AI suggestions only); those rows are taken out of the list. */
+    suspend fun reportMail(keys: Set<Int>): SuggestReport.Mail? {
+        val review = _step.value as? ImportStep.Review ?: return null
+        val request = suggestRequest ?: return null
+        val words = review.rows.filter { it.key in keys }.map { it.source to it.target }
+        if (words.isEmpty()) return null
+        val s = settings.settings.first()
+        val ai = when {
+            lastForm?.online != true -> context.getString(de.volab.app.R.string.report_mail_ai_device)
+            _viaApp.value -> context.getString(de.volab.app.R.string.report_mail_ai_app)
+            else -> when (s.provider.service) {
+                de.volab.app.data.settings.AiService.OPENROUTER -> "OpenRouter"
+                de.volab.app.data.settings.AiService.EUROUTER -> "EUrouter"
+                de.volab.app.data.settings.AiService.OTHER -> runCatching { java.net.URI(s.provider.baseUrl).host }.getOrNull().orEmpty()
+            } + ", " + s.provider.model
+        }
+        updateRows { rows -> rows.map { if (it.key in keys) it.copy(include = false) else it } }
+        return SuggestReport.mail(context, words, request, ai)
+    }
+
     fun markShared() {
         (_step.value as? ImportStep.Handoff)?.let { _step.value = it.copy(shared = true, errorRes = null) }
     }
