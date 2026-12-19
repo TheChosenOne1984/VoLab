@@ -14,6 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         VocabEntity::class,
         ReviewStateEntity::class,
         SessionEntity::class,
+        SyncAccountEntity::class,
     ],
     version = VoLabDatabase.VERSION,
     exportSchema = true,
@@ -32,15 +33,17 @@ abstract class VoLabDatabase : RoomDatabase() {
 
     abstract fun sessionDao(): SessionDao
 
+    abstract fun syncDao(): SyncDao
+
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
         const val NAME = "volab.db"
 
         /**
          * All manual migrations. Add one per schema bump (and a test in MigrationTest).
          * Destructive fallback is intentionally NOT enabled: user data must never be dropped silently.
          */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
     }
 }
 
@@ -66,3 +69,26 @@ val MIGRATION_1_2 = object : Migration(1, 2) {
         db.execSQL("ALTER TABLE learner_new RENAME TO learner")
     }
 }
+
+/**
+ * Sync: every synced table gets a `uid` (same on all devices; random for existing rows) and `updatedAt` (0 = changed
+ * before sync existed), review states only `updatedAt`. New table `sync_account` (one WebDAV connection per learner).
+ * Adding columns keeps all data; nothing is rebuilt.
+ */
+val MIGRATION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        for (table in listOf("learner", "language", "batch", "vocab", "session")) {
+            db.execSQL("ALTER TABLE `$table` ADD COLUMN `uid` TEXT NOT NULL DEFAULT ''")
+            db.execSQL("UPDATE `$table` SET uid = lower(hex(randomblob(16)))")
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_${table}_uid` ON `$table` (`uid`)")
+            db.execSQL("ALTER TABLE `$table` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0")
+        }
+        db.execSQL("ALTER TABLE `review_state` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(SYNC_ACCOUNT_SQL)
+    }
+}
+
+private const val SYNC_ACCOUNT_SQL =
+    "CREATE TABLE IF NOT EXISTS `sync_account` (`learnerId` INTEGER NOT NULL, `url` TEXT NOT NULL, `user` TEXT NOT NULL, " +
+        "`folder` TEXT NOT NULL, `deviceFile` TEXT NOT NULL, `lastSyncAt` INTEGER, `lastError` TEXT, `seen` TEXT NOT NULL, " +
+        "PRIMARY KEY(`learnerId`), FOREIGN KEY(`learnerId`) REFERENCES `learner`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"

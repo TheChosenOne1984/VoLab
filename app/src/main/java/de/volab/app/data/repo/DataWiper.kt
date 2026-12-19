@@ -26,6 +26,7 @@ class DataWiper @Inject constructor(
         secrets.wipe()
         context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
         context.filesDir.resolve(IMPORT_DIR).deleteRecursively()
+        context.filesDir.resolve(de.volab.app.domain.sync.ShadowStore.DIR).deleteRecursively()
         pinManager.lock()
     }
 

@@ -74,8 +74,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class LearnerViewModel @Inject constructor(savedStateHandle: SavedStateHandle, private val repo: LibraryRepository) : ViewModel() {
+class LearnerViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val repo: LibraryRepository,
+    sync: de.volab.app.domain.sync.SyncScheduler,
+) : ViewModel() {
     val learnerId = savedStateHandle.toRoute<LearnerRoute>().learnerId
+
+    init {
+        // Fetch what was learned on the other devices (only if this learner's sync is set up).
+        sync.request(learnerId, delayMs = 0)
+    }
 
     val learner: StateFlow<LearnerEntity?> =
         repo.observeLearner(learnerId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)

@@ -6,11 +6,14 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import dagger.hilt.android.HiltAndroidApp
 import de.volab.app.data.secure.PinManager
+import de.volab.app.domain.sync.SyncScheduler
 import javax.inject.Inject
 
 @HiltAndroidApp
 class VoLabApp : Application() {
     @Inject lateinit var pinManager: PinManager
+
+    @Inject lateinit var sync: SyncScheduler
 
     private var backgroundSince = 0L
 
@@ -22,6 +25,8 @@ class VoLabApp : Application() {
             object : DefaultLifecycleObserver {
                 override fun onStop(owner: LifecycleOwner) {
                     backgroundSince = System.currentTimeMillis()
+                    // Hand over what was learned before the app may be closed (learners with sync only).
+                    if (Features.SYNC) sync.requestAll()
                 }
 
                 override fun onStart(owner: LifecycleOwner) {

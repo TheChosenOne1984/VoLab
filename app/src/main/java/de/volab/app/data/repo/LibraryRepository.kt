@@ -32,10 +32,10 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
     suspend fun getLearner(id: Long): LearnerEntity? = learners.get(id)
 
     suspend fun addLearner(name: String, avatar: Int = Random.nextInt(0, Int.MAX_VALUE)): Long =
-        learners.insert(LearnerEntity(name = name.trim(), avatar = avatar, createdAt = clock.now()))
+        clock.now().let { now -> learners.insert(LearnerEntity(name = name.trim(), avatar = avatar, createdAt = now, updatedAt = now)) }
 
     suspend fun renameLearner(id: Long, name: String) {
-        learners.get(id)?.let { learners.update(it.copy(name = name.trim())) }
+        learners.get(id)?.let { learners.update(it.copy(name = name.trim(), updatedAt = clock.now())) }
     }
 
     suspend fun setImportEnabled(id: Long, enabled: Boolean) {
@@ -51,7 +51,7 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
     }
 
     suspend fun newAvatar(id: Long) {
-        learners.get(id)?.let { learners.update(it.copy(avatar = Random.nextInt(0, Int.MAX_VALUE))) }
+        learners.get(id)?.let { learners.update(it.copy(avatar = Random.nextInt(0, Int.MAX_VALUE), updatedAt = clock.now())) }
     }
 
     suspend fun deleteLearner(id: Long) = learners.delete(id)
@@ -71,10 +71,12 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
             sourceLocale = sourceLocale,
             targetLocale = targetLocale,
             displayName = displayName.trim(),
+            updatedAt = clock.now(),
         ),
     )
 
-    suspend fun updateLanguage(language: LanguageEntity) = languages.update(language.copy(displayName = language.displayName.trim()))
+    suspend fun updateLanguage(language: LanguageEntity) =
+        languages.update(language.copy(displayName = language.displayName.trim(), updatedAt = clock.now()))
 
     suspend fun deleteLanguage(id: Long) = languages.delete(id)
 
@@ -93,11 +95,12 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
             name = name.trim(),
             createdAt = clock.now(),
             sortIndex = batches.nextSortIndex(languageId),
+            updatedAt = clock.now(),
         ),
     )
 
     suspend fun renameBatch(id: Long, name: String) {
-        batches.get(id)?.let { batches.update(it.copy(name = name.trim())) }
+        batches.get(id)?.let { batches.update(it.copy(name = name.trim(), updatedAt = clock.now())) }
     }
 
     /** Moves a batch one position up (-1) or down (+1). */
@@ -110,7 +113,8 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
             if (from == to) return@withTransaction
             val item = list.removeAt(from)
             list.add(to, item)
-            batches.updateAll(list.mapIndexed { index, b -> b.copy(sortIndex = index) })
+            val now = clock.now()
+            batches.updateAll(list.mapIndexed { index, b -> if (b.sortIndex == index) b else b.copy(sortIndex = index, updatedAt = now) })
         }
     }
 
@@ -139,13 +143,14 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
             altTargets = alternatives.map { it.trim() }.filter { it.isNotEmpty() },
             notes = notes.trim(),
             createdAt = clock.now(),
+            updatedAt = clock.now(),
         ),
     )
 
     suspend fun addVocabList(items: List<VocabEntity>): List<Long> = db.withTransaction {
         val now = clock.now()
         // Keep the given order stable by giving each item its own timestamp offset.
-        vocab.insertAll(items.mapIndexed { i, v -> v.copy(id = 0, createdAt = now + i) })
+        vocab.insertAll(items.mapIndexed { i, v -> v.copy(id = 0, createdAt = now + i, updatedAt = now) })
     }
 
     suspend fun updateVocab(item: VocabEntity) = vocab.update(
@@ -154,6 +159,7 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
             targetText = item.targetText.trim(),
             altTargets = item.altTargets.map { it.trim() }.filter { it.isNotEmpty() },
             notes = item.notes.trim(),
+            updatedAt = clock.now(),
         ),
     )
 

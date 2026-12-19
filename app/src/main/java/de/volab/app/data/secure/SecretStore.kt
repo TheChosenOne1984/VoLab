@@ -14,7 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 
 /**
- * Stores the API keys (one per AI service, see [de.volab.app.data.settings.AiKeyStore]) and the PIN hash,
+ * Stores the API keys (one per AI service, see [de.volab.app.data.settings.AiKeyStore]), the PIN hash and the
+ * password + encryption key of each learner's sync,
  * encrypted with [SecretCipher]. Values are never logged and never exported.
  */
 @Singleton
@@ -41,6 +42,24 @@ class SecretStore internal constructor(private val prefs: SharedPreferences, pri
     private fun storedSlots() = prefs.all.keys.filter { it.startsWith(API_PREFIX) }.toSet()
 
     private fun checkSlot(slot: String) = slot.also { require(it.startsWith(API_PREFIX)) }
+
+    /** WebDAV password ([SYNC_PASSWORD]) or encryption key ([SYNC_KEY]) of a learner's sync. */
+    suspend fun syncSecret(learnerId: Long, what: String): ByteArray? = read(syncName(learnerId, what))
+
+    suspend fun setSyncSecret(learnerId: Long, what: String, value: ByteArray?) {
+        val name = syncName(learnerId, what)
+        if (value == null) remove(name) else write(name, value)
+    }
+
+    /** Learners that have sync secrets stored (to remove those of deleted learners). */
+    fun syncSecretLearners(): Set<Long> = prefs.all.keys.filter {
+        it.startsWith(SYNC_PREFIX)
+    }.mapNotNull { it.removePrefix(SYNC_PREFIX).substringBefore('_').toLongOrNull() }.toSet()
+
+    private fun syncName(learnerId: Long, what: String): String {
+        require(what == SYNC_PASSWORD || what == SYNC_KEY)
+        return "$SYNC_PREFIX${learnerId}_$what"
+    }
 
     suspend fun pinHash(): ByteArray? = read(KEY_PIN)
 
@@ -83,5 +102,9 @@ class SecretStore internal constructor(private val prefs: SharedPreferences, pri
 
         /** Every API key slot starts with this; the single key from before per-service keys is exactly this. */
         const val API_PREFIX = "api_key"
+
+        private const val SYNC_PREFIX = "sync_"
+        const val SYNC_PASSWORD = "pw"
+        const val SYNC_KEY = "key"
     }
 }

@@ -32,6 +32,9 @@ interface LearnerDao {
     @Query("DELETE FROM learner WHERE id = :id")
     suspend fun delete(id: Long)
 
+    @Query("SELECT * FROM learner WHERE uid = :uid")
+    suspend fun getByUid(uid: String): LearnerEntity?
+
     @Query("UPDATE learner SET onlineImportAllowed = 0, lastImportOnline = 0")
     suspend fun disableAllOnlineImports()
 }
@@ -153,6 +156,9 @@ interface ReviewDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(states: List<ReviewStateEntity>)
 
+    @Delete
+    suspend fun delete(state: ReviewStateEntity)
+
     @Query(
         """
         SELECT COUNT(*) FROM review_state r JOIN vocab v ON r.vocabId = v.id JOIN batch b ON v.batchId = b.id
@@ -194,4 +200,31 @@ interface SessionDao {
 
     @Insert
     suspend fun insertAll(sessions: List<SessionEntity>)
+
+    @Query("SELECT * FROM session WHERE id = :id")
+    suspend fun get(id: Long): SessionEntity?
+
+    @Query("DELETE FROM session WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface SyncDao {
+    @Query("SELECT * FROM sync_account")
+    suspend fun accounts(): List<SyncAccountEntity>
+
+    @Query("SELECT * FROM sync_account WHERE learnerId = :learnerId")
+    suspend fun account(learnerId: Long): SyncAccountEntity?
+
+    @Query("SELECT * FROM sync_account WHERE learnerId = :learnerId")
+    fun observeAccount(learnerId: Long): Flow<SyncAccountEntity?>
+
+    @Query("SELECT * FROM sync_account")
+    fun observeAccounts(): Flow<List<SyncAccountEntity>>
+
+    @Upsert
+    suspend fun upsert(account: SyncAccountEntity)
+
+    @Query("DELETE FROM sync_account WHERE learnerId = :learnerId")
+    suspend fun delete(learnerId: Long)
 }

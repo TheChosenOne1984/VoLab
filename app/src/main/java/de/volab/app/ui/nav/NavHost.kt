@@ -38,6 +38,7 @@ import de.volab.app.ui.parent.ParentLearningScreen
 import de.volab.app.ui.parent.ParentPrivacyScreen
 import de.volab.app.ui.parent.ParentSection
 import de.volab.app.ui.parent.ParentSecurityScreen
+import de.volab.app.ui.parent.SyncScreen
 import de.volab.app.ui.progress.GardenScreen
 import de.volab.app.ui.progress.StickerAlbumScreen
 import de.volab.app.ui.share.ShareReceiveScreen
@@ -134,7 +135,10 @@ fun VoLabNavHost() {
             ParentHomeScreen(onClose = ::closeParent, onSection = { nav.navigate(it.route()) })
         }
         parentDestination<ParentLearnersRoute>(nav, ::closeParent) {
-            ParentLearnersScreen(onBack = { nav.popBackStack() })
+            ParentLearnersScreen(onBack = { nav.popBackStack() }, onSync = { nav.navigate(ParentSyncRoute(it)) })
+        }
+        parentDestination<ParentSyncRoute>(nav, ::closeParent) {
+            SyncScreen(onBack = { nav.popBackStack() })
         }
         parentDestination<ParentProviderRoute>(nav, ::closeParent) {
             ParentAiScreen(

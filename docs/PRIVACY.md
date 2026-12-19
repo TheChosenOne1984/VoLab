@@ -16,7 +16,8 @@ Nur auf diesem Gerät:
 - Lernstand (wann welche Vokabel wieder dran ist) und Lernsitzungen
 - Einstellungen
 
-Die PIN für die Einstellungen (optional, nur als Hash) und der API-Schlüssel für den KI-Dienst sind verschlüsselt gespeichert. Der Schlüssel
+Die PIN für die Einstellungen (optional, nur als Hash), der API-Schlüssel für den KI-Dienst und – falls eingerichtet –
+Passwort und Schlüssel der Synchronisation sind verschlüsselt gespeichert. Der Schlüssel
 dafür liegt im geschützten Schlüsselspeicher von Android.
 
 Fotos werden nicht gespeichert. Android-Cloud-Backups sind für VoLab ausgeschaltet.
@@ -99,6 +100,18 @@ Ab Werk **nichts**. Nur diese Dinge, und nur wenn sie jemand bewusst einschaltet
    Geteilt werden nur die **Wörter mit Übersetzungen** und die **Namen der Listen** – Notizen nur, wenn man es
    einschaltet. Kein Lernstand, kein Name des Kindes. Wer empfängt, sieht vorher, was ankommt, und kann es
    verwerfen. Empfangen geht nur, wenn für das Kind „Import“ eingeschaltet ist.
+6. **Synchronisation (nur in der Version mit Internet).** Nur wenn du sie für eine lernende Person einrichtest. Dann
+   legt VoLab die Lerndaten dieser Person **verschlüsselt** in einem WebDAV-Speicher ab, den du selbst angibst (z. B.
+   Nextcloud oder IServ), damit deine anderen Geräte sie bekommen. Es gibt keinen VoLab-Server.
+   - Gesendet werden: Name und Bild der Person, Sprachen, Listen, Wörter mit Übersetzungen und Notizen, Lernstand,
+     Lernrunden und Spielergebnisse. Nie: PIN, KI-Schlüssel, Einstellungen, die Import-Schalter.
+   - Verschlüsselt wird auf dem Gerät (AES-256). Den Schlüssel haben nur deine Geräte – im Verbindungs-QR-Code
+     (60 Sekunden, Bildschirmfotos gesperrt) und im Wiederherstellungscode. Der Speicher-Anbieter sieht nur
+     verschlüsselte Dateien mit zufälligen Namen, ihre Größe, wann sie sich ändern, deine IP-Adresse und deinen
+     Benutzernamen. Es gelten seine Nutzungsbedingungen.
+   - Das Passwort für den Speicher liegt verschlüsselt auf jedem verbundenen Gerät und steckt im Verbindungs-QR-Code.
+     Nutze ein App-Passwort, wenn dein Anbieter das kann.
+   - „Synchronisation beenden“ löscht Anmeldung und Schlüssel auf dem Gerät und die eigene Datei auf dem Speicher.
 
 ## Google ML Kit
 
@@ -124,7 +137,7 @@ Cloud-Backups.
 |---|---|---|
 | Kamera | Vokabeln abfotografieren, QR-Codes beim Teilen lesen | erst beim ersten Foto oder Scan |
 | Mikrofon | Sprechen-Modus | erst beim ersten Sprechen |
-| Internet | Online-KI beim Import (`full`), Duell und Teilen im lokalen Netz (beide Versionen; fehlt in „offline“ ohne Duell) | – |
+| Internet | Online-KI beim Import und Synchronisation (`full`), Duell und Teilen im lokalen Netz (beide Versionen; fehlt in „offline“ ohne Duell) | – |
 | Geräte im lokalen Netzwerk (Android 17+) | Duell und Teilen im WLAN: andere Geräte finden und verbinden | erst beim ersten Duell oder Teilen im WLAN |
 | Biometrie | Einstellungen per Fingerabdruck öffnen (optional, nur mit PIN) | – |
 

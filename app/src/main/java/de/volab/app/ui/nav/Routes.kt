@@ -103,3 +103,7 @@ object ParentKeyReceiveRoute
 /** Language of the app: German, English or like the device. */
 @Serializable
 object ParentLanguageRoute
+
+/** Sync of one learner over WebDAV; [NO_ID]: bring a learner from another device. */
+@Serializable
+data class ParentSyncRoute(val learnerId: Long = NO_ID)

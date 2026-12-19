@@ -224,3 +224,59 @@ object FakeShareModule {
     @Provides
     fun provideScanner(): de.volab.app.share.QrScanner = FakeQrScanner()
 }
+
+/** In-memory WebDAV "server" for the sync tests: no network at all. */
+object TestWebDav {
+    val files = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
+    private val etags = java.util.concurrent.atomic.AtomicInteger()
+    private val tags = java.util.concurrent.ConcurrentHashMap<String, String>()
+    const val PASSWORD = "test-pass"
+
+    fun reset() {
+        files.clear()
+        tags.clear()
+    }
+
+    val factory = object : de.volab.app.domain.sync.WebDavFactory {
+        override fun create(url: String, user: String, password: String, folder: String) = object : de.volab.app.domain.sync.WebDav {
+            private fun check() {
+                if (password != PASSWORD) throw de.volab.app.domain.sync.SyncError.Auth()
+            }
+
+            override suspend fun list(): List<de.volab.app.domain.sync.RemoteFile> {
+                check()
+                if (!files.containsKey("$folder/")) throw de.volab.app.domain.sync.SyncError.NotFound()
+                return files.keys.filter { it.startsWith("$folder/") && it != "$folder/" }
+                    .map { de.volab.app.domain.sync.RemoteFile(it.removePrefix("$folder/"), tags[it]) }
+            }
+
+            override suspend fun get(name: String): ByteArray {
+                check()
+                return files["$folder/$name"] ?: throw de.volab.app.domain.sync.SyncError.NotFound()
+            }
+
+            override suspend fun put(name: String, bytes: ByteArray) {
+                check()
+                files["$folder/$name"] = bytes
+                tags["$folder/$name"] = "e${etags.incrementAndGet()}"
+            }
+
+            override suspend fun makeFolder() {
+                check()
+                files.putIfAbsent("$folder/", ByteArray(0))
+            }
+
+            override suspend fun delete(name: String) {
+                check()
+                files.remove("$folder/$name")
+            }
+        }
+    }
+}
+
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [de.volab.app.di.SyncModule::class])
+object FakeSyncModule {
+    @Provides
+    fun provideWebDav(): de.volab.app.domain.sync.WebDavFactory = TestWebDav.factory
+}

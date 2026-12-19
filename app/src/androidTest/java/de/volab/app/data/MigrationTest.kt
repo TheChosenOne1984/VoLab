@@ -58,8 +58,58 @@ class MigrationTest {
         }
     }
 
+    /** Sync: every synced row gets its own random uid, review states and rows a change time of 0; data stays. */
+    @Test
+    fun migrate2To3_givesUniqueUids_andKeepsData() {
+        helper.createDatabase(DB3, 2).apply {
+            execSQL(
+                "INSERT INTO learner (id, name, avatar, createdAt, importEnabled, onlineImportAllowed, lastImportOnline) VALUES (1, 'Anna', 3, 0, 1, 0, 0)",
+            )
+            execSQL(
+                "INSERT INTO learner (id, name, avatar, createdAt, importEnabled, onlineImportAllowed, lastImportOnline) VALUES (2, 'Ben', 4, 0, 1, 1, 0)",
+            )
+            execSQL("INSERT INTO language (id, learnerId, sourceLocale, targetLocale, displayName) VALUES (1, 1, 'de', 'en', 'Englisch')")
+            execSQL("INSERT INTO batch (id, languageId, name, createdAt, sortIndex) VALUES (1, 1, 'Unit 1', 0, 0)")
+            execSQL(
+                "INSERT INTO vocab (id, batchId, sourceText, targetText, altTargets, notes, createdAt) VALUES (1, 1, 'Hund', 'dog', '[]', '', 0)",
+            )
+            execSQL(
+                "INSERT INTO vocab (id, batchId, sourceText, targetText, altTargets, notes, createdAt) VALUES (2, 1, 'Katze', 'cat', '[]', '', 0)",
+            )
+            execSQL(
+                "INSERT INTO review_state (vocabId, direction, ease, intervalDays, dueAt, reps, lapses, lastResult) " +
+                    "VALUES (1, 'SRC_TO_TGT', 2.5, 3, 100, 2, 0, 4)",
+            )
+            execSQL("INSERT INTO session (id, learnerId, mode, startedAt, endedAt, correct, wrong) VALUES (1, 1, 'learn', 5, 6, 3, 1)")
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(DB3, 3, true, VoLabDatabase.MIGRATIONS[1])
+        val uids = ArrayList<String>()
+        for (table in listOf("learner", "language", "batch", "vocab", "session")) {
+            db.query("SELECT uid, updatedAt FROM $table").use {
+                while (it.moveToNext()) {
+                    assertThat(it.getString(0)).matches("[0-9a-f]{32}")
+                    assertThat(it.getLong(1)).isEqualTo(0)
+                    uids += it.getString(0)
+                }
+            }
+        }
+        assertThat(uids).hasSize(7)
+        assertThat(uids.toSet()).hasSize(7)
+        db.query("SELECT intervalDays, updatedAt FROM review_state").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(3)
+            assertThat(it.getLong(1)).isEqualTo(0)
+        }
+        db.query("SELECT COUNT(*) FROM sync_account").use {
+            it.moveToFirst()
+            assertThat(it.getInt(0)).isEqualTo(0)
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
         const val DB2 = "migration-test-2"
+        const val DB3 = "migration-test-3"
     }
 }

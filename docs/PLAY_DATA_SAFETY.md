@@ -20,6 +20,8 @@ Drittanbieter schickt, sind ein Grenzfall – hier ist die vorsichtige Angabe em
 | Fotos und Videos → Fotos | geteilt | optional | App-Funktionalität | nur Modus „Geschwärztes Foto“, an den vom Elternteil eingerichteten KI-Dienst; nicht gespeichert |
 | App-Aktivität → Andere nutzergenerierte Inhalte | geteilt | optional | App-Funktionalität | erkannter Vokabeltext im Modus „Nur Text“ |
 | Audio → Sprach- oder Tonaufnahmen | geteilt | optional | App-Funktionalität | nur wenn Online-Spracherkennung erlaubt; geht an den System-Spracherkennungsdienst, nicht an VoLab |
+| Persönliche Daten → Name | geteilt (vorsichtig) | optional | App-Funktionalität | nur bei eingerichteter Synchronisation: Vor-/Spitzname der Person, Ende-zu-Ende-verschlüsselt im WebDAV-Speicher des Nutzers |
+| App-Aktivität → Andere nutzergenerierte Inhalte / In-App-Aktionen | geteilt (vorsichtig) | optional | App-Funktionalität | Synchronisation: Vokabeln, Lernstand, Lernrunden – verschlüsselt, nur an den selbst angegebenen Speicher |
 
 ML Kit: Der Upload-Weg für Googles Nutzungsstatistiken („datatransport“, Backend CCT) ist per Manifest entfernt; die
 Statistiken werden auf dem Gerät verworfen (geprüft: Logcat meldet „Transport backend 'cct' is not registered“, ein
@@ -44,7 +46,12 @@ System-Teilen-Dialog an eine App seiner Wahl – nach unserem Verständnis von d
 (nutzerinitiiert, erwartet); vor dem Einreichen gegen die aktuelle Play-Hilfe prüfen. Empfangene Wörter werden vor dem Speichern angezeigt; kein
 Freitext außer Wörtern und Listennamen, der Empfang ist an die Import-Erlaubnis des Kindes gebunden.
 
-Nicht erhoben: Name (bleibt lokal), Standort, Kontakte, Geräte-IDs, Werbe-ID (entfernt), Finanzdaten, Gesundheit,
+**Synchronisation (`full`):** Die Daten gehen verschlüsselt an einen WebDAV-Speicher, den der Nutzer selbst angibt
+und betreibt bzw. gewählt hat (Nextcloud, IServ …); weder Entwickler noch Dritte können sie lesen (Schlüssel nur auf
+den Geräten). Nach Googles Definition ist Ende-zu-Ende-verschlüsselte Übertragung, die niemand außer dem Nutzer lesen
+kann, ggf. keine „Erhebung“ – vorsichtig trotzdem oben angegeben; vor dem Einreichen gegen die aktuelle Hilfe prüfen.
+
+Nicht erhoben: Name (bleibt lokal, außer bei Synchronisation verschlüsselt im eigenen Speicher), Standort, Kontakte, Geräte-IDs, Werbe-ID (entfernt), Finanzdaten, Gesundheit,
 Nachrichten, Dateien, Kalender, Web-Verlauf.
 
 ## Familien-Richtlinie

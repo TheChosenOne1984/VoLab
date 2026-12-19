@@ -57,6 +57,7 @@ class BlitzViewModel @Inject constructor(
     private val reviews: ReviewRepository,
     private val progress: ProgressRepository,
     private val clock: Clock,
+    private val sync: de.volab.app.domain.sync.SyncScheduler,
 ) : ViewModel() {
     val route = savedStateHandle.toRoute<LearnSessionRoute>()
 
@@ -184,6 +185,7 @@ class BlitzViewModel @Inject constructor(
         var reward: RewardUi? = null
         if (sessionId != 0L && s.score + s.wrong > 0) {
             reviews.finishSession(sessionId, language.learnerId, GameModes.BLITZ, startedAt, clock.now(), s.score, s.wrong)
+            sync.request(language.learnerId)
             reward = progress.rewardAfter(language.learnerId, GameModes.BLITZ, s.score, s.wrong, stickersBefore)
         }
         _result.value = BlitzResult(

@@ -22,4 +22,10 @@ object Features {
      * permission as the duel, so it is built in exactly when the duel is. QR codes work in every build.
      */
     val WIFI_SHARE: Boolean = DUEL
+
+    /**
+     * Sync of a learner between devices over WebDAV (end-to-end encrypted). Needs the internet and OkHttp, so only
+     * in `full`, like online AI.
+     */
+    val SYNC: Boolean = BuildConfig.ONLINE_AI
 }

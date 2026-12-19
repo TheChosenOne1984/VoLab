@@ -17,11 +17,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.PersonAdd
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.SyncProblem
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +36,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -44,14 +48,17 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.Features
 import de.volab.app.R
 import de.volab.app.data.db.LearnerEntity
+import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.settings.PrivacyMode
 import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.domain.sync.SyncEngine
 import de.volab.app.ui.common.Avatar
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.EmptyState
 import de.volab.app.ui.common.TextInputDialog
 import de.volab.app.ui.common.VoTopBar
+import de.volab.app.ui.nav.NO_ID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -60,7 +67,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class ParentLearnersViewModel @Inject constructor(private val repo: LibraryRepository, settings: SettingsRepository) : ViewModel() {
+class ParentLearnersViewModel @Inject constructor(
+    private val repo: LibraryRepository,
+    settings: SettingsRepository,
+    private val sync: SyncEngine,
+    db: VoLabDatabase,
+) : ViewModel() {
     val learners: StateFlow<List<LearnerEntity>?> =
         repo.observeLearners().map<List<LearnerEntity>, List<LearnerEntity>?> { it }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -77,12 +89,22 @@ class ParentLearnersViewModel @Inject constructor(private val repo: LibraryRepos
 
     fun setOnlineAllowed(id: Long, on: Boolean) = viewModelScope.launch { repo.setOnlineImportAllowed(id, on) }
 
-    fun delete(id: Long) = viewModelScope.launch { repo.deleteLearner(id) }
+    /** Sync state per learner: absent = off, otherwise its last error code or "" when fine. */
+    val syncStatus: StateFlow<Map<Long, String>> = db.syncDao().observeAccounts()
+        .map { list -> list.associate { it.learnerId to it.lastError.orEmpty() } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** Deleting a learner only ends its sync on this device; the other devices keep their data. */
+    fun delete(id: Long) = viewModelScope.launch {
+        sync.forget(id)
+        repo.deleteLearner(id)
+    }
 }
 
 @Composable
-fun ParentLearnersScreen(onBack: () -> Unit, vm: ParentLearnersViewModel = hiltViewModel()) {
+fun ParentLearnersScreen(onBack: () -> Unit, onSync: (Long) -> Unit, vm: ParentLearnersViewModel = hiltViewModel()) {
     val learners by vm.learners.collectAsStateWithLifecycle()
+    val syncStatus by vm.syncStatus.collectAsStateWithLifecycle()
     val privacy by vm.privacyMode.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<LearnerEntity?>(null) }
@@ -99,7 +121,10 @@ fun ParentLearnersScreen(onBack: () -> Unit, vm: ParentLearnersViewModel = hiltV
     ) { padding ->
         val list = learners ?: return@Scaffold
         if (list.isEmpty()) {
-            EmptyState(Icons.Filled.People, stringResource(R.string.learner_empty), Modifier.padding(padding))
+            Column(Modifier.fillMaxSize().padding(padding)) {
+                if (Features.SYNC) GetFromOtherDevice { onSync(NO_ID) }
+                EmptyState(Icons.Filled.People, stringResource(R.string.learner_empty), Modifier.weight(1f))
+            }
             return@Scaffold
         }
         LazyColumn(
@@ -116,9 +141,12 @@ fun ParentLearnersScreen(onBack: () -> Unit, vm: ParentLearnersViewModel = hiltV
                     )
                 }
             }
+            if (Features.SYNC) item { GetFromOtherDevice { onSync(NO_ID) } }
             items(list, key = { it.id }) { l ->
                 LearnerCard(
                     learner = l,
+                    syncStatus = syncStatus[l.id],
+                    onSync = { onSync(l.id) },
                     onAvatar = { vm.newAvatar(l.id) },
                     onRename = { renaming = l },
                     onDelete = { deleting = l },
@@ -168,8 +196,19 @@ fun ParentLearnersScreen(onBack: () -> Unit, vm: ParentLearnersViewModel = hiltV
 }
 
 @Composable
+private fun GetFromOtherDevice(onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).testTag("sync_get_learner")) {
+        Icon(Icons.Filled.Sync, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.sync_get_learner))
+    }
+}
+
+@Composable
 private fun LearnerCard(
     learner: LearnerEntity,
+    syncStatus: String?,
+    onSync: () -> Unit,
     onAvatar: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
@@ -208,6 +247,32 @@ private fun LearnerCard(
                     checked = learner.onlineImportAllowed,
                     onChange = onOnlineAllowed,
                 )
+            }
+            if (Features.SYNC) {
+                Spacer(Modifier.size(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    val fine = syncStatus.isNullOrEmpty()
+                    Icon(
+                        if (fine) Icons.Filled.Sync else Icons.Filled.SyncProblem,
+                        contentDescription = null,
+                        tint = if (fine) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(
+                            when {
+                                syncStatus == null -> R.string.sync_card_off
+                                syncStatus.isEmpty() -> R.string.sync_card_on
+                                else -> R.string.sync_card_error
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onSync, modifier = Modifier.testTag("sync_open_${learner.id}")) {
+                        Text(stringResource(if (syncStatus == null) R.string.sync_card_set_up else R.string.sync_card_manage))
+                    }
+                }
             }
             TextButton(onClick = onDelete, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.learner_delete), color = MaterialTheme.colorScheme.error)

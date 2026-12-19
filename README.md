@@ -156,6 +156,16 @@ Was die automatischen Tests nicht abdecken:
     → bleibt englisch. Zurück auf „Wie am Gerät“. Auf dem Tablet (vor Android 13 speichert AppCompat die Wahl)
     dasselbe, inkl. Neustart des Tablets. Auf dem Pixel zusätzlich: Android-Einstellungen → Apps → VoLab → Sprache
     zeigt dieselbe Wahl.
+15. **Synchronisation** (braucht einen echten WebDAV-Zugang, am besten Nextcloud mit App-Passwort; IServ wenn
+    vorhanden): Handy → Einstellungen → Lernende → bei einer Person „Einrichten“ → „Neu einrichten“ → Adresse
+    (Nextcloud: `https://…/remote.php/dav/files/NAME/`), Benutzer, App-Passwort → Wiederherstellungscode erscheint
+    (Bildschirmfoto muss gesperrt sein). Im Speicher liegt jetzt ein Ordner `VoLab-…` mit einer `.vls`-Datei (nicht
+    lesbar). Tablet → Lernende → „Lernende von anderem Gerät holen“ → „Mit QR-Code verbinden“ → Handy: „Gerät
+    verbinden (QR-Code)“ → scannen → „Verbinden“ → Person mit allen Wörtern da. Dann: auf dem Tablet ein Wort
+    ändern und eine Runde lernen, auf dem Handy die Person öffnen → Änderung und Lernstand sind da. Auf beiden Geräten
+    gleichzeitig dasselbe Wort ändern (Handy: Übersetzung, Tablet: Notiz) → beide Änderungen bleiben. Flugmodus →
+    „Jetzt abgleichen“ → verständliche Meldung. Falsches Passwort → „Benutzername oder Passwort stimmt nicht“.
+    „Synchronisation beenden“ auf dem Tablet → Daten bleiben, Datei des Tablets ist vom Speicher weg.
 
 ## Projektstruktur
 
@@ -163,7 +173,7 @@ Was die automatischen Tests nicht abdecken:
 app/src/main/java/de/volab/app/
   data/       Room (db), DataStore (settings), Verschlüsselung (secure), Repositories (repo)
   domain/     SM-2 (srs), Antwortprüfung (match), Sitzungsplanung (learn), Offline-Spaltenerkennung (offline),
-              KI-Client (ai), CSV, Backup
+              KI-Client (ai), CSV, Backup, Synchronisation (sync)
   ocr/        ML-Kit-Texterkennung und Spracherkennung (Adapter)
   privacy/    PII-Erkennung, Schwärzen mit ML Kit, Bildwerkzeuge
   speech/ tts/  Spracheingabe und Vorlesen

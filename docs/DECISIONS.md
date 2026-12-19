@@ -71,8 +71,80 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
     Dez. 2026). Der *gespeicherte* Schlüssel verlässt das Gerät weiterhin nie: Die Weitergabe-Seite liest ihn nicht,
     sie zeigt nur einen Schlüssel, den die Eltern dort gerade einfügen. Details im Abschnitt „KI-Schlüssel per
     QR-Code“. Bitte einmal echt testen (Handy zeigt, Tablet scannt).
+13. **Synchronisation mit echtem WebDAV testen.** Automatisch getestet ist alles gegen einen WebDAV-Server im
+    Speicher (Engine mit drei simulierten Geräten) und den HTTP-Teil gegen einen lokalen Testserver. Mit Nextcloud und
+    IServ habe ich nicht getestet (kein Zugang). Bei IServ ist offen, welche Adresse genau stimmt (vermutlich
+    `https://SCHULE/webdav/Files/`) und ob Zwei-Faktor-Anmeldung WebDAV sperrt. Ablauf im README (Test 15).
+14. **IServ-Passwort auf Kinder-Geräten.** IServ kennt nach meiner Recherche keine App-Passwörter. Wer IServ nutzt,
+    speichert damit das Haupt-Passwort des Kontos (verschlüsselt) auf jedem verbundenen Gerät, und es steckt im
+    Verbindungs-QR-Code. Der Hinweis unter „Mehr“ sagt das. Bitte entscheiden, ob das so reicht.
 
 ---
+
+## Synchronisation über WebDAV (Dez. 2026)
+
+Kai: „Könnte man es so bauen, dass es eher eine Benutzersynchronisation über WebDAV ist? […] Sprachen, Vokabeln und
+Erfolge werden dann zwischen den Geräten synchronisiert. API Keys oder andere vertrauliche Daten werden aber nicht
+synchronisiert.“ Rückfragen (Verschlüsselung Pflicht? Die zuletzt gelernte Wiederholung gewinnt? Alles bauen?) →
+„Ja, ja und zieh durch.“
+
+- **Pro Lernendem, eigener Speicher, kein VoLab-Server.** Jede lernende Person kann einen eigenen WebDAV-Ordner
+  haben (Nextcloud, ownCloud, IServ, NAS …). Eingerichtet wird im Eltern-Bereich → Lernende → „Synchronisation“.
+  Abgeglichen wird automatisch beim Öffnen der Person, nach jeder Lernrunde (Lernen, Paare, Blitz) und wenn die App in
+  den Hintergrund geht, dazu „Jetzt abgleichen“. Ohne Netz passiert nichts außer einer Meldung auf der Sync-Seite.
+  Verworfen: WorkManager für Abgleich im Hintergrund bei geschlossener App – neue Bibliothek, und die Auslöser oben
+  decken das Lernen ab.
+- **Ende-zu-Ende-verschlüsselt (Pflicht).** AES-256-GCM (Java-Krypto der Plattform, keine neue Bibliothek) mit einem
+  zufälligen Schlüssel pro Sync-Ordner. Dateiformat `VLS1` + 12 Byte Nonce + Chiffrat von gzip(JSON); der Dateiname
+  ist als zusätzliche Authentisierung eingebunden (vertauschte oder veränderte Dateien werden erkannt). Der Server
+  sieht nur zufällige Ordner- und Dateinamen (`VoLab-XXXXXXXX/abcd….vls`), Größe und Änderungszeit. Der Schlüssel
+  reist nur im Verbindungs-QR-Code und im Wiederherstellungscode.
+- **Jedes Gerät schreibt nur seine eigene Datei.** So überschreibt nie ein Gerät die Daten eines anderen, und es
+  braucht keine Sperren auf dem Server. Jedes Gerät liest die Dateien der anderen (nur geänderte, per ETag), führt
+  zusammen und lädt seinen ganzen Stand als eigene Datei hoch.
+- **Zusammenführen (CRDT pro Feld).** Jede synchronisierte Zeile hat eine gerätübergreifende `uid` und jedes Feld
+  einen Zeitstempel (Zeit + Gerät). Pro Feld gewinnt der spätere Stempel; zwei Geräte, die verschiedene Felder ändern
+  (z. B. Übersetzung hier, Notiz dort), behalten beide Änderungen. Die Zusammenführung ist kommutativ, assoziativ und
+  idempotent (getestet mit Zufallsdaten) – Reihenfolge und Häufigkeit des Abgleichs spielen keine Rolle.
+  - **Löschen ist endgültig:** Eine gelöschte Zeile bleibt gelöscht, auch wenn sie anderswo später bearbeitet wurde.
+    Kinder einer gelöschten Liste/Sprache verschwinden mit (wie in der Datenbank).
+  - **Lernstand: die zuletzt gelernte Wiederholung gewinnt** (wie mit Kai abgesprochen) – der ganze SM-2-Stand einer
+    Vokabel pro Richtung ist ein Feld. Lernrunden und Spielergebnisse werden vereinigt, Sterne, Serie und Sticker
+    ergeben sich daraus auf jedem Gerät gleich.
+  - **Lokale Änderungen** erkennt VoLab durch Vergleich der Datenbank mit dem zuletzt zusammengeführten Stand
+    (`filesDir/sync`). Der neue Stempel ist `max(Änderungszeit, alter Stempel + 1)`: Eine Änderung schlägt immer den
+    Wert, den sie ersetzt hat, auch wenn die Uhr des Geräts nachgeht.
+  - Ändert sich während des Abgleichs etwas (z. B. gerade gelernt), wird nichts überschrieben: der Abgleich startet
+    mit den neuen Daten noch einmal.
+- **Was synchronisiert wird:** Name und Bild der Person, Sprachen, Listen (inkl. Reihenfolge), Vokabeln mit
+  Alternativen und Notizen, Lernstand, Lernrunden und Spielergebnisse. **Nicht:** PIN, KI-Schlüssel, Einstellungen,
+  Sync-Anmeldung, die Schalter „Import anzeigen“/„Online-KI erlaubt“ (gelten pro Gerät), Duell-Verlauf.
+- **Geräte verbinden:** Verbindungs-QR-Code (`VLSYNC1:` + Adresse, Benutzer, Passwort, Ordner, Schlüssel), 60 s,
+  Bildschirmfotos gesperrt – wie beim KI-Schlüssel. Ohne zweites Gerät: Wiederherstellungscode (Ordner-ID + Schlüssel
+  + Prüfsumme in Base32, 4er-Gruppen; Tippfehler werden erkannt, 0/O und 1/I verziehen) plus Anmeldedaten. Den Code
+  zeigt VoLab nach dem Einrichten und jederzeit auf der Sync-Seite (Bildschirmfotos gesperrt).
+- **Drei Wege:** „Neu einrichten“ (erstes Gerät), „Mit QR-Code/Wiederherstellungscode verbinden“ für eine Person, die
+  schon auf dem Gerät ist (gleiche Sprachen, Listen und Wörter werden zusammengelegt statt doppelt angelegt: gleiche
+  uid, sonst Sprachpaar + Name, Listenname, Wort + Übersetzung ohne Groß/Klein und Leerzeichen), und „Lernende von
+  anderem Gerät holen“ (legt die Person neu an). Dieselbe Person zweimal auf ein Gerät holen wird abgelehnt.
+- **Beenden und Löschen:** „Synchronisation beenden“ löscht auf diesem Gerät Anmeldung, Schlüssel und Zwischenstand
+  und entfernt die eigene Datei vom Server; die Daten bleiben auf dem Gerät, die anderen Geräte gleichen weiter ab.
+  Eine Person löschen beendet nur die Synchronisation auf diesem Gerät – auf den anderen bleibt sie. „Alle Daten
+  löschen“ löscht auch alles zur Synchronisation.
+- **Speicherung der Geheimnisse:** Passwort und Schlüssel liegen in `SecretStore` (Tink, Android-Keystore), eigener
+  Präfix `sync_`, nie in Sicherungen oder Exporten, nie im Log. Die Sync-Tabelle (`sync_account`) hält nur Adresse,
+  Benutzername, Ordner, eigenen Dateinamen und Status.
+- **Netz:** OkHttp (schon da für die Online-KI), PROPFIND/GET/PUT/MKCOL/DELETE mit Basic-Auth, XML ohne DTD/Entities.
+  Nur HTTPS, `http://` nur im lokalen Netz (dieselbe Regel wie beim KI-Server). Dateinamen vom Server werden nur
+  genommen, wenn sie wie VoLab-Dateien aussehen (kein `../`). **Nur in `full`**; `offline` hat die Funktion nicht.
+  Keine neue Bibliothek, keine neue Berechtigung.
+- **Datenbank Version 3:** `uid` (eindeutig) und `updatedAt` für Lernende, Sprachen, Listen, Vokabeln und
+  Lernrunden, `updatedAt` für den Lernstand, neue Tabelle `sync_account`. Die Migration gibt vorhandenen Zeilen
+  zufällige uids. Sicherungen enthalten keine uids: Eine wiederhergestellte Sicherung ist für die Synchronisation
+  neue Daten (Absicht: eine alte Sicherung soll neuere Lernstände anderer Geräte nicht überschreiben).
+- **Verworfen:** eine gemeinsame Datei für alle Geräte (Überschreiben bei gleichzeitigem Abgleich, ETag-Sperren
+  funktionieren nicht überall); Sicherungs-ZIP hochladen (kein echtes Zusammenführen); Verschlüsselung mit einem
+  Passwort statt Zufallsschlüssel (schwache Passwörter wären offline zu erraten).
 
 ## Sprache der App: Deutsch oder Englisch (Dez. 2026)
 
@@ -822,7 +894,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (268 `full`, 246 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (297 `full`, 269 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
@@ -842,7 +914,16 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   KI-Schlüssel per QR: Hin und zurück, nur Dienste mit Schlüssel, kaputte/fremde Codes, Vokabel- und
   Schlüssel-Codes getrennt, Maskierung (auch `toString` verrät den Schlüssel nicht).
   App-Sprache (Robolectric): Gerät Deutsch/Österreich → Deutsch, Französisch/Englisch → Englisch.
-- **Instrumentierte Tests (54):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  Synchronisation: Zusammenführen (kommutativ/assoziativ/idempotent mit Zufallsdaten, späterer Stempel gewinnt,
+  Löschen endgültig, Kinder gelöschter Eltern), lokale Änderungen (Uhr geht nach, unveränderte Felder behalten ihren
+  Stempel), Verschlüsselung (falscher Schlüssel, veränderte Bytes, vertauschter Dateiname, fremde Datei),
+  Wiederherstellungscode (Tippfehler) und Verbindungs-Code (`toString` ohne Passwort); Engine mit 2–3 simulierten
+  Geräten (Robolectric-Room + WebDAV im Speicher): zweites Gerät holen, Änderungen in beide Richtungen, Löschen
+  gegen Bearbeiten, neueste Wiederholung, Zusammenlegen beim Verbinden, drei Geräte gleich, kein Upload ohne
+  Änderung, Fehler (Schlüssel, Passwort, Ordner, http, kein Netz) ohne Reste, dieselbe Person nicht doppelt, keine
+  Geheimnisse und keine Geräte-Schalter in den Dateien, Beenden; WebDAV-Client gegen MockWebServer (PROPFIND,
+  Anmeldung, Fehlercodes, kaputtes XML, http außerhalb des Heimnetzes, `../`).
+- **Instrumentierte Tests (57):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
@@ -864,6 +945,9 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   KI-Schlüssel per QR: Weitergeben ohne Einwilligung zeigt den Code und speichert nichts; Empfangen lehnt einen
   Vokabel-Code ab, speichert den Schlüssel für EUrouter und wählt den Dienst aus. App-Sprache umschalten:
   Deutsch → Texte deutsch, English → englisch, „Wie am Gerät“ → keine eigene Sprache mehr gespeichert.
-  Hilt-Testmodule ersetzen DB (in-memory), KI (Fake), die Duell-Suche (im Speicher statt NSD) und den QR-Scanner.
+  Synchronisation: Migration 2 → 3 (eindeutige uids, Daten bleiben); neu einrichten → Wiederherstellungscode →
+  Status; Lernende per Verbindungs-QR-Code von einem „anderen Gerät“ holen (fremder Code abgelehnt, Wörter da).
+  Hilt-Testmodule ersetzen DB (in-memory), KI (Fake), die Duell-Suche (im Speicher statt NSD), den QR-Scanner und
+  den WebDAV-Server (im Speicher).
 - **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.

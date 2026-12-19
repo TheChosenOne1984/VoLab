@@ -59,6 +59,7 @@ class MatchViewModel @Inject constructor(
     private val progress: ProgressRepository,
     private val tts: Speaker,
     private val clock: Clock,
+    private val sync: de.volab.app.domain.sync.SyncScheduler,
 ) : ViewModel() {
     val route = savedStateHandle.toRoute<LearnSessionRoute>()
 
@@ -171,6 +172,7 @@ class MatchViewModel @Inject constructor(
         var reward: RewardUi? = null
         if (sessionId != 0L && correct + wrongItems.size > 0) {
             reviews.finishSession(sessionId, language.learnerId, GameModes.MATCH, startedAt, clock.now(), correct, wrongItems.size)
+            sync.request(language.learnerId)
             reward = progress.rewardAfter(language.learnerId, GameModes.MATCH, correct, wrongItems.size, stickersBefore)
         }
         _ui.value = SessionUi.Summary(correct, wrongItems, reward)

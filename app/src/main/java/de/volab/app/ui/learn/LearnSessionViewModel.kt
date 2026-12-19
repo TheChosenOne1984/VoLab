@@ -124,6 +124,7 @@ class LearnSessionViewModel @Inject constructor(
     private val tts: Speaker,
     private val speech: AnswerListener,
     private val clock: Clock,
+    private val sync: de.volab.app.domain.sync.SyncScheduler,
 ) : ViewModel() {
     val route = savedStateHandle.toRoute<LearnSessionRoute>()
     private val scheduler: SrsScheduler = Sm2Scheduler()
@@ -417,6 +418,7 @@ class LearnSessionViewModel @Inject constructor(
         var reward: RewardUi? = null
         if (sessionId != 0L) {
             reviews.finishSession(sessionId, language.learnerId, answerType.name, startedAt, clock.now(), correct, wrong.size)
+            sync.request(language.learnerId)
             reward = progress.rewardAfter(language.learnerId, answerType.name, correct, wrong.size, stickersBefore, grown)
         }
         _ui.value = SessionUi.Summary(correct, wrong.distinctBy { it.vocab.id }, reward)

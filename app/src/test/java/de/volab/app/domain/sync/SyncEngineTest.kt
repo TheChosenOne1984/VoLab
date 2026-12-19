@@ -1,0 +1,330 @@
+package de.volab.app.domain.sync
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
+import de.volab.app.data.db.Direction
+import de.volab.app.data.db.ReviewStateEntity
+import de.volab.app.data.db.VoLabDatabase
+import de.volab.app.data.repo.Clock
+import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.data.repo.ReviewRepository
+import de.volab.app.data.secure.SecretCipher
+import de.volab.app.data.secure.SecretStore
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+
+/** In-memory WebDAV server shared by the simulated devices. Counts uploads. */
+class FakeWebDavServer {
+    val files = ConcurrentHashMap<String, Pair<ByteArray, String>>()
+    var password = "secret"
+    var puts = 0
+    var offline = false
+    private var version = 0
+
+    val factory = object : WebDavFactory {
+        override fun create(url: String, user: String, password: String, folder: String) = object : WebDav {
+            private fun check() {
+                if (offline) throw SyncError.Network()
+                if (password != this@FakeWebDavServer.password) throw SyncError.Auth()
+            }
+
+            private fun path(name: String) = "$folder/$name"
+
+            override suspend fun list(): List<RemoteFile> {
+                check()
+                if (files.keys.none { it == "$folder/" }) throw SyncError.NotFound()
+                return files.filterKeys { it.startsWith("$folder/") && it != "$folder/" }
+                    .map { (k, v) -> RemoteFile(k.removePrefix("$folder/"), v.second) }
+            }
+
+            override suspend fun get(name: String): ByteArray {
+                check()
+                return files[path(name)]?.first ?: throw SyncError.NotFound()
+            }
+
+            override suspend fun put(name: String, bytes: ByteArray) {
+                check()
+                puts++
+                files[path(name)] = bytes to "\"${++version}\""
+            }
+
+            override suspend fun makeFolder() {
+                check()
+                files.putIfAbsent("$folder/", ByteArray(0) to "")
+            }
+
+            override suspend fun delete(name: String) {
+                check()
+                files.remove(path(name))
+            }
+        }
+    }
+}
+
+@RunWith(AndroidJUnit4::class)
+class SyncEngineTest {
+    @get:Rule val tmp = TemporaryFolder()
+
+    private val server = FakeWebDavServer()
+    private val devices = ArrayList<Device>()
+
+    private val cipher = object : SecretCipher {
+        override fun encrypt(plain: ByteArray, associatedData: ByteArray) = plain.reversedArray()
+
+        override fun decrypt(cipher: ByteArray, associatedData: ByteArray) = cipher.reversedArray()
+
+        override fun destroyKey() = Unit
+    }
+
+    /** Device clocks share one timeline (each tick later than the one before), like real time. */
+    private object Time : Clock {
+        var t = 1_000_000L
+
+        override fun now() = t++
+    }
+
+    inner class Device(name: String) {
+        val db: VoLabDatabase = Room.inMemoryDatabaseBuilder(
+            ApplicationProvider.getApplicationContext<Context>(),
+            VoLabDatabase::class.java,
+        )
+            .allowMainThreadQueries().build()
+        val prefs = ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("sync_$name", Context.MODE_PRIVATE)
+            .also { it.edit().clear().commit() }
+        val secrets = SecretStore(prefs, cipher)
+        val engine = SyncEngine(db, SyncStore(db), secrets, server.factory, ShadowStore(tmp.newFolder(name)), Time)
+        val lib = LibraryRepository(db, Time)
+        val reviews = ReviewRepository(db, Time)
+
+        suspend fun learner() = db.learnerDao().getAll().single()
+
+        suspend fun words(): List<String> = db.learnerDao().getAll().flatMap { l ->
+            db.languageDao().getForLearner(l.id).flatMap { lang -> db.vocabDao().getForLanguage(lang.id) }
+        }.map { "${it.sourceText}=${it.targetText}" }.sorted()
+
+        suspend fun sync() = engine.sync(learner().id).getOrThrow()
+    }
+
+    private fun device(name: String) = Device(name).also { devices += it }
+
+    @After
+    fun tearDown() = devices.forEach { it.db.close() }
+
+    private val url = "https://cloud.example/dav/"
+
+    /** Anna on device A with one language, one lesson and two words; sync set up. Returns A and the recovery code. */
+    private suspend fun setUpA(): Pair<Device, String> {
+        val a = device("A")
+        val anna = a.lib.addLearner("Anna", avatar = 3)
+        a.lib.setOnlineImportAllowed(anna, true)
+        val lang = a.lib.addLanguage(anna, "de", "en", "Englisch")
+        val unit = a.lib.addBatch(lang, "Unit 1")
+        a.lib.addVocab(unit, "Hund", "dog")
+        a.lib.addVocab(unit, "Katze", "cat")
+        val code = a.engine.createNew(anna, url, "anna", "secret").getOrThrow()
+        return a to code
+    }
+
+    private suspend fun join(a: Device, name: String): Device {
+        val b = device(name)
+        b.engine.joinNew(a.engine.target(a.learner().id)!!).getOrThrow()
+        return b
+    }
+
+    @Test
+    fun `a second device gets the learner, and changes travel both ways`() = runBlocking {
+        val (a, _) = setUpA()
+        val b = join(a, "B")
+        assertThat(b.learner().name).isEqualTo("Anna")
+        assertThat(b.learner().avatar).isEqualTo(3)
+        assertThat(b.words()).containsExactly("Hund=dog", "Katze=cat")
+        // Per-device switches stay on their device.
+        assertThat(b.learner().onlineImportAllowed).isFalse()
+
+        val unit = b.db.batchDao().getForLanguage(b.db.languageDao().getForLearner(b.learner().id).single().id).single()
+        b.lib.addVocab(unit.id, "Maus", "mouse")
+        b.lib.renameLearner(b.learner().id, "Anna B.")
+        b.sync()
+        a.sync()
+        assertThat(a.words()).containsExactly("Hund=dog", "Katze=cat", "Maus=mouse")
+        assertThat(a.learner().name).isEqualTo("Anna B.")
+        assertThat(a.learner().onlineImportAllowed).isTrue()
+    }
+
+    @Test
+    fun `deleting wins over a concurrent edit, edits of different fields both stay`() = runBlocking {
+        val (a, _) = setUpA()
+        val b = join(a, "B")
+        val dogA = a.db.vocabDao().getForLanguage(a.db.languageDao().getForLearner(a.learner().id).single().id).first {
+            it.sourceText ==
+                "Hund"
+        }
+        val catB = b.db.vocabDao().getForLanguage(b.db.languageDao().getForLearner(b.learner().id).single().id).first {
+            it.sourceText ==
+                "Katze"
+        }
+        val catA = a.db.vocabDao().getForLanguage(a.db.languageDao().getForLearner(a.learner().id).single().id).first {
+            it.sourceText ==
+                "Katze"
+        }
+        val dogB = b.db.vocabDao().getForLanguage(b.db.languageDao().getForLearner(b.learner().id).single().id).first {
+            it.sourceText ==
+                "Hund"
+        }
+
+        a.lib.deleteVocab(dogA.id)
+        b.lib.updateVocab(dogB.copy(targetText = "doggy"))
+        a.lib.updateVocab(catA.copy(notes = "Haustier"))
+        b.lib.updateVocab(catB.copy(targetText = "kitty"))
+        a.sync()
+        b.sync()
+        a.sync()
+        assertThat(a.words()).containsExactly("Katze=kitty")
+        assertThat(b.words()).containsExactly("Katze=kitty")
+        assertThat(
+            a.db.vocabDao().getForLanguage(a.db.languageDao().getForLearner(a.learner().id).single().id).single().notes,
+        ).isEqualTo("Haustier")
+    }
+
+    @Test
+    fun `the latest review wins and sessions add up`() = runBlocking {
+        val (a, _) = setUpA()
+        val b = join(a, "B")
+        suspend fun Device.dogId() = db.vocabDao().getForLanguage(db.languageDao().getForLearner(learner().id).single().id).first {
+            it.sourceText ==
+                "Hund"
+        }.id
+        a.reviews.save(ReviewStateEntity(a.dogId(), Direction.SRC_TO_TGT, 2.5, 1, 100, 1, 0, 4))
+        a.reviews.startSession(a.learner().id, "learn", 1)
+        b.reviews.save(ReviewStateEntity(b.dogId(), Direction.SRC_TO_TGT, 2.6, 6, 600, 2, 0, 5))
+        b.reviews.startSession(b.learner().id, "learn", 2)
+        a.sync()
+        b.sync()
+        a.sync()
+        for (d in listOf(a, b)) {
+            val state = d.db.reviewDao().getForLearner(d.learner().id).single()
+            assertThat(state.intervalDays).isEqualTo(6)
+            assertThat(d.db.sessionDao().getForLearner(d.learner().id)).hasSize(2)
+        }
+    }
+
+    @Test
+    fun `joining with a learner already on the device merges instead of duplicating`() = runBlocking {
+        val (a, code) = setUpA()
+        val b = device("B")
+        val anna = b.lib.addLearner("Anna")
+        val lang = b.lib.addLanguage(anna, "de", "en", "Englisch")
+        val unit = b.lib.addBatch(lang, "unit 1 ")
+        b.lib.addVocab(unit, "hund", "Dog")
+        b.lib.addVocab(unit, "Vogel", "bird")
+        val parts = RecoveryCode.parse(code)!!
+        b.engine.joinExisting(anna, SyncTarget(url, "anna", "secret", parts.folder, parts.key)).getOrThrow()
+        a.sync()
+        assertThat(a.db.languageDao().getForLearner(a.learner().id)).hasSize(1)
+        assertThat(a.db.batchDao().getForLanguage(a.db.languageDao().getForLearner(a.learner().id).single().id)).hasSize(1)
+        assertThat(a.words()).hasSize(3)
+        assertThat(b.words()).isEqualTo(a.words())
+    }
+
+    @Test
+    fun `three devices end up the same`() = runBlocking {
+        val (a, _) = setUpA()
+        val b = join(a, "B")
+        val c = join(a, "C")
+        for ((i, d) in listOf(a, b, c).withIndex()) {
+            val unit = d.db.batchDao().getForLanguage(d.db.languageDao().getForLearner(d.learner().id).single().id).single()
+            d.lib.addVocab(unit.id, "Wort$i", "word$i")
+        }
+        repeat(2) { listOf(a, b, c).forEach { it.sync() } }
+        assertThat(a.words()).hasSize(5)
+        assertThat(b.words()).isEqualTo(a.words())
+        assertThat(c.words()).isEqualTo(a.words())
+    }
+
+    @Test
+    fun `nothing changed, nothing uploaded`() = runBlocking {
+        val (a, _) = setUpA()
+        a.sync()
+        val before = server.puts
+        a.sync()
+        assertThat(server.puts).isEqualTo(before)
+    }
+
+    @Test
+    fun `wrong key, wrong password and no network give clear errors and save nothing`() = runBlocking {
+        val (a, _) = setUpA()
+        val target = a.engine.target(a.learner().id)!!
+        val b = device("B")
+        assertThat(b.engine.joinNew(target.copy(key = SyncFiles.newKey())).exceptionOrNull()).isInstanceOf(SyncError.WrongKey::class.java)
+        assertThat(b.engine.joinNew(target.copy(password = "nope")).exceptionOrNull()).isInstanceOf(SyncError.Auth::class.java)
+        assertThat(b.engine.joinNew(target.copy(folder = "VoLab-AAAAAAAA")).exceptionOrNull()).isInstanceOf(SyncError.NotFound::class.java)
+        assertThat(
+            b.engine.joinNew(target.copy(url = "http://cloud.example/")).exceptionOrNull(),
+        ).isInstanceOf(SyncError.Address::class.java)
+        assertThat(b.db.learnerDao().getAll()).isEmpty()
+        assertThat(b.secrets.syncSecretLearners()).isEmpty()
+
+        server.offline = true
+        assertThat(a.engine.sync(a.learner().id).exceptionOrNull()).isInstanceOf(SyncError.Network::class.java)
+        assertThat(a.db.syncDao().account(a.learner().id)!!.lastError).isEqualTo("network")
+        server.offline = false
+        a.sync()
+        assertThat(a.db.syncDao().account(a.learner().id)!!.lastError).isNull()
+    }
+
+    @Test
+    fun `the same learner cannot be brought to a device twice`() = runBlocking {
+        val (a, _) = setUpA()
+        val b = join(a, "B")
+        assertThat(b.engine.joinNew(a.engine.target(a.learner().id)!!).exceptionOrNull()).isInstanceOf(SyncError.AlreadyHere::class.java)
+        assertThat(b.db.learnerDao().getAll()).hasSize(1)
+    }
+
+    @Test
+    fun `uploaded files hold no login, key or per-device data`() = runBlocking {
+        val (a, _) = setUpA()
+        val target = a.engine.target(a.learner().id)!!
+        val file = server.files.entries.single { it.key.endsWith(SyncFiles.EXT) }
+        val plain = SyncFiles.decode(target.key, file.key.substringAfterLast('/'), file.value.first)
+        val json = kotlinx.serialization.json.Json.encodeToString(SyncFiles.Payload.serializer(), plain)
+        assertThat(json).contains("Hund")
+        assertThat(json).doesNotContain("secret")
+        assertThat(json).doesNotContain("onlineImport")
+        assertThat(json).doesNotContain("importEnabled")
+        assertThat(json).doesNotContain(java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(target.key))
+        assertThat(String(file.value.first, Charsets.ISO_8859_1)).doesNotContain("Hund")
+    }
+
+    @Test
+    fun `stop removes login, key, shadow and this device's file, keeps the data`() = runBlocking {
+        val (a, _) = setUpA()
+        val b = join(a, "B")
+        val bFile = b.db.syncDao().account(b.learner().id)!!.deviceFile
+        assertThat(server.files.keys.any { it.endsWith(bFile) }).isTrue()
+        b.engine.stop(b.learner().id)
+        assertThat(server.files.keys.none { it.endsWith(bFile) }).isTrue()
+        assertThat(b.db.syncDao().accounts()).isEmpty()
+        assertThat(b.secrets.syncSecretLearners()).isEmpty()
+        assertThat(b.words()).hasSize(2)
+        // A keeps working with its own file.
+        a.sync()
+        assertThat(a.words()).hasSize(2)
+    }
+
+    @Test
+    fun `deleted learner leaves no secrets behind after cleanup`() = runBlocking {
+        val (a, _) = setUpA()
+        a.lib.deleteLearner(a.learner().id)
+        assertThat(a.secrets.syncSecretLearners()).isNotEmpty()
+        a.engine.purgeOrphans()
+        assertThat(a.secrets.syncSecretLearners()).isEmpty()
+    }
+}

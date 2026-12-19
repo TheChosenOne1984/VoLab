@@ -8,31 +8,26 @@ import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
 
 @Singleton
-class ReviewRepository @Inject constructor(db: VoLabDatabase) {
+class ReviewRepository @Inject constructor(db: VoLabDatabase, private val clock: Clock) {
     private val reviews = db.reviewDao()
     private val sessions = db.sessionDao()
 
     suspend fun statesFor(vocabIds: List<Long>): List<ReviewStateEntity> = vocabIds.chunked(500).flatMap { reviews.getFor(it) }
 
-    suspend fun save(state: ReviewStateEntity) = reviews.upsert(state)
+    suspend fun save(state: ReviewStateEntity) = reviews.upsert(state.copy(updatedAt = clock.now()))
 
     fun observeDueCount(languageId: Long, now: Long): Flow<Int> = reviews.observeDueCount(languageId, now)
 
     suspend fun startSession(learnerId: Long, mode: String, startedAt: Long): Long =
-        sessions.insert(SessionEntity(learnerId = learnerId, mode = mode, startedAt = startedAt))
+        sessions.insert(SessionEntity(learnerId = learnerId, mode = mode, startedAt = startedAt, updatedAt = clock.now()))
 
-    suspend fun finishSession(id: Long, learnerId: Long, mode: String, startedAt: Long, endedAt: Long, correct: Int, wrong: Int) =
+    /** Keeps the session's sync id (the row is read and copied, not rebuilt). */
+    suspend fun finishSession(id: Long, learnerId: Long, mode: String, startedAt: Long, endedAt: Long, correct: Int, wrong: Int) {
+        val base = sessions.get(id) ?: SessionEntity(id = id, learnerId = learnerId, mode = mode, startedAt = startedAt)
         sessions.update(
-            SessionEntity(
-                id = id,
-                learnerId = learnerId,
-                mode = mode,
-                startedAt = startedAt,
-                endedAt = endedAt,
-                correct = correct,
-                wrong = wrong,
-            ),
+            base.copy(mode = mode, startedAt = startedAt, endedAt = endedAt, correct = correct, wrong = wrong, updatedAt = clock.now()),
         )
+    }
 
     fun observeRecentSessions(learnerId: Long): Flow<List<SessionEntity>> = sessions.observeRecent(learnerId)
 }
