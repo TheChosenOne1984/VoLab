@@ -147,6 +147,10 @@ Was die automatischen Tests nicht abdecken:
     Thema „Schule“ → Hinweis zeigt genau die vier Angaben → „Vorschläge holen“ → Prüfen → Speichern (neue Liste
     „Schule“). Dann: Thema „Zoo Tiere“ (abgelehnt: ein Wort), ein unpassendes Thema (keine Wörter, Hinweis), 100 Wörter
     (dauert länger). Auf dem Pixel zusätzlich „Offline“ (KI auf dem Gerät): Fortschritt „x von n Wörtern“.
+13. **KI-Schlüssel per QR-Code:** Handy → Einstellungen → KI → „Schlüssel als QR-Code zeigen“ → Schlüssel einfügen →
+    QR-Code. Bildschirmfoto versuchen (muss gesperrt sein). Tablet → Einstellungen → KI → „Schlüssel per QR-Code
+    holen“ → scannen → Anfang/Ende stimmen → speichern → „Verbindung testen“. Außerdem: Code läuft nach 60 s ab;
+    App in den Hintergrund → Code weg; Vokabel-Code scannen → „Das ist kein Schlüssel-Code“.
 
 ## Projektstruktur
 

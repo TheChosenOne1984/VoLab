@@ -25,6 +25,8 @@ import de.volab.app.ui.learn.LearnSetupScreen
 import de.volab.app.ui.library.LanguageScreen
 import de.volab.app.ui.library.LearnerScreen
 import de.volab.app.ui.onboarding.OnboardingScreen
+import de.volab.app.ui.parent.KeyGiveScreen
+import de.volab.app.ui.parent.KeyReceiveScreen
 import de.volab.app.ui.parent.ParentAboutScreen
 import de.volab.app.ui.parent.ParentAiScreen
 import de.volab.app.ui.parent.ParentDataScreen
@@ -134,7 +136,17 @@ fun VoLabNavHost() {
             ParentLearnersScreen(onBack = { nav.popBackStack() })
         }
         parentDestination<ParentProviderRoute>(nav, ::closeParent) {
-            ParentAiScreen(onBack = { nav.popBackStack() })
+            ParentAiScreen(
+                onBack = { nav.popBackStack() },
+                onGiveKey = { nav.navigate(ParentKeyGiveRoute) },
+                onReceiveKey = { nav.navigate(ParentKeyReceiveRoute) },
+            )
+        }
+        parentDestination<ParentKeyGiveRoute>(nav, ::closeParent) {
+            KeyGiveScreen(onBack = { nav.popBackStack() })
+        }
+        parentDestination<ParentKeyReceiveRoute>(nav, ::closeParent) {
+            KeyReceiveScreen(onBack = { nav.popBackStack() })
         }
         parentDestination<ParentPrivacyRoute>(nav, ::closeParent) {
             ParentPrivacyScreen(onBack = { nav.popBackStack() })

@@ -21,6 +21,8 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.KeyOff
+import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -67,6 +69,7 @@ import de.volab.app.data.settings.ProviderConfig
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.domain.ai.AiApps
 import de.volab.app.domain.ai.BaseUrlPolicy
+import de.volab.app.domain.ai.KeyTransfer
 import de.volab.app.domain.ai.VocabExtractor
 import de.volab.app.domain.offline.OnDeviceAiStatus
 import de.volab.app.domain.offline.OnDeviceLlm
@@ -179,7 +182,12 @@ class ParentAiViewModel @Inject constructor(
 }
 
 @Composable
-fun ParentAiScreen(onBack: () -> Unit, vm: ParentAiViewModel = hiltViewModel()) {
+fun ParentAiScreen(
+    onBack: () -> Unit,
+    onGiveKey: () -> Unit = {},
+    onReceiveKey: () -> Unit = {},
+    vm: ParentAiViewModel = hiltViewModel(),
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     val test by vm.test.collectAsStateWithLifecycle()
     val onDeviceStatus by vm.onDeviceStatus.collectAsStateWithLifecycle()
@@ -223,6 +231,7 @@ fun ParentAiScreen(onBack: () -> Unit, vm: ParentAiViewModel = hiltViewModel()) 
                             hasKey = profile in st.withKey,
                             test = test,
                             onSaveKey = { vm.saveKey(profile, it) },
+                            onReceiveKey = onReceiveKey,
                             onDeleteKey = { vm.deleteKey(profile) },
                             onTest = vm::runTest,
                             onSaveConfig = { vm.saveConfig(profile, it) },
@@ -233,6 +242,10 @@ fun ParentAiScreen(onBack: () -> Unit, vm: ParentAiViewModel = hiltViewModel()) 
                 OutlinedButton(onClick = { confirmOff = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.ai_turn_off))
                 }
+            }
+            if (Features.ONLINE_AI) {
+                HorizontalDivider()
+                KeyTransferSection(onGive = onGiveKey)
             }
         }
     }
@@ -298,15 +311,7 @@ private fun ModeOption(value: PrivacyMode, selected: PrivacyMode, title: Int, de
 }
 
 @Composable
-private fun AiProfile.label(): String = stringResource(
-    when (this) {
-        AiProfile.OPENROUTER -> R.string.provider_preset_openrouter
-        AiProfile.EUROUTER -> R.string.provider_preset_eurouter
-        AiProfile.OPENAI -> R.string.provider_preset_openai
-        AiProfile.CUSTOM -> R.string.provider_preset_custom
-        AiProfile.APP -> R.string.provider_preset_app
-    },
-)
+private fun AiProfile.label(): String = serviceLabel()
 
 private fun AiProfile.descRes() = when (this) {
     AiProfile.OPENROUTER -> R.string.ai_service_desc_openrouter
@@ -409,6 +414,7 @@ private fun ServiceCard(
     hasKey: Boolean,
     test: TestState,
     onSaveKey: (String) -> Unit,
+    onReceiveKey: () -> Unit,
     onDeleteKey: () -> Unit,
     onTest: () -> Unit,
     onSaveConfig: (ProviderConfig) -> Unit,
@@ -445,7 +451,7 @@ private fun ServiceCard(
                 }
             }
             HorizontalDivider()
-            KeySection(profile, config, hasKey, onSave = onSaveKey, onDelete = onDeleteKey)
+            KeySection(profile, config, hasKey, onSave = onSaveKey, onDelete = onDeleteKey, onReceive = onReceiveKey)
             HorizontalDivider()
             TestSection(test, enabled = hasKey || !profile.keyRequired, onTest = onTest)
             HorizontalDivider()
@@ -455,7 +461,14 @@ private fun ServiceCard(
 }
 
 @Composable
-private fun KeySection(profile: AiProfile, config: ProviderConfig, hasKey: Boolean, onSave: (String) -> Unit, onDelete: () -> Unit) {
+private fun KeySection(
+    profile: AiProfile,
+    config: ProviderConfig,
+    hasKey: Boolean,
+    onSave: (String) -> Unit,
+    onDelete: () -> Unit,
+    onReceive: () -> Unit,
+) {
     var key by rememberSaveable { mutableStateOf("") }
     var replacing by rememberSaveable { mutableStateOf(false) }
     Text(stringResource(R.string.key_title_for, profile.label()), style = MaterialTheme.typography.titleMedium)
@@ -508,6 +521,30 @@ private fun KeySection(profile: AiProfile, config: ProviderConfig, hasKey: Boole
             ) { Text(stringResource(R.string.key_save)) }
             if (replacing) TextButton(onClick = { replacing = false }) { Text(stringResource(R.string.action_cancel)) }
         }
+        if (profile in KeyTransfer.profiles) {
+            OutlinedButton(onClick = onReceive, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.QrCodeScanner, contentDescription = null)
+                Spacer(Modifier.size(8.dp))
+                Text(stringResource(R.string.key_receive_button))
+            }
+        }
+    }
+    if (profile in KeyTransfer.profiles) LimitTip()
+}
+
+/** Pass a key from phone to phone by QR code, so nobody types it on a child's device. */
+@Composable
+private fun KeyTransferSection(onGive: () -> Unit) {
+    SectionTitle(stringResource(R.string.key_transfer_title), Modifier.padding(0.dp))
+    Text(
+        stringResource(R.string.key_transfer_text),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedButton(onClick = onGive, modifier = Modifier.fillMaxWidth()) {
+        Icon(Icons.Filled.QrCode, contentDescription = null)
+        Spacer(Modifier.size(8.dp))
+        Text(stringResource(R.string.key_give_button))
     }
 }
 

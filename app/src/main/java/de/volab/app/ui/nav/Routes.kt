@@ -91,3 +91,11 @@ fun String.toIdList(): List<Long> = split(',').mapNotNull { it.trim().toLongOrNu
 
 @Serializable
 object ParentLearningRoute
+
+/** Show an AI key as a QR code for another device (parent's phone). */
+@Serializable
+object ParentKeyGiveRoute
+
+/** Scan an AI key from another device's QR code. */
+@Serializable
+object ParentKeyReceiveRoute

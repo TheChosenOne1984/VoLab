@@ -67,8 +67,44 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
     gerenderten Codes im Unit-Test zurück), die Kamera nicht. Bitte einmal Handy → Tablet und Tablet → Handy
     probieren, auch mit vielen Wörtern (mehrere Codes). Liest das Tablet die dichten Codes schlecht, mache ich die
     Codes kleiner (weniger Zeichen pro Code, dafür mehr Codes) – eine Zahl in `QrTransfer.CHUNK`.
+12. **KI-Schlüssel per QR-Code: bewusste Ausnahme von „der Schlüssel wird nie exportiert“** (von Kai freigegeben,
+    Dez. 2026). Der *gespeicherte* Schlüssel verlässt das Gerät weiterhin nie: Die Weitergabe-Seite liest ihn nicht,
+    sie zeigt nur einen Schlüssel, den die Eltern dort gerade einfügen. Details im Abschnitt „KI-Schlüssel per
+    QR-Code“. Bitte einmal echt testen (Handy zeigt, Tablet scannt).
 
 ---
+
+## KI-Schlüssel per QR-Code (Dez. 2026)
+
+Kai: „Was auch immer nervig ist, den API key für ein KI model auf einem Kinderhandy einzugeben. […] Wie könnte man den
+API key sicher und komfortabel übertragen?“ Vorschlag QR-Code mit Schutzmaßnahmen → „Ja, baue es so bitte.“
+
+- **Ablauf:** Eltern-Handy → Einstellungen (PIN) → KI → „Schlüssel als QR-Code zeigen“ → Dienst wählen, Schlüssel
+  einfügen (z. B. aus dem Passwortmanager) → ein QR-Code. Kinder-Gerät → Einstellungen → KI → beim Dienst
+  „Schlüssel per QR-Code holen“ → scannen → Dienst und Anfang/Ende des Schlüssels (`sk-or-…a3F9`) werden gezeigt →
+  „Schlüssel speichern“. Der Dienst aus dem Code wird gleich ausgewählt.
+- **Eingefügt statt gespeichert:** Die Weitergabe-Seite liest nie einen in VoLab gespeicherten Schlüssel. So bleibt
+  die Regel „der gespeicherte Schlüssel wird nie exportiert“ wahr, und das Eltern-Handy braucht weder Einwilligung
+  noch eigenen Schlüssel. Verworfen: „gespeicherten Schlüssel zeigen“ – dann könnte jeder mit der PIN den Schlüssel
+  vom Kinder-Gerät abgreifen.
+- **Nur kurz sichtbar:** Der Schlüssel liegt nur im Speicher (`remember`, nicht `rememberSaveable`, damit er nicht im
+  gesicherten Zustand der Activity landet). Er wird verworfen nach 60 Sekunden, bei „Fertig“/„Abbrechen“, wenn die
+  App in den Hintergrund geht und beim Verlassen der Seite. `FLAG_SECURE` sperrt Bildschirmfotos, Aufnahmen und die
+  Vorschau in „Zuletzt verwendet“. Kein „Als Bild teilen“.
+- **Format `VLKEY1:<DIENST>:<schlüssel>`, unverschlüsselt.** Nur Dienste, die einen Schlüssel brauchen (OpenRouter,
+  EUrouter, OpenAI); „Eigener Server“ hat Adresse statt Pflicht-Schlüssel und wird weiter von Hand eingerichtet.
+  Schlüssel: 8–512 druckbare ASCII-Zeichen. Eigener Präfix: Der Vokabel-Scanner lehnt Schlüssel-Codes ab und
+  umgekehrt (Unit-Test). Verworfen: Verschlüsselung mit einem Code, den man am Kinder-Gerät abtippt – ein kurzer Code
+  ist offline schnell erraten, ein langer macht das Abtippen wieder nötig. Restrisiko (jemand fotografiert den Code
+  in den 60 Sekunden) steht unter „Mehr“ auf der Seite.
+- **Wichtigster Schutz: Ausgabelimit.** Bei der Schlüssel-Eingabe und auf der Weitergabe-Seite steht der Tipp, pro
+  Gerät einen eigenen Schlüssel mit Ausgabelimit anzulegen. Geht er verloren, kostet das höchstens das Limit, und
+  man sperrt nur ihn.
+- **Verworfen:** OpenRouter-Anmeldung in der App (OAuth/PKCE) – man müsste sich auf dem Kinder-Gerät anmelden (dasselbe
+  Passwort-Problem) und es gäbe es nur für OpenRouter. Übertragung im WLAN – für einen einmaligen Vorgang zu viel
+  Aufwand. Quick Share (Text ans andere Gerät, dann einfügen) geht schon heute ohne neue Funktion.
+- **Nur `full`:** Die `offline`-Variante hat keine Online-KI und zeigt die Funktion nicht. Keine neue Berechtigung,
+  keine neue Bibliothek (Kamera-Scanner und QR-Erzeugung vom Teilen).
 
 ## KI-Vorschläge: Übungswörter für Klasse und Thema (Dez. 2026)
 
@@ -745,7 +781,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (250 `full`, 229 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (263 `full`, 241 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
@@ -762,7 +798,9 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Themen-Regeln (ein Wort, Länge, nur Buchstaben, Anweisungsversuch), feste Anweisung, Filter (Sperrliste ganze Wörter,
   Doppelte, Ziffern/Links, Obergrenze), Runden auf dem Gerät (10er-Schritte, Abbruch ohne Neues, kaputte Antworten)
   und die Online-Anfrage (nur Anweisung + vier Werte, strukturierte Ausgabe, Privatsphäre-Weiterleitung).
-- **Instrumentierte Tests (51):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  KI-Schlüssel per QR: Hin und zurück, nur Dienste mit Schlüssel, kaputte/fremde Codes, Vokabel- und
+  Schlüssel-Codes getrennt, Maskierung (auch `toString` verrät den Schlüssel nicht).
+- **Instrumentierte Tests (53):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
@@ -781,6 +819,8 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   lesen“ (Foto-Auswahl gestubbt, echte PNGs, echtes ML Kit, gespeichert). KI-Vorschläge mit Fake-KI auf dem Gerät:
   Thema mit Leerzeichen abgelehnt, zu lang abgelehnt (nichts gesendet), feste Anweisung mit Klasse und Thema
   übergeben, Schimpfwort herausgefiltert, vorhandenes Wort markiert, Speichern in neue Liste „Bauernhof“.
+  KI-Schlüssel per QR: Weitergeben ohne Einwilligung zeigt den Code und speichert nichts; Empfangen lehnt einen
+  Vokabel-Code ab, speichert den Schlüssel für EUrouter und wählt den Dienst aus.
   Hilt-Testmodule ersetzen DB (in-memory), KI (Fake), die Duell-Suche (im Speicher statt NSD) und den QR-Scanner.
 - **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe
   README.
