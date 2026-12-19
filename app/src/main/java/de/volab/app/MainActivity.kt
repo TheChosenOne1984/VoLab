@@ -4,6 +4,12 @@ import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
 import dagger.hilt.android.AndroidEntryPoint
 import de.volab.app.ui.common.AppLanguage
 import de.volab.app.ui.nav.VoLabNavHost
@@ -21,7 +27,12 @@ class MainActivity : AppCompatActivity() {
         AppLanguage.update(resources)
         setContent {
             VoLabTheme {
-                VoLabNavHost()
+                // Edge-to-edge: Android no longer shrinks the window for the keyboard (adjustResize has no effect),
+                // so every screen gets the keyboard's height as bottom padding here. Scrollable screens then scroll
+                // the focused field into view; the navigation-bar inset inside is not added twice.
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding()) {
+                    VoLabNavHost()
+                }
             }
         }
     }

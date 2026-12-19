@@ -455,8 +455,14 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 - **Ein Gradle-Modul (`app`).** Paketstruktur `data/ domain/ privacy/ ui/ di/` trennt die Schichten. Mehrere Module
   lohnen sich erst bei mehreren Apps oder sehr langen Buildzeiten. Verworfen: Feature-Module (mehr Build-Konfiguration
   ohne echten Nutzen in dieser Größe).
-- **Single-Activity, MVVM, StateFlow, Hilt** – wie vorgegeben. `MainActivity` ist eine `FragmentActivity`, weil
-  `BiometricPrompt` eine braucht.
+- **Single-Activity, MVVM, StateFlow, Hilt** – wie vorgegeben. `MainActivity` ist eine `AppCompatActivity` (also auch
+  die `FragmentActivity`, die `BiometricPrompt` braucht; AppCompat für die App-Sprache).
+- **Tastatur: `imePadding()` einmal um die ganze App** (Dez. 2026, Kai: „die Tastatur hat den Bildschirm verdeckt ohne
+  dass ich scrollen konnte“). Die App zeichnet randlos (`enableEdgeToEdge`); dann verkleinert Android das Fenster für
+  die Tastatur nicht mehr, `adjustResize` allein wirkt nicht. Die Tastaturhöhe wird deshalb in `MainActivity` als
+  Abstand unten gesetzt; scrollbare Bildschirme holen das Eingabefeld dann selbst ins Bild, und der Abstand der
+  Navigationsleiste wird nicht doppelt gezählt. Verworfen: `imePadding` pro Bildschirm (leicht zu vergessen). Geprüft
+  mit Bildschirmfotos bei offener Tastatur (KI-Schlüssel, KI-Vorschläge, Antwort tippen).
 - **Typsichere Navigation** (Navigation Compose 2.10, `@Serializable`-Routen). Alle Elternbildschirme laufen über einen
   gemeinsamen `ParentGate`-Wrapper; so kann kein Elternbildschirm versehentlich ungeschützt erreichbar sein.
 - **compileSdk 37.2.** Compose 1.13 (BOM 2026.12) verlangt mindestens 37.1. targetSdk 37, minSdk 26.
