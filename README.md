@@ -158,7 +158,8 @@ Was die automatischen Tests nicht abdecken:
     zeigt dieselbe Wahl.
 15. **Synchronisation** (braucht einen echten WebDAV-Zugang, am besten Nextcloud mit App-Passwort; IServ wenn
     vorhanden): Handy → Einstellungen → Lernende → bei einer Person „Einrichten“ → „Neu einrichten“ → Adresse
-    (Nextcloud: `https://…/remote.php/dav/files/NAME/`), Benutzer, App-Passwort → Wiederherstellungscode erscheint
+    (Nextcloud: `https://…/remote.php/dav/files/NAME/`, IServ: `https://webdav.SCHULE.de/Home/`), Benutzer,
+    App-Passwort → Wiederherstellungscode erscheint
     (Bildschirmfoto muss gesperrt sein). Im Speicher liegt jetzt ein Ordner `VoLab-…` mit einer `.vls`-Datei (nicht
     lesbar). Tablet → Lernende → „Lernende von anderem Gerät holen“ → „Mit QR-Code verbinden“ → Handy: „Gerät
     verbinden (QR-Code)“ → scannen → „Verbinden“ → Person mit allen Wörtern da. Dann: auf dem Tablet ein Wort
@@ -169,6 +170,8 @@ Was die automatischen Tests nicht abdecken:
     Sicherung: Handy → Daten → exportieren → „Alle Daten löschen“ → Sicherung einlesen → bei der Person steht
     „Synchronisation: neu verbinden“ → „Synchronisation wiederherstellen“ → Adresse und Benutzer stehen schon da →
     Passwort und Wiederherstellungscode eingeben → verbunden, keine doppelten Wörter.
+    Falsche Adressen: `https://SCHULE.de/iserv/` → „kein WebDAV-Ordner“; `https://webdav.SCHULE.de/` → Vorschläge
+    „Home“/„Groups“ → antippen → „Verbinden“ klappt.
 
 ## Projektstruktur
 

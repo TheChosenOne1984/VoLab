@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Before
@@ -24,7 +23,7 @@ class OkHttpWebDavTest {
     fun tearDown() = server.close()
 
     private fun dav(base: String = server.url("/dav/files/anna/").toString()) =
-        OkHttpWebDav(base, "anna", "pä55", "VoLab-ABCDEFGH", OkHttpClient())
+        OkHttpWebDav(base, "anna", "pä55", "VoLab-ABCDEFGH", OkHttpWebDav.defaultClient())
 
     private fun response(code: Int, body: String = "") = MockResponse.Builder().code(code).body(body).build()
 
@@ -104,5 +103,35 @@ class OkHttpWebDavTest {
         assertThrows(SyncError.Network::class.java) {
             kotlinx.coroutines.runBlocking { dav("http://localhost:$port/dav/").list() }
         }
+    }
+
+    @Test
+    fun `a redirect to a login page is not followed and reported as not WebDAV`() = runTest {
+        server.enqueue(MockResponse.Builder().code(302).addHeader("Location", "/iserv/auth/login").build())
+        assertThrows(SyncError.NotWebDav::class.java) { kotlinx.coroutines.runBlocking { dav().list() } }
+        assertThat(server.requestCount).isEqualTo(1)
+        server.enqueue(response(200, "<html>login</html>"))
+        assertThrows(SyncError.NotWebDav::class.java) { kotlinx.coroutines.runBlocking { dav().list() } }
+    }
+
+    @Test
+    fun `subfolders of the entered address, without itself and hidden ones`() = runTest {
+        server.enqueue(
+            response(
+                207,
+                """<?xml version="1.0"?>
+                <d:multistatus xmlns:d="DAV:">
+                  <d:response><d:href>/dav/files/anna/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response>
+                  <d:response><d:href>/dav/files/anna/Home/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response>
+                  <d:response><d:href>https://x.example/dav/files/anna/Eigene%20Dateien/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response>
+                  <d:response><d:href>/dav/files/anna/.trash/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response>
+                  <d:response><d:href>/dav/files/anna/notes.txt</d:href><d:propstat><d:prop><d:resourcetype/></d:prop></d:propstat></d:response>
+                </d:multistatus>""",
+            ),
+        )
+        assertThat(dav().subfolders()).containsExactly("Home", "Eigene Dateien").inOrder()
+        val req = server.takeRequest()
+        assertThat(req.method).isEqualTo("PROPFIND")
+        assertThat(req.url.encodedPath).isEqualTo("/dav/files/anna/")
     }
 }

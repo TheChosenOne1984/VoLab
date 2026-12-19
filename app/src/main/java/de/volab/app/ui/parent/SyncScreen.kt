@@ -137,10 +137,15 @@ class SyncViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
+    /** Subfolders of the entered address, when the folder could not be made or found there (see [SyncError.ChooseFolder]). */
+    private val _folders = MutableStateFlow<List<String>>(emptyList())
+    val folders: StateFlow<List<String>> = _folders
+
     private var pending: SyncTarget? = null
 
     fun go(step: SyncStep) {
         _error.value = null
+        _folders.value = emptyList()
         if (step !is SyncStep.Confirm) pending = null
         _step.value = step
     }
@@ -201,12 +206,16 @@ class SyncViewModel @Inject constructor(
         if (_busy.value) return@launch
         _busy.value = true
         _error.value = null
+        _folders.value = emptyList()
         block()
             .onSuccess {
                 pending = null
                 _step.value = it
             }
-            .onFailure { _error.value = (it as? SyncError)?.code ?: SyncError.Network().code }
+            .onFailure {
+                _error.value = (it as? SyncError)?.code ?: SyncError.Network().code
+                _folders.value = (it as? SyncError.ChooseFolder)?.folders.orEmpty()
+            }
         _busy.value = false
     }
 
@@ -233,6 +242,8 @@ fun syncErrorText(code: String): String = when {
             "already_here" -> R.string.sync_err_already_here
             "setup" -> R.string.sync_err_setup
             "busy" -> R.string.sync_err_busy
+            "not_webdav" -> R.string.sync_err_not_webdav
+            "choose_folder" -> R.string.sync_err_choose_folder
             else -> R.string.sync_err_network
         },
     )
@@ -388,6 +399,17 @@ private fun SyncForm(vm: SyncViewModel, withCode: Boolean, learner: LearnerEntit
         )
     }
     ErrorLine(vm)
+    val folders by vm.folders.collectAsStateWithLifecycle()
+    if (folders.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            folders.forEach { name ->
+                OutlinedButton(
+                    onClick = { url = url.trimEnd('/') + "/" + name + "/" },
+                    modifier = Modifier.fillMaxWidth().testTag("sync_folder_$name"),
+                ) { Text(stringResource(R.string.sync_use_folder, name)) }
+            }
+        }
+    }
     if (busy) Working()
     Button(
         onClick = { if (withCode) vm.connectWithCode(url, user, password, code) else vm.create(url, user, password) },

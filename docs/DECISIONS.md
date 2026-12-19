@@ -152,6 +152,14 @@ synchronisiert.“ Rückfragen (Verschlüsselung Pflicht? Die zuletzt gelernte W
   zwischen einem Finder und allen künftigen Lerndaten. Das Feld ist optional, ältere VoLab-Versionen ignorieren es,
   daher kein neues Sicherungs-Schema. Unplausible Einträge (http außerhalb des Heimnetzes, fremder Ordnername)
   werden beim Einlesen verworfen. Eine Person, die auf dem Gerät schon synchronisiert, behält ihre Verbindung.
+- **Falsche Adresse verständlich melden (nach Kais IServ-Test).** `https://SCHULE/iserv/webdav/Files` leitete auf
+  die Anmeldeseite um; OkHttp folgte, und die Seite meldete sich als „Passwort falsch“. Jetzt folgt der WebDAV-Client
+  keiner Umleitung mehr: eine Umleitung oder eine normale Webseite (200 statt 207 auf PROPFIND) heißt „Unter dieser
+  Adresse ist kein WebDAV-Ordner“. IServ-WebDAV liegt laut Doku und Test unter `https://webdav.SCHULE.de/` (oder
+  `https://SCHULE.de/webdav/`), mit den Ordnern „Home“ und „Groups“; das Beispiel im Formular zeigt jetzt
+  `https://webdav.SCHULE.de/Home/`. Lässt sich unter der Adresse kein Ordner anlegen oder finden, listet VoLab deren
+  Unterordner und bietet sie als „Ordner „Home“ verwenden“ an. Nach `MKCOL` prüft VoLab zusätzlich, ob der Ordner
+  wirklich da ist (manche Server melden „gibt es schon“, wo man nichts anlegen darf).
 - **Verworfen:** eine gemeinsame Datei für alle Geräte (Überschreiben bei gleichzeitigem Abgleich, ETag-Sperren
   funktionieren nicht überall); Sicherungs-ZIP hochladen (kein echtes Zusammenführen); Verschlüsselung mit einem
   Passwort statt Zufallsschlüssel (schwache Passwörter wären offline zu erraten).
@@ -904,7 +912,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (301 `full`, 273 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (304 `full`, 274 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
@@ -932,7 +940,8 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   gegen Bearbeiten, neueste Wiederholung, Zusammenlegen beim Verbinden, drei Geräte gleich, kein Upload ohne
   Änderung, Fehler (Schlüssel, Passwort, Ordner, http, kein Netz) ohne Reste, dieselbe Person nicht doppelt, keine
   Geheimnisse und keine Geräte-Schalter in den Dateien, Beenden; WebDAV-Client gegen MockWebServer (PROPFIND,
-  Anmeldung, Fehlercodes, kaputtes XML, http außerhalb des Heimnetzes, `../`). Sicherung: Sync-Adresse, Benutzer und
+  Anmeldung, Fehlercodes, kaputtes XML, http außerhalb des Heimnetzes, `../`, Umleitung auf eine Anmeldeseite wird nicht verfolgt, Unterordner-Liste),
+  IServ-ähnlicher Server (Unterordner werden vorgeschlagen, der gewählte funktioniert). Sicherung: Sync-Adresse, Benutzer und
   Ordner reisen mit (nie Passwort/Schlüssel), werden zum Hinweis, unplausible Einträge verworfen; Wiederherstellen
   mit Code nach Sicherung ohne Doppelte, gescheitertes Wiederherstellen behält den Hinweis.
 - **Instrumentierte Tests (59):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,

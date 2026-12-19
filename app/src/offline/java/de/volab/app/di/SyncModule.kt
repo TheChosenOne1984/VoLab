@@ -24,6 +24,8 @@ class NoWebDavFactory @Inject constructor() : WebDavFactory {
         override suspend fun makeFolder() = throw SyncError.Network()
 
         override suspend fun delete(name: String) = throw SyncError.Network()
+
+        override suspend fun subfolders(): List<String> = throw SyncError.Network()
     }
 }
 

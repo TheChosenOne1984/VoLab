@@ -846,7 +846,7 @@
     <string name="sync_with_code_desc">If no other device is at hand: enter the login and the recovery code.</string>
     <string name="sync_merge_hint">The data of %1$s on this device and the data already synced are merged. Matching languages, lists and words are not added twice.</string>
     <string name="sync_url">WebDAV address</string>
-    <string name="sync_url_hint">e.g. https://cloud.example.com/remote.php/dav/files/NAME/ (Nextcloud) or https://SCHOOL.de/webdav/Files/ (IServ). VoLab creates a folder “VoLab-…” in it.</string>
+    <string name="sync_url_hint">e.g. https://cloud.example.com/remote.php/dav/files/NAME/ (Nextcloud) or https://webdav.SCHOOL.de/Home/ (IServ). VoLab creates a folder “VoLab-…” in it.</string>
     <string name="sync_user">User name</string>
     <string name="sync_password">Password or app password</string>
     <string name="sync_code">Recovery code</string>
@@ -887,6 +887,9 @@
     <string name="sync_err_empty">There is no VoLab data in this folder.</string>
     <string name="sync_err_already_here">This learner is already on this device.</string>
     <string name="sync_err_setup">Login data is missing. Stop sync and set it up again.</string>
+    <string name="sync_err_not_webdav">There is no WebDAV folder at this address (it leads e.g. to a login page). With IServ: https://webdav.SCHOOL.de/Home/</string>
+    <string name="sync_err_choose_folder">VoLab cannot create or find a folder here. Choose a subfolder, then tap “Connect”:</string>
+    <string name="sync_use_folder">Use folder “%1$s”</string>
     <string name="sync_err_busy">Learning was going on. The next sync catches up.</string>
     <plurals name="sticker_goal_rounds">
         <item quantity="one">Finish your first round.</item>

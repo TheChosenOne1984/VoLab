@@ -120,7 +120,12 @@ class SyncEngine @Inject constructor(
             checkAddress(url)
             val folderId = SyncFiles.newFolderId()
             val target = SyncTarget(url.trim(), user.trim(), password, SyncFiles.folderName(folderId), SyncFiles.newKey())
-            webDavs.create(target.url, target.user, target.password, target.folder).makeFolder()
+            val dav = webDavs.create(target.url, target.user, target.password, target.folder)
+            withSuggestions(dav) {
+                dav.makeFolder()
+                // Some servers answer "already there" (405) where nothing may be made: check that it exists.
+                dav.list()
+            }
             saveAccount(learnerId, target)
             syncLocked(learnerId).onFailure { forget(learnerId) }.getOrThrow()
             db.syncDao().deleteHint(learnerId)
@@ -215,7 +220,7 @@ class SyncEngine @Inject constructor(
     /** All files of a sync space merged, and whose learner they are. Fails if none can be read with the key. */
     private suspend fun download(target: SyncTarget): Pair<SyncState, String> {
         val dav = webDavs.create(target.url, target.user, target.password, target.folder)
-        val files = dav.list().filter { SyncFiles.isDeviceFile(it.name) }
+        val files = withSuggestions(dav) { dav.list() }.filter { SyncFiles.isDeviceFile(it.name) }
         if (files.isEmpty()) throw SyncError.Empty()
         var state = SyncState()
         val learners = HashMap<String, Int>()
@@ -321,6 +326,22 @@ class SyncEngine @Inject constructor(
             }
         }
         return result
+    }
+
+    /**
+     * Runs [block]; if the folder cannot be made or found at the address, but the address has subfolders (IServ:
+     * "Home", "Groups"), fails with [SyncError.ChooseFolder] so the user can pick one.
+     */
+    private suspend fun <T> withSuggestions(dav: WebDav, block: suspend () -> T): T = try {
+        block()
+    } catch (e: SyncError) {
+        if (e !is SyncError.NotFound && e !is SyncError.Server) throw e
+        val folders = try {
+            dav.subfolders()
+        } catch (_: SyncError) {
+            emptyList()
+        }
+        throw if (folders.isEmpty()) e else SyncError.ChooseFolder(folders)
     }
 
     private fun checkAddress(url: String) {

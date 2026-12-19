@@ -1073,8 +1073,8 @@ STRINGS = [
     ("sync_merge_hint", "Die Daten von %1$s auf diesem Gerät und die schon synchronisierten Daten werden zusammengeführt. Gleiche Sprachen, Listen und Wörter werden nicht doppelt angelegt.",
      "The data of %1$s on this device and the data already synced are merged. Matching languages, lists and words are not added twice."),
     ("sync_url", "WebDAV-Adresse", "WebDAV address"),
-    ("sync_url_hint", "z. B. https://cloud.beispiel.de/remote.php/dav/files/NAME/ (Nextcloud) oder https://SCHULE.de/webdav/Files/ (IServ). VoLab legt darin einen Ordner „VoLab-…“ an.",
-     "e.g. https://cloud.example.com/remote.php/dav/files/NAME/ (Nextcloud) or https://SCHOOL.de/webdav/Files/ (IServ). VoLab creates a folder “VoLab-…” in it."),
+    ("sync_url_hint", "z. B. https://cloud.beispiel.de/remote.php/dav/files/NAME/ (Nextcloud) oder https://webdav.SCHULE.de/Home/ (IServ). VoLab legt darin einen Ordner „VoLab-…“ an.",
+     "e.g. https://cloud.example.com/remote.php/dav/files/NAME/ (Nextcloud) or https://webdav.SCHOOL.de/Home/ (IServ). VoLab creates a folder “VoLab-…” in it."),
     ("sync_user", "Benutzername", "User name"),
     ("sync_password", "Passwort oder App-Passwort", "Password or app password"),
     ("sync_code", "Wiederherstellungscode", "Recovery code"),
@@ -1121,6 +1121,11 @@ STRINGS = [
     ("sync_err_empty", "In diesem Ordner sind keine VoLab-Daten.", "There is no VoLab data in this folder."),
     ("sync_err_already_here", "Diese Person ist schon auf diesem Gerät.", "This learner is already on this device."),
     ("sync_err_setup", "Anmeldedaten fehlen. Beende die Synchronisation und richte sie neu ein.", "Login data is missing. Stop sync and set it up again."),
+    ("sync_err_not_webdav", "Unter dieser Adresse ist kein WebDAV-Ordner (sie führt z. B. zu einer Anmeldeseite). Bei IServ: https://webdav.SCHULE.de/Home/",
+     "There is no WebDAV folder at this address (it leads e.g. to a login page). With IServ: https://webdav.SCHOOL.de/Home/"),
+    ("sync_err_choose_folder", "Hier kann VoLab keinen Ordner anlegen oder finden. Wähle einen Unterordner und tippe dann auf „Verbinden“:",
+     "VoLab cannot create or find a folder here. Choose a subfolder, then tap “Connect”:"),
+    ("sync_use_folder", "Ordner „%1$s“ verwenden", "Use folder “%1$s”"),
     ("sync_err_busy", "Es wurde gerade gelernt. Der nächste Abgleich holt es nach.", "Learning was going on. The next sync catches up."),
 ]
 

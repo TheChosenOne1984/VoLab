@@ -21,28 +21,35 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** In-memory WebDAV server shared by the simulated devices. Counts uploads. */
+/**
+ * In-memory WebDAV server shared by the simulated devices. Counts uploads. With [lockedRoot] set it behaves like
+ * IServ: nothing may be made directly at that address, it only has the subfolders "Home" and "Groups".
+ */
 class FakeWebDavServer {
     val files = ConcurrentHashMap<String, Pair<ByteArray, String>>()
     var password = "secret"
     var puts = 0
     var offline = false
+    var lockedRoot: String? = null
     private var version = 0
 
     val factory = object : WebDavFactory {
         override fun create(url: String, user: String, password: String, folder: String) = object : WebDav {
+            private val base = url.trimEnd('/') + "/"
+            private val dir = base + folder
+
             private fun check() {
                 if (offline) throw SyncError.Network()
                 if (password != this@FakeWebDavServer.password) throw SyncError.Auth()
             }
 
-            private fun path(name: String) = "$folder/$name"
+            private fun path(name: String) = "$dir/$name"
 
             override suspend fun list(): List<RemoteFile> {
                 check()
-                if (files.keys.none { it == "$folder/" }) throw SyncError.NotFound()
-                return files.filterKeys { it.startsWith("$folder/") && it != "$folder/" }
-                    .map { (k, v) -> RemoteFile(k.removePrefix("$folder/"), v.second) }
+                if (files.keys.none { it == "$dir/" }) throw SyncError.NotFound()
+                return files.filterKeys { it.startsWith("$dir/") && it != "$dir/" }
+                    .map { (k, v) -> RemoteFile(k.removePrefix("$dir/"), v.second) }
             }
 
             override suspend fun get(name: String): ByteArray {
@@ -58,12 +65,19 @@ class FakeWebDavServer {
 
             override suspend fun makeFolder() {
                 check()
-                files.putIfAbsent("$folder/", ByteArray(0) to "")
+                // IServ-like root: "already there" (405) is what a real server may say; nothing is made.
+                if (base == lockedRoot) return
+                files.putIfAbsent("$dir/", ByteArray(0) to "")
             }
 
             override suspend fun delete(name: String) {
                 check()
                 files.remove(path(name))
+            }
+
+            override suspend fun subfolders(): List<String> {
+                check()
+                return if (base == lockedRoot) listOf("Home", "Groups") else emptyList()
             }
         }
     }
@@ -357,5 +371,18 @@ class SyncEngineTest {
         val parts = RecoveryCode.parse(code)!!
         assertThat(b.engine.joinExisting(anna.id, SyncTarget(url, "anna", "wrong", parts.folder, parts.key)).isFailure).isTrue()
         assertThat(b.db.syncDao().hint(anna.id)).isNotNull()
+    }
+
+    @Test
+    fun `IServ-like root - subfolders are suggested, the chosen one works`(): Unit = runBlocking {
+        server.lockedRoot = "https://iserv.example/"
+        val a = device("A")
+        val anna = a.lib.addLearner("Anna")
+        val e = a.engine.createNew(anna, "https://iserv.example", "anna", "secret").exceptionOrNull()
+        assertThat(e).isInstanceOf(SyncError.ChooseFolder::class.java)
+        assertThat((e as SyncError.ChooseFolder).folders).containsExactly("Home", "Groups")
+        assertThat(a.db.syncDao().accounts()).isEmpty()
+        a.engine.createNew(anna, "https://iserv.example/Home/", "anna", "secret").getOrThrow()
+        assertThat(server.files.keys.any { it.startsWith("https://iserv.example/Home/VoLab-") && it.endsWith(SyncFiles.EXT) }).isTrue()
     }
 }

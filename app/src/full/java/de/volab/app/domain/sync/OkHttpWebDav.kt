@@ -31,16 +31,30 @@ class OkHttpWebDav internal constructor(
     private val client: OkHttpClient,
 ) : WebDav {
     private val auth = Credentials.basic(user, password, Charsets.UTF_8)
-    private val folderUrl = baseUrl.trim().trimEnd('/') + "/" + folder + "/"
+    private val baseUrl = baseUrl.trim().trimEnd('/') + "/"
+    private val folderUrl = this.baseUrl + folder + "/"
     private val allowed = BaseUrlPolicy.isAllowed(baseUrl)
 
     override suspend fun list(): List<RemoteFile> {
         val body = PROPFIND_BODY.toRequestBody(XML)
         return call(request(folderUrl).method("PROPFIND", body).header("Depth", "1")) { r ->
             when (r.code) {
-                207 -> parse(r.body.bytes())
+                207 -> parseEntries(r.body.bytes()).filterNot { it.isFolder }.map { RemoteFile(it.name, it.etag) }
                 else -> fail(r.code)
             }
+        }
+    }
+
+    override suspend fun subfolders(): List<String> {
+        val body = PROPFIND_BODY.toRequestBody(XML)
+        return call(request(baseUrl).method("PROPFIND", body).header("Depth", "1")) { r ->
+            if (r.code != 207) fail(r.code)
+            val basePath = runCatching { java.net.URI(baseUrl).path }.getOrNull().orEmpty().trimEnd('/')
+            parseEntries(r.body.bytes())
+                .filter { it.isFolder && it.path.trimEnd('/') != basePath && !it.name.startsWith(".") && it.name.isNotBlank() }
+                .map { it.name }
+                .distinct()
+                .take(MAX_SUGGESTIONS)
         }
     }
 
@@ -87,6 +101,9 @@ class OkHttpWebDav internal constructor(
     }
 
     private fun fail(code: Int): Nothing = throw when (code) {
+        // Redirects are not followed: a WebDAV folder does not redirect, a web page (login) does. Plain 200 to
+        // PROPFIND is a web page too.
+        in 300..399, 200 -> SyncError.NotWebDav()
         401 -> SyncError.Auth()
         404 -> SyncError.NotFound()
         else -> SyncError.Server(code)
@@ -99,8 +116,16 @@ class OkHttpWebDav internal constructor(
         private const val PROPFIND_BODY =
             """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/><d:resourcetype/></d:prop></d:propfind>"""
 
+        private const val MAX_SUGGESTIONS = 20
+
+        internal data class Entry(val path: String, val name: String, val etag: String?, val isFolder: Boolean)
+
         /** Files (not folders) of a PROPFIND answer: last path segment of each href and its ETag. */
-        internal fun parse(xml: ByteArray): List<RemoteFile> {
+        internal fun parse(xml: ByteArray): List<RemoteFile> =
+            parseEntries(xml).filterNot { it.isFolder }.map { RemoteFile(it.name, it.etag) }
+
+        /** All entries of a PROPFIND answer: path, last path segment, ETag, folder or not. */
+        internal fun parseEntries(xml: ByteArray): List<Entry> {
             val factory = DocumentBuilderFactory.newInstance().apply {
                 isNamespaceAware = true
                 // No DTDs or external entities from the server.
@@ -115,14 +140,15 @@ class OkHttpWebDav internal constructor(
                 throw SyncError.Format()
             }
             val responses = doc.getElementsByTagNameNS(DAV, "response")
-            val result = ArrayList<RemoteFile>()
+            val result = ArrayList<Entry>()
             for (i in 0 until responses.length) {
                 val response = responses.item(i) as Element
                 val href = response.first("href")?.textContent?.trim() ?: continue
-                if (response.first("collection") != null) continue
-                val name = URLDecoder.decode(href.trimEnd('/').substringAfterLast('/'), "UTF-8")
+                // href may be a full URL or a path; both are percent-encoded.
+                val path = URLDecoder.decode(runCatching { java.net.URI(href).rawPath }.getOrNull() ?: href, "UTF-8")
+                val name = path.trimEnd('/').substringAfterLast('/')
                 val etag = response.first("getetag")?.textContent?.trim()?.takeIf { it.isNotEmpty() }
-                result += RemoteFile(name, etag)
+                result += Entry(path, name, etag, response.first("collection") != null)
             }
             return result
         }
@@ -130,6 +156,8 @@ class OkHttpWebDav internal constructor(
         private fun Element.first(local: String): Element? = getElementsByTagNameNS(DAV, local).item(0) as? Element
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .followRedirects(false)
+            .followSslRedirects(false)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)

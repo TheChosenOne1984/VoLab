@@ -270,6 +270,11 @@ object TestWebDav {
                 check()
                 files.remove("$folder/$name")
             }
+
+            override suspend fun subfolders(): List<String> {
+                check()
+                return emptyList()
+            }
         }
     }
 }

@@ -843,7 +843,7 @@
     <string name="sync_with_code_desc">Wenn kein anderes Gerät zur Hand ist: Anmeldedaten und Wiederherstellungscode eingeben.</string>
     <string name="sync_merge_hint">Die Daten von %1$s auf diesem Gerät und die schon synchronisierten Daten werden zusammengeführt. Gleiche Sprachen, Listen und Wörter werden nicht doppelt angelegt.</string>
     <string name="sync_url">WebDAV-Adresse</string>
-    <string name="sync_url_hint">z. B. https://cloud.beispiel.de/remote.php/dav/files/NAME/ (Nextcloud) oder https://SCHULE.de/webdav/Files/ (IServ). VoLab legt darin einen Ordner „VoLab-…“ an.</string>
+    <string name="sync_url_hint">z. B. https://cloud.beispiel.de/remote.php/dav/files/NAME/ (Nextcloud) oder https://webdav.SCHULE.de/Home/ (IServ). VoLab legt darin einen Ordner „VoLab-…“ an.</string>
     <string name="sync_user">Benutzername</string>
     <string name="sync_password">Passwort oder App-Passwort</string>
     <string name="sync_code">Wiederherstellungscode</string>
@@ -884,6 +884,9 @@
     <string name="sync_err_empty">In diesem Ordner sind keine VoLab-Daten.</string>
     <string name="sync_err_already_here">Diese Person ist schon auf diesem Gerät.</string>
     <string name="sync_err_setup">Anmeldedaten fehlen. Beende die Synchronisation und richte sie neu ein.</string>
+    <string name="sync_err_not_webdav">Unter dieser Adresse ist kein WebDAV-Ordner (sie führt z. B. zu einer Anmeldeseite). Bei IServ: https://webdav.SCHULE.de/Home/</string>
+    <string name="sync_err_choose_folder">Hier kann VoLab keinen Ordner anlegen oder finden. Wähle einen Unterordner und tippe dann auf „Verbinden“:</string>
+    <string name="sync_use_folder">Ordner „%1$s“ verwenden</string>
     <string name="sync_err_busy">Es wurde gerade gelernt. Der nächste Abgleich holt es nach.</string>
     <plurals name="sticker_goal_rounds">
         <item quantity="one">Schaffe deine erste Runde.</item>

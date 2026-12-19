@@ -43,6 +43,12 @@ sealed class SyncError(val code: String) : Exception(code) {
 
     /** The data kept changing while syncing; the next run will do it. */
     class Busy : SyncError("busy")
+
+    /** The address is not a WebDAV folder: e.g. it leads to a login page (redirect) or answers with a web page. */
+    class NotWebDav : SyncError("not_webdav")
+
+    /** Nothing can be made or found at the address, but it has these subfolders: one of them is probably meant. */
+    class ChooseFolder(val folders: List<String>) : SyncError("choose_folder")
 }
 
 /**
@@ -267,6 +273,9 @@ interface WebDav {
 
     /** Deletes a file (no error if it is gone already). */
     suspend fun delete(name: String)
+
+    /** Folders directly inside the address the user entered (not inside the sync folder), to suggest one. */
+    suspend fun subfolders(): List<String>
 }
 
 data class RemoteFile(val name: String, val etag: String?)
