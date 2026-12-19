@@ -255,7 +255,7 @@
     <string name="key_limit_short">With the provider, create a separate key with a spending limit for each device, e.g. €5. If a key gets lost, you only block that one.</string>
     <string name="key_receive_title">Get key</string>
     <string name="key_receive_point">Point the camera at the QR code with the key.</string>
-    <string name="key_receive_not_key">This is not a key code. On the other device: parent area → AI → Show key as QR code.</string>
+    <string name="key_receive_not_key">This is not a key code. On the other device: Settings → AI → Show key as QR code.</string>
     <string name="key_receive_found">Key for %1$s found</string>
     <string name="key_receive_compare">It starts and ends like this: %1$s</string>
     <string name="key_receive_replaces">A key already saved for this service is replaced. The service is selected for the import.</string>
@@ -857,7 +857,7 @@
     <string name="sync_new">Set up new</string>
     <string name="sync_new_desc">On the first device: creates an encrypted folder on your storage.</string>
     <string name="sync_scan">Connect with QR code</string>
-    <string name="sync_scan_desc">On the other device: parent area → Learners → Sync → Connect device.</string>
+    <string name="sync_scan_desc">On the other device: Settings → Learners → Sync → Connect device.</string>
     <string name="sync_with_code">Connect with recovery code</string>
     <string name="sync_with_code_desc">If no other device is at hand: enter the login and the recovery code.</string>
     <string name="sync_merge_hint">The data of %1$s on this device and the data already synced are merged. Matching languages, lists and words are not added twice.</string>
@@ -879,7 +879,7 @@
     <string name="sync_code_copy">Copy code</string>
     <string name="sync_code_copied">Copied. Paste the code into your password manager, for example.</string>
     <string name="sync_qr_title">Connect device</string>
-    <string name="sync_qr_text">On the other device: parent area → Learners → “Get learner from another device”, or at the learner → Sync → Connect with QR code.</string>
+    <string name="sync_qr_text">On the other device: Settings → Learners → “Get learner from another device”, or at the learner → Sync → Connect with QR code.</string>
     <string name="sync_qr_notice_title">Contains password and key</string>
     <string name="sync_qr_notice_short">Show the code only to your own device. It disappears after 60 seconds. Screenshots are blocked.</string>
     <string name="sync_qr_desc">QR code for connecting a device</string>

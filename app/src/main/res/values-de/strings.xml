@@ -252,7 +252,7 @@
     <string name="key_limit_short">Lege beim Anbieter für jedes Gerät einen eigenen Schlüssel mit Ausgabelimit an, z. B. 5 €. Geht ein Schlüssel verloren, sperrst du nur diesen.</string>
     <string name="key_receive_title">Schlüssel holen</string>
     <string name="key_receive_point">Halte die Kamera auf den QR-Code mit dem Schlüssel.</string>
-    <string name="key_receive_not_key">Das ist kein Schlüssel-Code. Auf dem anderen Gerät: Eltern-Bereich → KI → Schlüssel als QR-Code zeigen.</string>
+    <string name="key_receive_not_key">Das ist kein Schlüssel-Code. Auf dem anderen Gerät: Einstellungen → KI → Schlüssel als QR-Code zeigen.</string>
     <string name="key_receive_found">Schlüssel für %1$s gefunden</string>
     <string name="key_receive_compare">Er beginnt und endet so: %1$s</string>
     <string name="key_receive_replaces">Ein Schlüssel, der für diesen Dienst schon gespeichert ist, wird ersetzt. Der Dienst wird für den Import ausgewählt.</string>
@@ -854,7 +854,7 @@
     <string name="sync_new">Neu einrichten</string>
     <string name="sync_new_desc">Auf dem ersten Gerät: legt einen verschlüsselten Ordner auf deinem Speicher an.</string>
     <string name="sync_scan">Mit QR-Code verbinden</string>
-    <string name="sync_scan_desc">Auf dem anderen Gerät: Eltern-Bereich → Lernende → Synchronisation → Gerät verbinden.</string>
+    <string name="sync_scan_desc">Auf dem anderen Gerät: Einstellungen → Lernende → Synchronisation → Gerät verbinden.</string>
     <string name="sync_with_code">Mit Wiederherstellungscode verbinden</string>
     <string name="sync_with_code_desc">Wenn kein anderes Gerät zur Hand ist: Anmeldedaten und Wiederherstellungscode eingeben.</string>
     <string name="sync_merge_hint">Die Daten von %1$s auf diesem Gerät und die schon synchronisierten Daten werden zusammengeführt. Gleiche Sprachen, Listen und Wörter werden nicht doppelt angelegt.</string>
@@ -876,7 +876,7 @@
     <string name="sync_code_copy">Code kopieren</string>
     <string name="sync_code_copied">Kopiert. Füge den Code z. B. in deinen Passwort-Manager ein.</string>
     <string name="sync_qr_title">Gerät verbinden</string>
-    <string name="sync_qr_text">Auf dem anderen Gerät: Eltern-Bereich → Lernende → „Lernende von anderem Gerät holen“ oder bei der Person → Synchronisation → Mit QR-Code verbinden.</string>
+    <string name="sync_qr_text">Auf dem anderen Gerät: Einstellungen → Lernende → „Lernende von anderem Gerät holen“ oder bei der Person → Synchronisation → Mit QR-Code verbinden.</string>
     <string name="sync_qr_notice_title">Enthält Passwort und Schlüssel</string>
     <string name="sync_qr_notice_short">Zeige den Code nur deinem eigenen Gerät. Er verschwindet nach 60 Sekunden. Bildschirmfotos sind gesperrt.</string>
     <string name="sync_qr_desc">QR-Code zum Verbinden eines Geräts</string>
