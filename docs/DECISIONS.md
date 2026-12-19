@@ -163,6 +163,16 @@ synchronisiert.“ Rückfragen (Verschlüsselung Pflicht? Die zuletzt gelernte W
   `https://webdav.SCHULE.de/Home/`. Lässt sich unter der Adresse kein Ordner anlegen oder finden, listet VoLab deren
   Unterordner und bietet sie als „Ordner „Home“ verwenden“ an. Nach `MKCOL` prüft VoLab zusätzlich, ob der Ordner
   wirklich da ist (manche Server melden „gibt es schon“, wo man nichts anlegen darf).
+- **WebDAV-Adresse automatisch suchen (Kais Wunsch, wie die Fehlersuche von Hand).** Ist unter der Adresse kein
+  WebDAV (Anmeldeseite, nicht gefunden, Serverfehler, nicht erreichbar) und hat sie keine passenden Unterordner,
+  probiert VoLab die üblichen Adressen: `webdav.DOMAIN/` (IServ; bei `iserv.schule.de` auch `webdav.schule.de`),
+  `/remote.php/dav/files/BENUTZER/` und `/remote.php/webdav/` (Nextcloud/ownCloud), `/webdav/`, `/dav/` – höchstens
+  acht, gleichzeitig, 6 s Zeitlimit. **Nur derselbe Host oder `webdav.` auf derselben Domain**, damit nichts an fremde
+  Server geht. Die Proben sind ein PROPFIND **ohne Passwort**; als WebDAV zählt 207 oder 401 mit Anmeldeaufforderung
+  (Umleitung, 200 oder 404 nicht). Die gefundenen Adressen (max. 3) erscheinen als Knöpfe „webdav.schule.de
+  verwenden“; das Passwort geht erst an eine neue Adresse, wenn man sie antippt und „Verbinden“ drückt. Bei falschem
+  Passwort wird nicht gesucht (die Adresse stimmt dann ja). Verworfen: die gefundene Adresse sofort mit Passwort
+  ausprobieren – bequemer, aber das Passwort ginge ungefragt an eine andere Adresse.
 - **Verworfen:** eine gemeinsame Datei für alle Geräte (Überschreiben bei gleichzeitigem Abgleich, ETag-Sperren
   funktionieren nicht überall); Sicherungs-ZIP hochladen (kein echtes Zusammenführen); Verschlüsselung mit einem
   Passwort statt Zufallsschlüssel (schwache Passwörter wären offline zu erraten).

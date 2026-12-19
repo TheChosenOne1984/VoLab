@@ -47,8 +47,11 @@ sealed class SyncError(val code: String) : Exception(code) {
     /** The address is not a WebDAV folder: e.g. it leads to a login page (redirect) or answers with a web page. */
     class NotWebDav : SyncError("not_webdav")
 
-    /** Nothing can be made or found at the address, but it has these subfolders: one of them is probably meant. */
-    class ChooseFolder(val folders: List<String>) : SyncError("choose_folder")
+    /**
+     * Nothing can be made or found at the address, but these addresses look right: subfolders of it (IServ: "Home"),
+     * or, with [found], WebDAV addresses VoLab found nearby. Full addresses, one of them is probably meant.
+     */
+    class ChooseFolder(val urls: List<String>, val found: Boolean = false) : SyncError(if (found) "found_webdav" else "choose_folder")
 }
 
 /**
@@ -282,4 +285,10 @@ data class RemoteFile(val name: String, val etag: String?)
 
 interface WebDavFactory {
     fun create(url: String, user: String, password: String, folder: String): WebDav
+
+    /**
+     * Those of [urls] that answer like a WebDAV server (without a password: "multi-status" or "please log in"),
+     * in the given order. Used to find the right address when the entered one is not WebDAV.
+     */
+    suspend fun findWebDav(urls: List<String>): List<String> = emptyList()
 }

@@ -113,6 +113,8 @@ Ab Werk **nichts**. Nur diese Dinge, und nur wenn sie jemand bewusst einschaltet
      Benutzernamen. Es gelten seine Nutzungsbedingungen.
    - Das Passwort für den Speicher liegt verschlüsselt auf jedem verbundenen Gerät und steckt im Verbindungs-QR-Code.
      Nutze ein App-Passwort, wenn dein Anbieter das kann.
+   - Klappt die Adresse nicht, fragt VoLab ohne Passwort bei üblichen WebDAV-Adressen derselben Domain nach (z. B.
+     `webdav.schule.de`) und schlägt gefundene vor. Das Passwort geht nur an die Adresse, die du auswählst.
    - „Synchronisation beenden“ löscht Anmeldung und Schlüssel auf dem Gerät und die eigene Datei auf dem Speicher.
 
 ## Google ML Kit

@@ -171,7 +171,8 @@ Was die automatischen Tests nicht abdecken:
     „Synchronisation: neu verbinden“ → „Synchronisation wiederherstellen“ → Adresse und Benutzer stehen schon da →
     Passwort und Wiederherstellungscode eingeben → verbunden, keine doppelten Wörter.
     Falsche Adressen: `https://SCHULE.de/iserv/` → „kein WebDAV-Ordner“; `https://webdav.SCHULE.de/` → Vorschläge
-    „Home“/„Groups“ → antippen → „Verbinden“ klappt.
+    „Home“/„Groups“ → antippen → „Verbinden“ klappt. Bei IServ: `https://SCHULE.de/iserv/` eingeben → VoLab schlägt
+    „webdav.SCHULE.de verwenden“ vor → antippen → „Verbinden“ → Vorschläge „Home“/„Groups“ → „Home“ → „Verbinden“.
 
 ## Projektstruktur
 

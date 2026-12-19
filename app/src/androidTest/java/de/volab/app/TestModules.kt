@@ -232,14 +232,23 @@ object TestWebDav {
     private val tags = java.util.concurrent.ConcurrentHashMap<String, String>()
     const val PASSWORD = "test-pass"
 
+    /** Addresses that lead to a login page instead of WebDAV. */
+    val loginPages: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
+    /** Addresses that answer like WebDAV when VoLab looks for one. */
+    val davRoots: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     fun reset() {
         files.clear()
         tags.clear()
+        loginPages.clear()
+        davRoots.clear()
     }
 
     val factory = object : de.volab.app.domain.sync.WebDavFactory {
         override fun create(url: String, user: String, password: String, folder: String) = object : de.volab.app.domain.sync.WebDav {
             private fun check() {
+                if (url in loginPages) throw de.volab.app.domain.sync.SyncError.NotWebDav()
                 if (password != PASSWORD) throw de.volab.app.domain.sync.SyncError.Auth()
             }
 
@@ -276,6 +285,8 @@ object TestWebDav {
                 return emptyList()
             }
         }
+
+        override suspend fun findWebDav(urls: List<String>): List<String> = urls.filter { it in davRoots }
     }
 }
 

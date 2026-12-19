@@ -121,7 +121,7 @@ class SyncEngine @Inject constructor(
             val folderId = SyncFiles.newFolderId()
             val target = SyncTarget(url.trim(), user.trim(), password, SyncFiles.folderName(folderId), SyncFiles.newKey())
             val dav = webDavs.create(target.url, target.user, target.password, target.folder)
-            withSuggestions(dav) {
+            withSuggestions(target.url, target.user, dav) {
                 dav.makeFolder()
                 // Some servers answer "already there" (405) where nothing may be made: check that it exists.
                 dav.list()
@@ -220,7 +220,7 @@ class SyncEngine @Inject constructor(
     /** All files of a sync space merged, and whose learner they are. Fails if none can be read with the key. */
     private suspend fun download(target: SyncTarget): Pair<SyncState, String> {
         val dav = webDavs.create(target.url, target.user, target.password, target.folder)
-        val files = withSuggestions(dav) { dav.list() }.filter { SyncFiles.isDeviceFile(it.name) }
+        val files = withSuggestions(target.url, target.user, dav) { dav.list() }.filter { SyncFiles.isDeviceFile(it.name) }
         if (files.isEmpty()) throw SyncError.Empty()
         var state = SyncState()
         val learners = HashMap<String, Int>()
@@ -330,18 +330,32 @@ class SyncEngine @Inject constructor(
 
     /**
      * Runs [block]; if the folder cannot be made or found at the address, but the address has subfolders (IServ:
-     * "Home", "Groups"), fails with [SyncError.ChooseFolder] so the user can pick one.
+     * "Home", "Groups") or a WebDAV address is found nearby (IServ: webdav.schule.de instead of schule.de/iserv), fails
+     * with [SyncError.ChooseFolder] so the user can pick one.
      */
-    private suspend fun <T> withSuggestions(dav: WebDav, block: suspend () -> T): T = try {
+    private suspend fun <T> withSuggestions(url: String, user: String, dav: WebDav, block: suspend () -> T): T = try {
         block()
     } catch (e: SyncError) {
-        if (e !is SyncError.NotFound && e !is SyncError.Server) throw e
-        val folders = try {
-            dav.subfolders()
+        throw suggestionsFor(url, user, dav, e) ?: e
+    }
+
+    /** Subfolders of the address if it has any, else WebDAV addresses found nearby; null if there is nothing to offer. */
+    private suspend fun suggestionsFor(url: String, user: String, dav: WebDav, e: SyncError): SyncError? {
+        if (e is SyncError.NotFound || e is SyncError.Server) {
+            val folders = try {
+                dav.subfolders()
+            } catch (_: SyncError) {
+                emptyList()
+            }
+            if (folders.isNotEmpty()) return SyncError.ChooseFolder(folders.map { url.trimEnd('/') + "/" + it + "/" })
+        }
+        if (e !is SyncError.NotWebDav && e !is SyncError.NotFound && e !is SyncError.Server && e !is SyncError.Network) return null
+        val found = try {
+            webDavs.findWebDav(WebDavDiscovery.candidates(url, user))
         } catch (_: SyncError) {
             emptyList()
         }
-        throw if (folders.isEmpty()) e else SyncError.ChooseFolder(folders)
+        return if (found.isEmpty()) null else SyncError.ChooseFolder(found.take(MAX_FOUND), found = true)
     }
 
     private fun checkAddress(url: String) {
@@ -366,6 +380,7 @@ class SyncEngine @Inject constructor(
 
     private companion object {
         const val MAX_TRIES = 3
+        const val MAX_FOUND = 3
     }
 }
 

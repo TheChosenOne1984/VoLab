@@ -31,6 +31,13 @@ class FakeWebDavServer {
     var puts = 0
     var offline = false
     var lockedRoot: String? = null
+
+    /** Addresses that are web pages (login), not WebDAV. */
+    val webPages = HashSet<String>()
+
+    /** Addresses that answer like WebDAV to a probe without a password. */
+    val davRoots = HashSet<String>()
+    val probed = ArrayList<String>()
     private var version = 0
 
     val factory = object : WebDavFactory {
@@ -40,6 +47,7 @@ class FakeWebDavServer {
 
             private fun check() {
                 if (offline) throw SyncError.Network()
+                if (base in webPages) throw SyncError.NotWebDav()
                 if (password != this@FakeWebDavServer.password) throw SyncError.Auth()
             }
 
@@ -79,6 +87,11 @@ class FakeWebDavServer {
                 check()
                 return if (base == lockedRoot) listOf("Home", "Groups") else emptyList()
             }
+        }
+
+        override suspend fun findWebDav(urls: List<String>): List<String> {
+            probed += urls
+            return urls.filter { it in davRoots }
         }
     }
 }
@@ -380,9 +393,50 @@ class SyncEngineTest {
         val anna = a.lib.addLearner("Anna")
         val e = a.engine.createNew(anna, "https://iserv.example", "anna", "secret").exceptionOrNull()
         assertThat(e).isInstanceOf(SyncError.ChooseFolder::class.java)
-        assertThat((e as SyncError.ChooseFolder).folders).containsExactly("Home", "Groups")
+        assertThat(
+            (e as SyncError.ChooseFolder).urls,
+        ).containsExactly("https://iserv.example/Home/", "https://iserv.example/Groups/").inOrder()
+        assertThat(e.found).isFalse()
         assertThat(a.db.syncDao().accounts()).isEmpty()
         a.engine.createNew(anna, "https://iserv.example/Home/", "anna", "secret").getOrThrow()
         assertThat(server.files.keys.any { it.startsWith("https://iserv.example/Home/VoLab-") && it.endsWith(SyncFiles.EXT) }).isTrue()
+    }
+
+    @Test
+    fun `login page instead of WebDAV - a WebDAV address nearby is found, the chosen one works`(): Unit = runBlocking {
+        server.webPages += "https://schule.example/iserv/"
+        server.davRoots += "https://webdav.schule.example/"
+        server.lockedRoot = "https://webdav.schule.example/"
+        val a = device("A")
+        val anna = a.lib.addLearner("Anna")
+        val e = a.engine.createNew(anna, "https://schule.example/iserv/", "anna", "secret").exceptionOrNull()
+        assertThat(e).isInstanceOf(SyncError.ChooseFolder::class.java)
+        assertThat((e as SyncError.ChooseFolder).found).isTrue()
+        assertThat(e.urls).containsExactly("https://webdav.schule.example/")
+        // The root itself is locked (IServ): its subfolders come next.
+        val next = a.engine.createNew(anna, e.urls.single(), "anna", "secret").exceptionOrNull() as SyncError.ChooseFolder
+        assertThat(next.urls).contains("https://webdav.schule.example/Home/")
+        a.engine.createNew(anna, "https://webdav.schule.example/Home/", "anna", "secret").getOrThrow()
+        assertThat(a.db.syncDao().accounts()).hasSize(1)
+    }
+
+    @Test
+    fun `wrong password - nothing is guessed`(): Unit = runBlocking {
+        server.davRoots += "https://webdav.cloud.example/"
+        val a = device("A")
+        val anna = a.lib.addLearner("Anna")
+        val e = a.engine.createNew(anna, "https://cloud.example/dav/", "anna", "wrong").exceptionOrNull()
+        assertThat(e).isInstanceOf(SyncError.Auth::class.java)
+        assertThat(server.probed).isEmpty()
+    }
+
+    @Test
+    fun `no WebDAV found - the original error stays`(): Unit = runBlocking {
+        server.webPages += "https://schule.example/"
+        val a = device("A")
+        val anna = a.lib.addLearner("Anna")
+        val e = a.engine.createNew(anna, "https://schule.example/", "anna", "secret").exceptionOrNull()
+        assertThat(e).isInstanceOf(SyncError.NotWebDav::class.java)
+        assertThat(server.probed).contains("https://webdav.schule.example/")
     }
 }

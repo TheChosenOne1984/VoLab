@@ -191,4 +191,27 @@ class SyncTest : UiTestBase() {
             assertThat(words).containsExactly("Hund")
         }
     }
+
+    @Test
+    fun loginPageAddress_suggestsFoundWebDav_whichConnects() {
+        TestWebDav.loginPages += "https://schule.example/iserv/"
+        TestWebDav.davRoots += "https://webdav.schule.example/"
+        val id = runBlocking { library.addLearner("Anna") }
+        openLearners()
+        compose.waitUntilExists(str(R.string.sync_card_off))
+        compose.onNodeWithTag("sync_open_$id").performScrollTo().performClick()
+        compose.waitUntilExists(str(R.string.sync_notice_title))
+        compose.onNodeWithTag("sync_new").performScrollTo().performClick()
+        compose.onNodeWithTag("sync_url").performTextReplacement("https://schule.example/iserv/")
+        compose.onNodeWithTag("sync_user").performTextInput("anna")
+        compose.onNodeWithTag("sync_password").performTextInput(TestWebDav.PASSWORD)
+        compose.onNodeWithTag("sync_connect").performScrollTo().performClick()
+        compose.waitUntilExists(str(R.string.sync_err_found_webdav))
+        compose.onNodeWithTag("sync_found_0").performScrollTo().assertTextContains(str(R.string.sync_use_address, "webdav.schule.example"))
+        compose.onNodeWithTag("sync_found_0").performClick()
+        compose.onNodeWithTag("sync_url").assertTextContains("https://webdav.schule.example/")
+        compose.onNodeWithTag("sync_connect").performScrollTo().performClick()
+        compose.waitUntilExists(str(R.string.sync_code_text))
+        runBlocking { assertThat(db.syncDao().account(id)!!.url).isEqualTo("https://webdav.schule.example/") }
+    }
 }

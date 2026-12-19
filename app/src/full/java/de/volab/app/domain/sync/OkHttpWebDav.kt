@@ -9,6 +9,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import javax.xml.parsers.DocumentBuilderFactory
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
 import okhttp3.MediaType.Companion.toMediaType
@@ -171,4 +174,40 @@ class OkHttpWebDavFactory internal constructor(private val client: OkHttpClient)
 
     override fun create(url: String, user: String, password: String, folder: String): WebDav =
         OkHttpWebDav(url, user, password, folder, client)
+
+    /** Short timeouts: these are guesses, a slow or missing host should not keep the user waiting. */
+    private val probeClient by lazy {
+        client.newBuilder().connectTimeout(PROBE_SECONDS, TimeUnit.SECONDS).readTimeout(PROBE_SECONDS, TimeUnit.SECONDS).build()
+    }
+
+    /**
+     * PROPFIND (Depth 0) without a password to each address, all at once. WebDAV answers 207, or 401 with a login
+     * challenge; web pages answer with a redirect or 200, missing paths with 404.
+     */
+    override suspend fun findWebDav(urls: List<String>): List<String> = coroutineScope {
+        urls.map { url -> async(Dispatchers.IO) { url.takeIf { probe(it) } } }.awaitAll().filterNotNull()
+    }
+
+    private fun probe(url: String): Boolean {
+        if (!BaseUrlPolicy.isAllowed(url)) return false
+        val request = try {
+            Request.Builder().url(url).method("PROPFIND", PROBE_BODY.toRequestBody(PROBE_XML)).header("Depth", "0").build()
+        } catch (_: IllegalArgumentException) {
+            return false
+        }
+        return try {
+            probeClient.newCall(request).execute().use { r ->
+                r.code == 207 || (r.code == 401 && r.header("WWW-Authenticate") != null)
+            }
+        } catch (_: IOException) {
+            false
+        }
+    }
+
+    private companion object {
+        const val PROBE_SECONDS = 6L
+        val PROBE_XML = "application/xml; charset=utf-8".toMediaType()
+        const val PROBE_BODY =
+            """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>"""
+    }
 }

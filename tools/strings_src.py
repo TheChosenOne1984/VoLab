@@ -1129,6 +1129,9 @@ STRINGS = [
     ("sync_err_choose_folder", "Hier kann VoLab keinen Ordner anlegen oder finden. Wähle einen Unterordner und tippe dann auf „Verbinden“:",
      "VoLab cannot create or find a folder here. Choose a subfolder, then tap “Connect”:"),
     ("sync_use_folder", "Ordner „%1$s“ verwenden", "Use folder “%1$s”"),
+    ("sync_err_found_webdav", "Unter dieser Adresse ist kein WebDAV-Speicher, aber VoLab hat in der Nähe einen gefunden. Tippe auf einen Vorschlag und dann auf „Verbinden“:",
+     "There is no WebDAV storage at this address, but VoLab found one nearby. Tap a suggestion, then tap “Connect”:"),
+    ("sync_use_address", "%1$s verwenden", "Use %1$s"),
     ("sync_err_busy", "Es wurde gerade gelernt. Der nächste Abgleich holt es nach.", "Learning was going on. The next sync catches up."),
 ]
 

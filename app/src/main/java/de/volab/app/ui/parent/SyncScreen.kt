@@ -143,7 +143,7 @@ class SyncViewModel @Inject constructor(
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error
 
-    /** Subfolders of the entered address, when the folder could not be made or found there (see [SyncError.ChooseFolder]). */
+    /** Addresses to offer when the folder could not be made or found at the entered one (see [SyncError.ChooseFolder]). */
     private val _folders = MutableStateFlow<List<String>>(emptyList())
     val folders: StateFlow<List<String>> = _folders
 
@@ -220,7 +220,7 @@ class SyncViewModel @Inject constructor(
             }
             .onFailure {
                 _error.value = (it as? SyncError)?.code ?: SyncError.Network().code
-                _folders.value = (it as? SyncError.ChooseFolder)?.folders.orEmpty()
+                _folders.value = (it as? SyncError.ChooseFolder)?.urls.orEmpty()
             }
         _busy.value = false
     }
@@ -250,6 +250,7 @@ fun syncErrorText(code: String): String = when {
             "busy" -> R.string.sync_err_busy
             "not_webdav" -> R.string.sync_err_not_webdav
             "choose_folder" -> R.string.sync_err_choose_folder
+            "found_webdav" -> R.string.sync_err_found_webdav
             else -> R.string.sync_err_network
         },
     )
@@ -408,11 +409,21 @@ private fun SyncForm(vm: SyncViewModel, withCode: Boolean, learner: LearnerEntit
     val folders by vm.folders.collectAsStateWithLifecycle()
     if (folders.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            folders.forEach { name ->
+            val found = vm.error.collectAsStateWithLifecycle().value == "found_webdav"
+            folders.forEachIndexed { i, address ->
+                val name = address.trimEnd('/').substringAfterLast('/')
                 OutlinedButton(
-                    onClick = { url = url.trimEnd('/') + "/" + name + "/" },
-                    modifier = Modifier.fillMaxWidth().testTag("sync_folder_$name"),
-                ) { Text(stringResource(R.string.sync_use_folder, name)) }
+                    onClick = { url = address },
+                    modifier = Modifier.fillMaxWidth().testTag(if (found) "sync_found_$i" else "sync_folder_$name"),
+                ) {
+                    Text(
+                        if (found) {
+                            stringResource(R.string.sync_use_address, address.substringAfter("://").trimEnd('/'))
+                        } else {
+                            stringResource(R.string.sync_use_folder, name)
+                        },
+                    )
+                }
             }
         }
     }

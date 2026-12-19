@@ -892,6 +892,8 @@
     <string name="sync_err_not_webdav">There is no WebDAV folder at this address (it leads e.g. to a login page). With IServ: https://webdav.SCHOOL.de/Home/</string>
     <string name="sync_err_choose_folder">VoLab cannot create or find a folder here. Choose a subfolder, then tap “Connect”:</string>
     <string name="sync_use_folder">Use folder “%1$s”</string>
+    <string name="sync_err_found_webdav">There is no WebDAV storage at this address, but VoLab found one nearby. Tap a suggestion, then tap “Connect”:</string>
+    <string name="sync_use_address">Use %1$s</string>
     <string name="sync_err_busy">Learning was going on. The next sync catches up.</string>
     <plurals name="sticker_goal_rounds">
         <item quantity="one">Finish your first round.</item>

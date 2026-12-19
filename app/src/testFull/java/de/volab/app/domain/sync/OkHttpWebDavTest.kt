@@ -134,4 +134,27 @@ class OkHttpWebDavTest {
         assertThat(req.method).isEqualTo("PROPFIND")
         assertThat(req.url.encodedPath).isEqualTo("/dav/files/anna/")
     }
+
+    @Test
+    fun `probe finds WebDAV by its answer, without sending a password`() = runTest {
+        val dispatcher = object : mockwebserver3.Dispatcher() {
+            override fun dispatch(request: mockwebserver3.RecordedRequest) = when (request.url.encodedPath) {
+                "/dav/" -> MockResponse.Builder().code(401).addHeader("WWW-Authenticate", "Basic realm=\"sabre/dav\"").build()
+                "/multi/" -> response(207, multistatus)
+                "/login/" -> MockResponse.Builder().code(302).addHeader("Location", "/iserv/login").build()
+                "/page/" -> response(200, "<html></html>")
+                "/plain401/" -> response(401)
+                else -> response(404)
+            }
+        }
+        server.dispatcher = dispatcher
+        val urls = listOf("/login/", "/dav/", "/page/", "/missing/", "/multi/", "/plain401/").map { server.url(it).toString() }
+        val found = OkHttpWebDavFactory(OkHttpWebDav.defaultClient()).findWebDav(urls)
+        assertThat(found).containsExactly(server.url("/dav/").toString(), server.url("/multi/").toString()).inOrder()
+        repeat(urls.size) {
+            val req = server.takeRequest()
+            assertThat(req.method).isEqualTo("PROPFIND")
+            assertThat(req.headers["Authorization"]).isNull()
+        }
+    }
 }

@@ -889,6 +889,8 @@
     <string name="sync_err_not_webdav">Unter dieser Adresse ist kein WebDAV-Ordner (sie führt z. B. zu einer Anmeldeseite). Bei IServ: https://webdav.SCHULE.de/Home/</string>
     <string name="sync_err_choose_folder">Hier kann VoLab keinen Ordner anlegen oder finden. Wähle einen Unterordner und tippe dann auf „Verbinden“:</string>
     <string name="sync_use_folder">Ordner „%1$s“ verwenden</string>
+    <string name="sync_err_found_webdav">Unter dieser Adresse ist kein WebDAV-Speicher, aber VoLab hat in der Nähe einen gefunden. Tippe auf einen Vorschlag und dann auf „Verbinden“:</string>
+    <string name="sync_use_address">%1$s verwenden</string>
     <string name="sync_err_busy">Es wurde gerade gelernt. Der nächste Abgleich holt es nach.</string>
     <plurals name="sticker_goal_rounds">
         <item quantity="one">Schaffe deine erste Runde.</item>
