@@ -19,4 +19,4 @@ shall not include the source code for the parts of those libraries used as well 
 ## Third-party components
 
 The libraries VoLab uses are listed in `gradle/libs.versions.toml`, each with its own license (mostly Apache 2.0).
-The VoLab logo (`image/`, app icon) is part of this project and under the same license.
+The VoLab logo (`image/`, app icon, store graphics) is part of this project and under the same license (GPL v3 or later).

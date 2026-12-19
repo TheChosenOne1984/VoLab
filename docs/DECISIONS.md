@@ -49,7 +49,7 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 
 7. **`INTERNET` auch im `offline`-Flavor (Addendum 02).** Das Duell braucht Sockets, also `INTERNET`. Addendum 02
    verlangt das ausdrücklich; der Duell-Code spricht nur mit lokalen Adressen (`LocalAddressPolicy`, getestet). Wer
-   eine Variante ganz ohne Netz braucht (z. B. F-Droid): `./gradlew assembleOfflineRelease -Pvolab.offlineDuel=false`
+   eine Variante ganz ohne Netz braucht: `./gradlew assembleOfflineRelease -Pvolab.offlineDuel=false`
    – dann fehlen `INTERNET` und `ACCESS_LOCAL_NETWORK`, das Duell ist ausgeblendet. CI baut und prüft genau diese
    Variante mit aapt2.
 8. **Neue Berechtigung `ACCESS_LOCAL_NETWORK` (Android 17).** Laufzeit-Berechtigung (Gruppe „Geräte in der Nähe“),
@@ -62,7 +62,7 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
    („Pixel von Ella“) – die Lobby zeigt deshalb vorher, unter welchem Namen man zu sehen ist. In der Play-Console die
    Fragen zu „Nutzer können interagieren“ entsprechend beantworten.
 10. **Zwei-Geräte-Test (Handy + Tablet) steht aus.** Automatisch getestet ist alles über Loopback; NSD im echten WLAN,
-    Hotspot und Client-Isolation lassen sich nur von Hand prüfen (Ablauf im README).
+    Hotspot und Client-Isolation lassen sich nur von Hand prüfen (Ablauf in DEVELOPMENT.md).
 11. **QR-Codes mit echter Kamera und über Messenger testen.** Erzeugen und Lesen der Codes ist automatisch geprüft (ZXing liest die
     gerenderten Codes im Unit-Test zurück), die Kamera nicht. Bitte einmal Handy → Tablet und Tablet → Handy
     probieren, auch mit vielen Wörtern (mehrere Codes). Liest das Tablet die dichten Codes schlecht, mache ich die
@@ -74,7 +74,7 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
 13. **Synchronisation mit echtem WebDAV testen.** Automatisch getestet ist alles gegen einen WebDAV-Server im
     Speicher (Engine mit drei simulierten Geräten) und den HTTP-Teil gegen einen lokalen Testserver. Mit Nextcloud und
     IServ habe ich nicht getestet (kein Zugang). Bei IServ ist offen, welche Adresse genau stimmt (vermutlich
-    `https://SCHULE/webdav/Files/`) und ob Zwei-Faktor-Anmeldung WebDAV sperrt. Ablauf im README (Test 15).
+    `https://SCHULE/webdav/Files/`) und ob Zwei-Faktor-Anmeldung WebDAV sperrt. Ablauf in DEVELOPMENT.md (Test 15).
 14. **IServ-Passwort auf Kinder-Geräten.** IServ kennt nach meiner Recherche keine App-Passwörter. Wer IServ nutzt,
     speichert damit das Haupt-Passwort des Kontos (verschlüsselt) auf jedem verbundenen Gerät, und es steckt im
     Verbindungs-QR-Code. Der Hinweis unter „Mehr“ sagt das. Bitte entscheiden, ob das so reicht.
@@ -469,7 +469,7 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
   `fullImplementation`) und `INTERNET` (`tools:node="remove"`, falls eine Bibliothek sie einschleust). Eine
   DI-Bindung (`NoOnlineExtractor`) hält den gemeinsamen Code kompilierbar; `Features.ONLINE_AI` blendet die
   Online-Teile der Oberfläche aus. Die Übergabe an eine KI-App bleibt in beiden (braucht kein Internet). Eigene
-  App-ID `.offline`, damit beide parallel installierbar sind und F-Droid eine eigene ID hat. Geprüft: Das
+  App-ID `.offline`, damit beide parallel installierbar sind. Geprüft: Das
   offline-APK fordert kein `INTERNET` an und enthält kein OkHttp (CI prüft das mit `aapt2`, Robolectric-Test prüft
   das zusammengeführte Manifest).
 - **Netz-Wächter (nur Debug, `full`):** `OnlineAiGuard` als OkHttp-Interceptor. Ohne eingerichtete Online-KI
@@ -551,7 +551,7 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 - **Nebenbei:** `SwitchRow` in den Einstellungen reagiert jetzt auf die ganze Zeile (größere Tippfläche, TalkBack
   liest Titel und Zustand zusammen).
 - **Nicht getestet auf echter Hardware mit Gemini Nano** (der Emulator hat es nicht, auf Kais Handy laufen keine
-  Tests, weil sie App-Daten löschen). Manuell prüfen, siehe README.
+  Tests, weil sie App-Daten löschen). Manuell prüfen, siehe DEVELOPMENT.md.
 
 ### M4c – Online-KI (Stufe 3)
 
@@ -1000,4 +1000,4 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Hilt-Testmodule ersetzen DB (in-memory), KI (Fake), die Duell-Suche (im Speicher statt NSD), den QR-Scanner und
   den WebDAV-Server (im Speicher).
 - **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe
-  README.
+  DEVELOPMENT.md.
