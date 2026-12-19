@@ -54,7 +54,7 @@ VoLab is available in German and English. The online AI needs your own key for a
 
 - Category: Education
 - Tags (suggestion): Language learning, Education, School
-- Email: [CONTACT ADDRESS]
+- Email: play.dev@mailbox.org
 - Privacy policy: [URL]
 
 ## App access (Play Console → App content → App access)

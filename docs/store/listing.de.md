@@ -54,7 +54,7 @@ VoLab gibt es auf Deutsch und Englisch. Für die Online-KI brauchst du einen eig
 
 - Kategorie: Lernen (Education)
 - Tags (Vorschlag): Sprachen lernen, Lernen, Schule
-- E-Mail: [KONTAKT-ADRESSE]
+- E-Mail: play.dev@mailbox.org
 - Datenschutzerklärung: [URL]
 
 ## App-Zugriff (Play Console → App-Inhalte → App-Zugriff)
