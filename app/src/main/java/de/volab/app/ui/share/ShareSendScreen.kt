@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -231,6 +230,28 @@ fun qrBitmap(text: String): ImageBitmap {
     return Bitmap.createBitmap(pixels, m.width, m.height, Bitmap.Config.ARGB_8888).asImageBitmap()
 }
 
+/** Largest side of a QR code on screen; big enough for any camera, small enough to fit next to the text. */
+val QR_MAX_SIDE = 480.dp
+
+/**
+ * A QR code as a white square as wide as the space allows (at most [QR_MAX_SIDE]), sharp pixels. The square size is
+ * set explicitly: the bitmap has one pixel per module, so leaving the height to the image would draw it tiny.
+ */
+@Composable
+fun QrCodeImage(bitmap: ImageBitmap, description: String, modifier: Modifier = Modifier) {
+    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            filterQuality = FilterQuality.None,
+            modifier = modifier
+                .size(minOf(maxWidth, QR_MAX_SIDE))
+                .background(Color.White)
+                .semantics { contentDescription = description },
+        )
+    }
+}
+
 @Composable
 private fun SendQr(viewModel: ShareSendViewModel) {
     val codes by viewModel.qrCodes.collectAsStateWithLifecycle()
@@ -252,20 +273,7 @@ private fun SendQr(viewModel: ShareSendViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.share_qr_how), textAlign = TextAlign.Center)
-        BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val side = minOf(maxWidth, 480.dp)
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                filterQuality = FilterQuality.None,
-                modifier = Modifier
-                    .size(side)
-                    .aspectRatio(1f)
-                    .background(Color.White)
-                    .testTag("share_qr")
-                    .semantics { contentDescription = label },
-            )
-        }
+        QrCodeImage(bitmap, label, Modifier.testTag("share_qr"))
         if (codes.size > 1) {
             Text(label, style = MaterialTheme.typography.titleLarge)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {

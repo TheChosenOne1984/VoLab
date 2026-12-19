@@ -7,12 +7,15 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intending
@@ -103,6 +106,7 @@ class ShareTest : UiTestBase() {
         clickText(str(R.string.share_send_qr))
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("share_qr").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithTag("share_qr").assertCountEquals(1)
+        compose.onNodeWithTag("share_qr").assertWidthIsAtLeast(250.dp).assertHeightIsAtLeast(250.dp)
     }
 
     @Test

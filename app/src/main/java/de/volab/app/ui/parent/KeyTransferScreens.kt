@@ -4,8 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -44,8 +41,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -69,6 +64,7 @@ import de.volab.app.share.QrScanner
 import de.volab.app.ui.common.NoticeCard
 import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.VoTopBar
+import de.volab.app.ui.share.QrCodeImage
 import de.volab.app.ui.share.qrBitmap
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -181,14 +177,7 @@ fun KeyGiveScreen(onBack: () -> Unit) {
                     style = MaterialTheme.typography.titleMedium,
                 )
                 val bitmap = remember(shown) { qrBitmap(shown) }
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Image(
-                        bitmap = bitmap,
-                        contentDescription = stringResource(R.string.key_give_qr_desc),
-                        filterQuality = FilterQuality.None,
-                        modifier = Modifier.widthIn(max = 360.dp).fillMaxWidth().background(Color.White).testTag("key_qr"),
-                    )
-                }
+                QrCodeImage(bitmap, stringResource(R.string.key_give_qr_desc), Modifier.testTag("key_qr"))
                 Text(stringResource(R.string.key_give_compare, KeyTransfer.mask(key)), style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator(progress = { left / KeyTransfer.SHOW_SECONDS.toFloat() }, modifier = Modifier.fillMaxWidth())
                 Text(stringResource(R.string.key_give_seconds, left), style = MaterialTheme.typography.bodySmall)

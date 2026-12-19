@@ -1,7 +1,10 @@
 package de.volab.app.ui
 
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.volab.app.R
@@ -55,7 +58,8 @@ class KeyTransferTest : UiTestBase() {
         compose.onNodeWithTag("key_give_field").performTextInput(key)
         clickText(str(R.string.key_give_show))
         compose.waitUntilExists(str(R.string.key_give_compare, KeyTransfer.mask(key)))
-        compose.onNodeWithTag("key_qr").assertExists()
+        // Big enough to scan (was drawn tiny once: the image took its height from the 1-pixel-per-module bitmap).
+        compose.onNodeWithTag("key_qr").assertWidthIsAtLeast(250.dp).assertHeightIsAtLeast(250.dp)
         clickText(str(R.string.key_give_done))
         compose.waitUntilExists(str(R.string.key_transfer_title))
         runBlocking { KeyTransfer.profiles.forEach { assertThat(aiKeys.key(it)).isNull() } }
