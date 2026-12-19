@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -51,9 +52,21 @@ import de.volab.app.R
 val KidTouchTarget = 56.dp
 
 @Composable
-fun VoTopBar(title: String, onBack: (() -> Unit)?, actions: @Composable () -> Unit = {}) {
+fun VoTopBar(title: String, onBack: (() -> Unit)?, logo: Boolean = false, actions: @Composable () -> Unit = {}) {
     CenterAlignedTopAppBar(
-        title = { Text(title, modifier = Modifier.semantics { heading() }, maxLines = 1) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (logo) {
+                    androidx.compose.foundation.Image(
+                        painterResource(R.drawable.volab_logo),
+                        contentDescription = null,
+                        modifier = Modifier.size(36.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(title, modifier = Modifier.semantics { heading() }, maxLines = 1)
+            }
+        },
         navigationIcon = {
             if (onBack != null) {
                 IconButton(onClick = onBack, modifier = Modifier.size(KidTouchTarget)) {

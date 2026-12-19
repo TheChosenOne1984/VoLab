@@ -457,6 +457,15 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
   ohne echten Nutzen in dieser Größe).
 - **Single-Activity, MVVM, StateFlow, Hilt** – wie vorgegeben. `MainActivity` ist eine `AppCompatActivity` (also auch
   die `FragmentActivity`, die `BiometricPrompt` braucht; AppCompat für die App-Sprache).
+- **Logo (Dez. 2026, von Kai: `image/VoLab_Logo.png` und `VoLab_Logo_Text.png`).** `tools/make_icons.sh` erzeugt
+  daraus alle Größen (ImageMagick), damit ein neues Logo nur ein Skriptlauf ist:
+  - App-Symbol: Logo ohne Text auf cremefarbenem Grund (Hintergrundfarbe der App; das bisherige Petrol hätte sich mit
+    den petrolfarbenen Buchstaben gebissen), 68 von 108 dp hoch – passt in runde und eckige Masken (geprüft).
+  - Symbol im Systemstil (Android 13+, „monochrome“): die dunklen Umrisse des Logos als Strichzeichnung; eine
+    gefüllte Silhouette war nur ein Fleck.
+  - In der App: Logo mit Text auf dem Willkommensbildschirm (statt Doktorhut) und unter „Über VoLab“; kleines Logo
+    neben „VoLab“ in der Startleiste. WebP in `drawable-nodpi`, zusammen ca. 140 KB.
+  - Play-Store-Symbol (512 px): `app/src/main/ic_launcher-playstore.png`, wird nicht in die App gepackt.
 - **Tastatur: `imePadding()` einmal um die ganze App** (Dez. 2026, Kai: „die Tastatur hat den Bildschirm verdeckt ohne
   dass ich scrollen konnte“). Die App zeichnet randlos (`enableEdgeToEdge`); dann verkleinert Android das Fenster für
   die Tastatur nicht mehr, `adjustResize` allein wirkt nicht. Die Tastaturhöhe wird deshalb in `MainActivity` als

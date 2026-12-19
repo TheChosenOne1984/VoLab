@@ -65,6 +65,7 @@ fun HomeScreen(onLearner: (Long) -> Unit, onParent: () -> Unit, viewModel: HomeV
             VoTopBar(
                 title = stringResource(R.string.home_title),
                 onBack = null,
+                logo = true,
                 actions = {
                     IconButton(onClick = onParent, modifier = Modifier.size(KidTouchTarget)) {
                         Icon(Icons.Filled.Lock, contentDescription = stringResource(R.string.parent_area))
