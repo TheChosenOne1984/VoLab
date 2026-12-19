@@ -33,9 +33,17 @@ import kotlinx.coroutines.withTimeoutOrNull
  * `app`, `dev`. No location permission and no multicast lock are needed for NsdManager; on Android 17+ it needs the
  * local network permission (FAILURE_PERMISSION_DENIED otherwise).
  */
-class NsdDiscovery @Inject constructor(@ApplicationContext context: Context) : DuelDiscovery {
+class NsdDiscovery @Inject constructor(@ApplicationContext private val context: Context) : DuelDiscovery {
     private val nsd = context.getSystemService(NsdManager::class.java)
     private val executor = Executor { it.run() }
+
+    /**
+     * Before Android 14 the system runs only one resolve per app at a time and has no way to cancel it. If one never
+     * answers (the game was gone), every later resolve fails with "already active" until the app restarts – games
+     * were not found any more after the first one. Then resolving moves to a new NsdManager (a new client of the
+     * system service, via a fresh context); the stuck one is left behind.
+     */
+    @Volatile private var resolver: NsdManager = nsd
 
     override suspend fun advertise(port: Int, deviceName: String, extra: Map<String, String>): Closeable {
         var attempt = 0
@@ -160,23 +168,44 @@ class NsdDiscovery @Inject constructor(@ApplicationContext context: Context) : D
     private fun legacyHost(info: NsdServiceInfo): InetAddress? = info.host
 
     @Suppress("DEPRECATION")
-    private suspend fun resolveLegacy(info: NsdServiceInfo): NsdServiceInfo? = withTimeoutOrNull(RESOLVE_TIMEOUT_MS) {
+    private suspend fun resolveLegacy(info: NsdServiceInfo): NsdServiceInfo? {
         repeat(RETRIES) { attempt ->
-            val result = suspendCancellableCoroutine<Result<NsdServiceInfo>> { cont ->
-                nsd.resolveService(
-                    info,
-                    object : NsdManager.ResolveListener {
-                        override fun onResolveFailed(failed: NsdServiceInfo, errorCode: Int) =
-                            cont.resume(Result.failure(DiscoveryException(errorOf(errorCode))))
+            val manager = resolver
+            val result = withTimeoutOrNull(RESOLVE_TIMEOUT_MS) {
+                suspendCancellableCoroutine<Result<NsdServiceInfo>> { cont ->
+                    try {
+                        manager.resolveService(
+                            info,
+                            object : NsdManager.ResolveListener {
+                                override fun onResolveFailed(failed: NsdServiceInfo, errorCode: Int) =
+                                    cont.resume(Result.failure(ResolveFailed(errorCode)))
 
-                        override fun onServiceResolved(resolved: NsdServiceInfo) = cont.resume(Result.success(resolved))
-                    },
-                )
+                                override fun onServiceResolved(resolved: NsdServiceInfo) = cont.resume(Result.success(resolved))
+                            },
+                        )
+                    } catch (e: RuntimeException) {
+                        cont.resume(Result.failure(e))
+                    }
+                }
             }
-            result.getOrNull()?.let { return@withTimeoutOrNull it }
+            result?.getOrNull()?.let { return it }
+            // No answer, or an earlier resolve still blocks this client: continue with a fresh one.
+            if (result == null || (result.exceptionOrNull() as? ResolveFailed)?.code == NsdManager.FAILURE_ALREADY_ACTIVE) {
+                freshResolver(manager)
+            }
             delay(RETRY_MS * (attempt + 1))
         }
-        null
+        return null
+    }
+
+    private class ResolveFailed(val code: Int) : Exception("resolve failed: $code")
+
+    @Synchronized
+    private fun freshResolver(stuck: NsdManager) {
+        if (resolver !== stuck) return
+        // A new context has its own service cache, so this is a new NsdManager with its own connection.
+        val fresh = context.createConfigurationContext(context.resources.configuration).getSystemService(NsdManager::class.java)
+        if (fresh != null && fresh !== stuck) resolver = fresh
     }
 
     private fun toHost(info: NsdServiceInfo, addresses: List<InetAddress>): DuelHost? {
@@ -203,7 +232,7 @@ class NsdDiscovery @Inject constructor(@ApplicationContext context: Context) : D
         const val MAX_NAME = 40
         const val RETRIES = 3
         const val RETRY_MS = 500L
-        const val RESOLVE_TIMEOUT_MS = 10_000L
+        const val RESOLVE_TIMEOUT_MS = 5_000L
 
         /** NsdManager.FAILURE_PERMISSION_DENIED (Android 17: local network permission missing). */
         const val FAILURE_PERMISSION_DENIED = 7

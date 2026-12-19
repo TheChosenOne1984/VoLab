@@ -70,7 +70,7 @@ class ShareSender(
             try {
                 val s = DuelServer(0)
                 server = s
-                advert = discovery.advertise(
+                val handle = discovery.advertise(
                     s.port,
                     me.deviceName,
                     mapOf(
@@ -79,6 +79,12 @@ class ShareSender(
                         "n" to pkg.wordCount.toString(),
                     ),
                 )
+                // Stopped while the announcement was starting: take it back at once, or it stays.
+                if (server !== s) {
+                    runCatching { handle.close() }
+                    return@launch
+                }
+                advert = handle
                 while (true) {
                     val socket = try {
                         s.accept()

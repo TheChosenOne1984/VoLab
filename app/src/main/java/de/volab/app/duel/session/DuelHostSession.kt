@@ -114,7 +114,9 @@ class DuelHostSession(
         scope.launch {
             try {
                 listen(0)
-                advert = discovery.advertise(listenPort, me.deviceName)
+                val handle = discovery.advertise(listenPort, me.deviceName)
+                // Left (or a guest came) while the announcement was starting: take it back at once, or it stays.
+                if (ended || server == null) runCatching { handle.close() } else advert = handle
             } catch (e: DiscoveryException) {
                 finish(if (e.error == DiscoveryError.PERMISSION) EndReason.PERMISSION else EndReason.NETWORK)
             } catch (e: IOException) {

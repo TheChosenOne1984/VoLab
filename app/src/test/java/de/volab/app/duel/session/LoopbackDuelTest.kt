@@ -33,6 +33,7 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
 import kotlin.random.Random
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -73,6 +74,9 @@ class LoopbackDuelTest {
     private class FakeDiscovery : DuelDiscovery {
         val hosts = MutableStateFlow<List<DuelHost>>(emptyList())
 
+        /** If set, the announcement is visible but "registering" takes until this completes (like NsdManager). */
+        var registering: CompletableDeferred<Unit>? = null
+
         override suspend fun advertise(port: Int, deviceName: String, extra: Map<String, String>): Closeable {
             hosts.value =
                 listOf(
@@ -87,6 +91,7 @@ class LoopbackDuelTest {
                         extra["n"]?.toIntOrNull() ?: 0,
                     ),
                 )
+            registering?.await()
             return Closeable { hosts.value = emptyList() }
         }
 
@@ -134,6 +139,30 @@ class LoopbackDuelTest {
     }
 
     private fun playing(s: DuelSession): DuelView? = (s.state.value as? SessionState.Playing)?.view
+
+    @Test
+    fun leavingWhileTheAnnouncementStarts_takesItBack() = runBlocking<Unit> {
+        val gate = CompletableDeferred<Unit>()
+        discovery.registering = gate
+        val h = host(DuelOptions(mode = DuelModeKind.QUICK, rounds = 1))
+        advertised()
+        h.leave()
+        h.state.await { it is SessionState.Ended }
+        gate.complete(Unit)
+        discovery.hosts.await { it.isEmpty() }
+    }
+
+    @Test
+    fun aSecondGameAfterTheFirst_isFoundAndJoined() = runBlocking<Unit> {
+        val (h1, g1) = connected(DuelOptions(mode = DuelModeKind.QUICK, rounds = 1))
+        answerRight(g1)
+        h1.state.await { it is SessionState.Over }
+        g1.leave()
+        h1.leave()
+        h1.state.await { it is SessionState.Ended }
+        val (_, g2) = connected(DuelOptions(mode = DuelModeKind.QUICK, rounds = 1))
+        assertEquals(Peer("Tablet", 7), g2.peer.await { it?.avatarId == 7 })
+    }
 
     @Test
     fun wholeQuickDuelOverLoopback() = runBlocking<Unit> {
@@ -240,7 +269,8 @@ class LoopbackDuelTest {
             val out = DataOutputStream(s.getOutputStream())
             val input = DataInputStream(BufferedInputStream(s.getInputStream()))
             FrameCodec.write(out, Hello(Protocol.VERSION + 1, "9.0", "Future", 1))
-            FrameCodec.write(out, JoinRequest())
+            // The host may reject right after the Hello and close: the second write can then hit a closed socket.
+            runCatching { FrameCodec.write(out, JoinRequest()) }
             val replies = generateSequence { runCatching { FrameCodec.read(input) }.getOrNull() }.take(3).toList()
             assertTrue(replies.toString(), replies.contains(JoinRejected(RejectReason.VERSION)))
         }

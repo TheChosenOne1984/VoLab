@@ -389,6 +389,13 @@ einen Zwischenstand mit halben Dateien bedeutet.
 - **Finden:** `NsdManager`, Dienst `_vokabelduell._tcp`, TXT `proto`, `app`, `dev`. Ab Android 14
   `registerServiceInfoCallback`, darunter `resolveService` nacheinander (nur einer gleichzeitig erlaubt) mit
   Wiederholung. Kein Multicast-Lock (bräuchte eine weitere Berechtigung), kein Standort, kein Bluetooth.
+- **Zweites Spiel wurde nicht gefunden (Kais Test, bis zum Neustart der App).** Zwei Ursachen behoben:
+  (1) Vor Android 14 bricht das System eine hängende Auflösung nicht ab; danach scheitert jede weitere der App mit
+  `FAILURE_ALREADY_ACTIVE`. Jetzt 5 s pro Versuch; bei Zeitüberschreitung oder „schon aktiv“ löst VoLab mit einem
+  neuen `NsdManager` weiter auf (neuer Context → neuer Client des Systemdienstes). Der hängende Client bleibt zurück
+  (ein Thread, nur in diesem Fehlerfall). (2) Wird ein Spiel oder Teilen beendet, während die Ankündigung noch
+  startet, wurde sie danach gespeichert und nie zurückgenommen; jetzt wird sie sofort geschlossen.
+  Ob (1) die Ursache auf Kais Tablet war, zeigt erst der Test auf den Geräten; sonst Systemlog beim Nachstellen.
 - **Verbinden:** TCP auf einem freien Port, JSON mit 4-Byte-Längenpräfix (kotlinx.serialization, Typfeld `t`),
   höchstens 1 MB pro Nachricht, Protokollversion im `Hello` beider Seiten. Unbekannte Felder werden ignoriert,
   unbekannte Typen und kaputte Daten beenden die Verbindung.
