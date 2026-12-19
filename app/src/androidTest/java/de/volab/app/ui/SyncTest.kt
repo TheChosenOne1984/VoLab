@@ -1,6 +1,7 @@
 package de.volab.app.ui
 
 import android.content.Context
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -125,5 +126,56 @@ class SyncTest : UiTestBase() {
             assertThat(db.syncDao().account(anna.id)).isNotNull()
         }
         assertThat(TestWebDav.files.keys.count { it.endsWith(".vls") }).isEqualTo(2)
+    }
+
+    /** After restoring a backup: address and user are filled in, only password and recovery code are needed. */
+    @Test
+    fun restoreAfterBackup_prefillsAddressAndUser() {
+        val other = Room.inMemoryDatabaseBuilder(context, VoLabDatabase::class.java).build()
+        val cipher = object : SecretCipher {
+            override fun encrypt(plain: ByteArray, associatedData: ByteArray) = plain
+
+            override fun decrypt(cipher: ByteArray, associatedData: ByteArray) = cipher
+
+            override fun destroyKey() = Unit
+        }
+        val prefs = context.getSharedPreferences("sync_test_other2", Context.MODE_PRIVATE).also { it.edit().clear().commit() }
+        val engine = SyncEngine(
+            other,
+            SyncStore(other),
+            SecretStore(prefs, cipher),
+            TestWebDav.factory,
+            ShadowStore(context.cacheDir.resolve("sync-test-other2").also { it.deleteRecursively() }),
+            SystemClock(),
+        )
+        val code = runBlocking {
+            val lib = LibraryRepository(other, SystemClock())
+            val anna = lib.addLearner("Anna")
+            lib.addVocab(lib.addBatch(lib.addLanguage(anna, "de", "en", "Englisch"), "Unit 1"), "Hund", "dog")
+            engine.createNew(anna, "https://cloud.example/dav/", "anna", TestWebDav.PASSWORD).getOrThrow()
+        }
+        other.close()
+        val folder = de.volab.app.domain.sync.RecoveryCode.parse(code)!!.folder
+        val id = runBlocking {
+            val anna = library.addLearner("Anna")
+            db.syncDao().upsertHint(de.volab.app.data.db.SyncHintEntity(anna, "https://cloud.example/dav/", "anna", folder))
+            anna
+        }
+
+        openLearners()
+        compose.waitUntilExists(str(R.string.sync_card_restore))
+        compose.onNodeWithTag("sync_open_$id").performScrollTo().performClick()
+        compose.onNodeWithTag("sync_restore").performScrollTo().performClick()
+        compose.onNodeWithTag("sync_url").assertTextContains("https://cloud.example/dav/")
+        compose.onNodeWithTag("sync_user").assertTextContains("anna")
+        compose.onNodeWithTag("sync_password").performTextInput(TestWebDav.PASSWORD)
+        compose.onNodeWithTag("sync_code").performTextInput(code)
+        compose.onNodeWithTag("sync_connect").performScrollTo().performClick()
+        compose.waitUntilExists(str(R.string.sync_now))
+        runBlocking {
+            assertThat(db.syncDao().hint(id)).isNull()
+            val words = db.languageDao().getForLearner(id).flatMap { db.vocabDao().getForLanguage(it.id) }.map { it.sourceText }
+            assertThat(words).containsExactly("Hund")
+        }
     }
 }

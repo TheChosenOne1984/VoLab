@@ -123,6 +123,7 @@ class SyncEngine @Inject constructor(
             webDavs.create(target.url, target.user, target.password, target.folder).makeFolder()
             saveAccount(learnerId, target)
             syncLocked(learnerId).onFailure { forget(learnerId) }.getOrThrow()
+            db.syncDao().deleteHint(learnerId)
             RecoveryCode.encode(folderId, target.key)
         }
     }
@@ -137,6 +138,7 @@ class SyncEngine @Inject constructor(
             store.adopt(learnerId, remote, remoteUid)
             saveAccount(learnerId, target)
             syncLocked(learnerId).onFailure { forget(learnerId) }.getOrThrow()
+            db.syncDao().deleteHint(learnerId)
         }
     }
 

@@ -142,6 +142,16 @@ synchronisiert.“ Rückfragen (Verschlüsselung Pflicht? Die zuletzt gelernte W
   Lernrunden, `updatedAt` für den Lernstand, neue Tabelle `sync_account`. Die Migration gibt vorhandenen Zeilen
   zufällige uids. Sicherungen enthalten keine uids: Eine wiederhergestellte Sicherung ist für die Synchronisation
   neue Daten (Absicht: eine alte Sicherung soll neuere Lernstände anderer Geräte nicht überschreiben).
+- **Sync-Verbindung in der lokalen Sicherung (Kai: „Variante 1 ohne Passwort und Schlüssel“).** Die Sicherung
+  enthält pro synchronisierter Person Adresse, Benutzername und Ordner – nie Passwort oder Schlüssel. Beim
+  Wiederherstellen wird daraus ein Hinweis (Tabelle `sync_hint`, Datenbank Version 4): In der Liste steht
+  „Synchronisation: neu verbinden“, auf der Sync-Seite „Synchronisation wiederherstellen“ mit vorausgefüllter Adresse
+  und Benutzer; einzugeben sind nur Passwort und Wiederherstellungscode (oder QR-Code von einem anderen Gerät). Danach
+  verschwindet der Hinweis; scheitert die Verbindung, bleibt er. Begründung gegen den Schlüssel in der Sicherung: Die
+  Datei liegt oft unverschlüsselt in „Downloads“ oder einer Cloud; mit Schlüssel wäre nur noch das WebDAV-Passwort
+  zwischen einem Finder und allen künftigen Lerndaten. Das Feld ist optional, ältere VoLab-Versionen ignorieren es,
+  daher kein neues Sicherungs-Schema. Unplausible Einträge (http außerhalb des Heimnetzes, fremder Ordnername)
+  werden beim Einlesen verworfen. Eine Person, die auf dem Gerät schon synchronisiert, behält ihre Verbindung.
 - **Verworfen:** eine gemeinsame Datei für alle Geräte (Überschreiben bei gleichzeitigem Abgleich, ETag-Sperren
   funktionieren nicht überall); Sicherungs-ZIP hochladen (kein echtes Zusammenführen); Verschlüsselung mit einem
   Passwort statt Zufallsschlüssel (schwache Passwörter wären offline zu erraten).
@@ -894,7 +904,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 
 ## Tests
 
-- **Unit-Tests (297 `full`, 269 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
+- **Unit-Tests (301 `full`, 273 `offline`):** SM-2, Antwortprüfung, LLM-JSON-Parser (inkl. kaputtem/abgeschnittenem JSON), OpenAI-Client
   mit MockWebServer (DNS umgebogen auf localhost, kein echtes Netz), ImportPolicy, BaseUrlPolicy, CSV, PII-Erkennung,
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
@@ -922,8 +932,10 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   gegen Bearbeiten, neueste Wiederholung, Zusammenlegen beim Verbinden, drei Geräte gleich, kein Upload ohne
   Änderung, Fehler (Schlüssel, Passwort, Ordner, http, kein Netz) ohne Reste, dieselbe Person nicht doppelt, keine
   Geheimnisse und keine Geräte-Schalter in den Dateien, Beenden; WebDAV-Client gegen MockWebServer (PROPFIND,
-  Anmeldung, Fehlercodes, kaputtes XML, http außerhalb des Heimnetzes, `../`).
-- **Instrumentierte Tests (57):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
+  Anmeldung, Fehlercodes, kaputtes XML, http außerhalb des Heimnetzes, `../`). Sicherung: Sync-Adresse, Benutzer und
+  Ordner reisen mit (nie Passwort/Schlüssel), werden zum Hinweis, unplausible Einträge verworfen; Wiederherstellen
+  mit Code nach Sicherung ohne Doppelte, gescheitertes Wiederherstellen behält den Hinweis.
+- **Instrumentierte Tests (59):** Room-Migration gegen exportierte Schemas; UI: Onboarding (PIN + erstes Kind,
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
@@ -945,8 +957,9 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   KI-Schlüssel per QR: Weitergeben ohne Einwilligung zeigt den Code und speichert nichts; Empfangen lehnt einen
   Vokabel-Code ab, speichert den Schlüssel für EUrouter und wählt den Dienst aus. App-Sprache umschalten:
   Deutsch → Texte deutsch, English → englisch, „Wie am Gerät“ → keine eigene Sprache mehr gespeichert.
-  Synchronisation: Migration 2 → 3 (eindeutige uids, Daten bleiben); neu einrichten → Wiederherstellungscode →
-  Status; Lernende per Verbindungs-QR-Code von einem „anderen Gerät“ holen (fremder Code abgelehnt, Wörter da).
+  Synchronisation: Migration 2 → 3 (eindeutige uids, Daten bleiben) und 3 → 4 (Sync-Hinweis); neu einrichten →
+  Wiederherstellungscode → Status; Lernende per Verbindungs-QR-Code von einem „anderen Gerät“ holen (fremder Code
+  abgelehnt, Wörter da); nach einer Sicherung wiederherstellen (Adresse und Benutzer vorausgefüllt).
   Hilt-Testmodule ersetzen DB (in-memory), KI (Fake), die Duell-Suche (im Speicher statt NSD), den QR-Scanner und
   den WebDAV-Server (im Speicher).
 - **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe

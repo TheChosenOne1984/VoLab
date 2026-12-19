@@ -227,4 +227,19 @@ interface SyncDao {
 
     @Query("DELETE FROM sync_account WHERE learnerId = :learnerId")
     suspend fun delete(learnerId: Long)
+
+    @Query("SELECT * FROM sync_hint WHERE learnerId = :learnerId")
+    suspend fun hint(learnerId: Long): SyncHintEntity?
+
+    @Query("SELECT * FROM sync_hint WHERE learnerId = :learnerId")
+    fun observeHint(learnerId: Long): Flow<SyncHintEntity?>
+
+    @Query("SELECT learnerId FROM sync_hint")
+    fun observeHintLearners(): Flow<List<Long>>
+
+    @Upsert
+    suspend fun upsertHint(hint: SyncHintEntity)
+
+    @Query("DELETE FROM sync_hint WHERE learnerId = :learnerId")
+    suspend fun deleteHint(learnerId: Long)
 }

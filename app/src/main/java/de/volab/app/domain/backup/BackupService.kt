@@ -8,12 +8,16 @@ import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.db.LearnerEntity
 import de.volab.app.data.db.ReviewStateEntity
 import de.volab.app.data.db.SessionEntity
+import de.volab.app.data.db.SyncHintEntity
 import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.data.db.VocabEntity
 import de.volab.app.data.repo.Clock
+import de.volab.app.domain.ai.BaseUrlPolicy
 import de.volab.app.domain.ai.VocabCandidate
 import de.volab.app.domain.csv.CsvCodec
 import de.volab.app.domain.match.AnswerMatcher
+import de.volab.app.domain.sync.RecoveryCode
+import de.volab.app.domain.sync.SyncFiles
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.zip.ZipEntry
@@ -86,6 +90,7 @@ class BackupService @Inject constructor(private val db: VoLabDatabase, private v
                     sessions = db.sessionDao().getForLearner(l.id).map {
                         BackupSession(it.mode, it.startedAt, it.endedAt, it.correct, it.wrong)
                     },
+                    sync = syncOf(l.id),
                 )
             },
         )
@@ -212,9 +217,26 @@ class BackupService @Inject constructor(private val db: VoLabDatabase, private v
                     )
                 },
             )
+            bl.sync?.takeIf { it.isPlausible() }?.let { sync ->
+                // Only a hint to pre-fill "restore sync"; a learner that is synced here already keeps its sync.
+                if (db.syncDao().account(learnerId) == null) {
+                    db.syncDao().upsertHint(SyncHintEntity(learnerId, sync.url.trim(), sync.user.trim(), sync.folder))
+                }
+            }
         }
         ImportReport(file.learners.size, added, skipped)
     }
+
+    /** Address, user and folder of a learner's sync (set up, or remembered from a restored backup). */
+    private suspend fun syncOf(learnerId: Long): BackupSync? =
+        db.syncDao().account(learnerId)?.let { BackupSync(it.url, it.user, it.folder) }
+            ?: db.syncDao().hint(learnerId)?.let { BackupSync(it.url, it.user, it.folder) }
+
+    private fun BackupSync.isPlausible() = url.length <= 2_000 &&
+        user.length <= 200 &&
+        BaseUrlPolicy.isAllowed(url) &&
+        RecoveryCode.folderId(folder) != null &&
+        folder == SyncFiles.folderName(RecoveryCode.folderId(folder)!!)
 
     private fun key(s: String, t: String) = normalizer.normalize(s, "und") + "\u0000" + normalizer.normalize(t, "und")
 

@@ -15,6 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ReviewStateEntity::class,
         SessionEntity::class,
         SyncAccountEntity::class,
+        SyncHintEntity::class,
     ],
     version = VoLabDatabase.VERSION,
     exportSchema = true,
@@ -36,14 +37,14 @@ abstract class VoLabDatabase : RoomDatabase() {
     abstract fun syncDao(): SyncDao
 
     companion object {
-        const val VERSION = 3
+        const val VERSION = 4
         const val NAME = "volab.db"
 
         /**
          * All manual migrations. Add one per schema bump (and a test in MigrationTest).
          * Destructive fallback is intentionally NOT enabled: user data must never be dropped silently.
          */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
     }
 }
 
@@ -92,3 +93,14 @@ private const val SYNC_ACCOUNT_SQL =
     "CREATE TABLE IF NOT EXISTS `sync_account` (`learnerId` INTEGER NOT NULL, `url` TEXT NOT NULL, `user` TEXT NOT NULL, " +
         "`folder` TEXT NOT NULL, `deviceFile` TEXT NOT NULL, `lastSyncAt` INTEGER, `lastError` TEXT, `seen` TEXT NOT NULL, " +
         "PRIMARY KEY(`learnerId`), FOREIGN KEY(`learnerId`) REFERENCES `learner`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+
+/** Sync hint from a restored backup (address, user, folder of a learner's sync; no secrets). */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `sync_hint` (`learnerId` INTEGER NOT NULL, `url` TEXT NOT NULL, `user` TEXT NOT NULL, " +
+                "`folder` TEXT NOT NULL, PRIMARY KEY(`learnerId`), FOREIGN KEY(`learnerId`) REFERENCES `learner`(`id`) " +
+                "ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+    }
+}

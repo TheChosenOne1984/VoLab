@@ -5,7 +5,8 @@ import kotlinx.serialization.Serializable
 /**
  * Backup format. Bump [CURRENT_SCHEMA] on any incompatible change and add a step to
  * [BackupMigrator]. Ids are not exported: merge works on names/texts.
- * The API key and other settings are never part of a backup.
+ * The API key and other settings are never part of a backup. Neither are sync password and key: [BackupLearner.sync]
+ * only says where a learner was synced (optional field, older versions ignore it, so no schema bump).
  */
 const val CURRENT_SCHEMA = 2
 
@@ -27,7 +28,12 @@ data class BackupLearner(
     val onlineImportAllowed: Boolean = false,
     val languages: List<BackupLanguage> = emptyList(),
     val sessions: List<BackupSession> = emptyList(),
+    val sync: BackupSync? = null,
 )
+
+/** Where the learner's data was synced: WebDAV address, user name and folder. No password, no key. */
+@Serializable
+data class BackupSync(val url: String, val user: String, val folder: String)
 
 @Serializable
 data class BackupLanguage(

@@ -186,6 +186,23 @@ data class SyncAccountEntity(
     val seen: String = "{}",
 )
 
+/**
+ * Where a learner was synced before a backup was restored: address, user name and folder only (never password or
+ * key). Pre-fills "restore sync"; removed once sync is set up again.
+ */
+@Entity(
+    tableName = "sync_hint",
+    foreignKeys = [
+        ForeignKey(
+            entity = LearnerEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["learnerId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class SyncHintEntity(@PrimaryKey val learnerId: Long, val url: String, val user: String, val folder: String)
+
 /** Batch with its vocabulary count, for lists. */
 data class BatchWithCount(
     val id: Long,

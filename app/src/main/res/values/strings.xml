@@ -462,8 +462,8 @@
     <string name="review_merge">Join with next line</string>
     <string name="data_export_title">Back up (export)</string>
     <string name="data_export_notice_title">What\'s in the file?</string>
-    <string name="data_export_notice">Names, languages, words and progress. No API key and no PIN. Keep the file safe.</string>
-    <string name="data_export_notice_more">The ZIP file contains “data.json” (everything, including progress) and one CSV file per lesson (semicolon-separated), which you can open in a spreadsheet, for example. You decide where the file is saved.</string>
+    <string name="data_export_notice">Names, languages, words and progress. No API key, no PIN and no passwords. Keep the file safe.</string>
+    <string name="data_export_notice_more">The ZIP file contains “data.json” (everything, including progress) and one CSV file per lesson (semicolon-separated), which you can open in a spreadsheet, for example. For synced learners it also holds the storage address, user name and folder – not the password and key, so after restoring only those two need to be entered again. You decide where the file is saved.</string>
     <string name="data_export_all">Export everything</string>
     <string name="data_export_one">Export only %1$s</string>
     <string name="data_export_failed">Export failed.</string>
@@ -827,6 +827,10 @@
     <string name="sync_card_on">Sync: on</string>
     <string name="sync_card_error">Sync: problem</string>
     <string name="sync_card_manage">Manage</string>
+    <string name="sync_card_restore">Sync: connect again</string>
+    <string name="sync_restore_title">Was synced before the backup</string>
+    <string name="sync_restore_text">Storage: %1$s, user: %2$s. Enter the password and the recovery code – they are not in the backup. Or connect with the QR code from another device.</string>
+    <string name="sync_restore_button">Restore sync</string>
     <string name="sync_card_set_up">Set up</string>
     <string name="sync_get_learner">Get learner from another device</string>
     <string name="sync_intro">Does %1$s learn on several devices? Then VoLab keeps languages, words, progress and achievements the same on all of them – through your own WebDAV storage.</string>

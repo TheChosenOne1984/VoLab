@@ -166,6 +166,9 @@ Was die automatischen Tests nicht abdecken:
     gleichzeitig dasselbe Wort ändern (Handy: Übersetzung, Tablet: Notiz) → beide Änderungen bleiben. Flugmodus →
     „Jetzt abgleichen“ → verständliche Meldung. Falsches Passwort → „Benutzername oder Passwort stimmt nicht“.
     „Synchronisation beenden“ auf dem Tablet → Daten bleiben, Datei des Tablets ist vom Speicher weg.
+    Sicherung: Handy → Daten → exportieren → „Alle Daten löschen“ → Sicherung einlesen → bei der Person steht
+    „Synchronisation: neu verbinden“ → „Synchronisation wiederherstellen“ → Adresse und Benutzer stehen schon da →
+    Passwort und Wiederherstellungscode eingeben → verbunden, keine doppelten Wörter.
 
 ## Projektstruktur
 

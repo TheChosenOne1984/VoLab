@@ -327,4 +327,35 @@ class SyncEngineTest {
         a.engine.purgeOrphans()
         assertThat(a.secrets.syncSecretLearners()).isEmpty()
     }
+
+    @Test
+    fun `restored backup, then restore sync with the recovery code - no duplicates, hint gone`(): Unit = runBlocking {
+        val (a, code) = setUpA()
+        val backup = de.volab.app.domain.backup.BackupService(a.db, Time).snapshot()
+        val b = device("B")
+        de.volab.app.domain.backup.BackupService(b.db, Time).import(backup, de.volab.app.domain.backup.ImportStrategy.REPLACE)
+        val anna = b.learner()
+        val hint = b.db.syncDao().hint(anna.id)!!
+        val parts = RecoveryCode.parse(code)!!
+        assertThat(parts.folder).isEqualTo(hint.folder)
+        b.engine.joinExisting(anna.id, SyncTarget(hint.url, hint.user, "secret", parts.folder, parts.key)).getOrThrow()
+        assertThat(b.db.syncDao().hint(anna.id)).isNull()
+        assertThat(b.words()).containsExactly("Hund=dog", "Katze=cat")
+        a.sync()
+        assertThat(a.words()).containsExactly("Hund=dog", "Katze=cat")
+    }
+
+    @Test
+    fun `a failed restore keeps the hint`(): Unit = runBlocking {
+        val (a, code) = setUpA()
+        val b = device("B")
+        de.volab.app.domain.backup.BackupService(b.db, Time).import(
+            de.volab.app.domain.backup.BackupService(a.db, Time).snapshot(),
+            de.volab.app.domain.backup.ImportStrategy.REPLACE,
+        )
+        val anna = b.learner()
+        val parts = RecoveryCode.parse(code)!!
+        assertThat(b.engine.joinExisting(anna.id, SyncTarget(url, "anna", "wrong", parts.folder, parts.key)).isFailure).isTrue()
+        assertThat(b.db.syncDao().hint(anna.id)).isNotNull()
+    }
 }

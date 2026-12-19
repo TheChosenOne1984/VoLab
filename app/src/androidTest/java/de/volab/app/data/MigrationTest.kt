@@ -107,7 +107,25 @@ class MigrationTest {
         }
     }
 
+    /** A table for the sync hint from restored backups; nothing else changes. */
+    @Test
+    fun migrate3To4_addsSyncHint() {
+        helper.createDatabase(DB4, 3).apply {
+            execSQL(
+                "INSERT INTO learner (id, name, avatar, createdAt, importEnabled, onlineImportAllowed, lastImportOnline, uid, updatedAt) VALUES (1, 'Anna', 3, 0, 1, 0, 0, 'u1', 0)",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(DB4, 4, true, VoLabDatabase.MIGRATIONS[2])
+        db.execSQL("INSERT INTO sync_hint (learnerId, url, user, folder) VALUES (1, 'https://x/', 'anna', 'VoLab-ABCDEFGH')")
+        db.query("SELECT uid FROM learner").use {
+            it.moveToFirst()
+            assertThat(it.getString(0)).isEqualTo("u1")
+        }
+    }
+
     private companion object {
+        const val DB4 = "migration-test-4"
         const val DB = "migration-test"
         const val DB2 = "migration-test-2"
         const val DB3 = "migration-test-3"

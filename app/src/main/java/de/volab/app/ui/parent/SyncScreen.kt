@@ -51,6 +51,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.R
 import de.volab.app.data.db.LearnerEntity
 import de.volab.app.data.db.SyncAccountEntity
+import de.volab.app.data.db.SyncHintEntity
 import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.domain.ai.BaseUrlPolicy
 import de.volab.app.domain.sync.RecoveryCode
@@ -118,6 +119,10 @@ class SyncViewModel @Inject constructor(
     val learner: StateFlow<LearnerEntity?> = (learnerId?.let { db.learnerDao().observe(it) } ?: flowOf(null))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val account: StateFlow<SyncAccountEntity?> = (learnerId?.let { db.syncDao().observeAccount(it) } ?: flowOf(null))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Address and user from a restored backup, to pre-fill "restore sync". */
+    val hint: StateFlow<SyncHintEntity?> = (learnerId?.let { db.syncDao().observeHint(it) } ?: flowOf(null))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val running: StateFlow<Boolean> = engine.running.map { learnerId != null && learnerId in it }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -257,7 +262,7 @@ fun SyncScreen(onBack: () -> Unit, vm: SyncViewModel = hiltViewModel()) {
             ) {
                 when (s) {
                     SyncStep.Main -> if (account != null) SyncOn(vm, account!!) else SyncOff(vm, learner)
-                    is SyncStep.Form -> SyncForm(vm, s.withCode, learner)
+                    is SyncStep.Form -> SyncForm(vm, s.withCode, learner, vm.hint.collectAsStateWithLifecycle().value)
                     is SyncStep.Confirm -> SyncConfirm(vm, s, learner)
                     is SyncStep.Code -> SyncCode(s.code, onDone = { vm.go(SyncStep.Main) })
                     is SyncStep.Qr -> SyncQr(s.text, onDone = { vm.go(SyncStep.Main) })
@@ -292,6 +297,21 @@ private fun SyncOff(vm: SyncViewModel, learner: LearnerEntity?) {
     } else {
         Text(stringResource(R.string.sync_intro_join), style = MaterialTheme.typography.bodyLarge)
     }
+    val hint by vm.hint.collectAsStateWithLifecycle()
+    hint?.let { h ->
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.sync_restore_title), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(R.string.sync_restore_text, SyncViewModel.hostOf(h.url), h.user),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                Button(onClick = { vm.go(SyncStep.Form(withCode = true)) }, modifier = Modifier.fillMaxWidth().testTag("sync_restore")) {
+                    Text(stringResource(R.string.sync_restore_button))
+                }
+            }
+        }
+    }
     SyncNotice()
     if (learner != null) {
         Choice(stringResource(R.string.sync_new), stringResource(R.string.sync_new_desc), "sync_new") {
@@ -313,10 +333,10 @@ private fun Choice(title: String, desc: String, tag: String, onClick: () -> Unit
 }
 
 @Composable
-private fun SyncForm(vm: SyncViewModel, withCode: Boolean, learner: LearnerEntity?) {
+private fun SyncForm(vm: SyncViewModel, withCode: Boolean, learner: LearnerEntity?, hint: SyncHintEntity?) {
     val busy by vm.busy.collectAsStateWithLifecycle()
-    var url by rememberSaveable { mutableStateOf("https://") }
-    var user by rememberSaveable { mutableStateOf("") }
+    var url by rememberSaveable(hint) { mutableStateOf(hint?.url ?: "https://") }
+    var user by rememberSaveable(hint) { mutableStateOf(hint?.user.orEmpty()) }
     // Password and code only in memory, not in the saved state.
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }

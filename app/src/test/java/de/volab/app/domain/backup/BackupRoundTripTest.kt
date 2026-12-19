@@ -131,4 +131,44 @@ class BackupRoundTripTest {
         assertThat(svc.import(extended, ImportStrategy.MERGE).vocabAdded).isEqualTo(2)
         assertThat(source.learnerDao().getAll()).hasSize(2)
     }
+
+    @Test
+    fun `sync address, user and folder travel along, never password or key, and become a hint`() = runTest {
+        val anna = seed()
+        source.syncDao().upsert(
+            de.volab.app.data.db.SyncAccountEntity(anna, "https://cloud.example/dav/", "anna", "VoLab-ABCDEFGH", "abcdefghijklmnop.vls"),
+        )
+        val bytes = zipBytes(BackupService(source, clock))
+        val json = ZipInputStream(ByteArrayInputStream(bytes)).use { z ->
+            generateSequence { z.nextEntry }.first { it.name == "data.json" }.let { z.readBytes().toString(Charsets.UTF_8) }
+        }
+        assertThat(json).contains("\"folder\": \"VoLab-ABCDEFGH\"")
+        assertThat(json).doesNotContain("abcdefghijklmnop")
+        assertThat(json.lowercase()).doesNotContain("password")
+
+        val svc = BackupService(target, clock)
+        svc.import(svc.readZip(ByteArrayInputStream(bytes)), ImportStrategy.REPLACE)
+        val restored = target.learnerDao().getAll().single { it.name == "Anna" }
+        val hint = target.syncDao().hint(restored.id)!!
+        assertThat(hint.url).isEqualTo("https://cloud.example/dav/")
+        assertThat(hint.user).isEqualTo("anna")
+        assertThat(hint.folder).isEqualTo("VoLab-ABCDEFGH")
+        assertThat(target.syncDao().account(restored.id)).isNull()
+        val ben = target.learnerDao().getAll().single { it.name == "Ben" }
+        assertThat(target.syncDao().hint(ben.id)).isNull()
+        // Exported again from the restored device: the hint is kept.
+        assertThat(BackupService(target, clock).snapshot(restored.id).learners.single().sync!!.folder).isEqualTo("VoLab-ABCDEFGH")
+    }
+
+    @Test
+    fun `implausible sync entries in a backup are ignored`() = runTest {
+        val file = BackupFile(
+            learners = listOf(
+                BackupLearner("A", sync = BackupSync("http://evil.example/", "a", "VoLab-ABCDEFGH")),
+                BackupLearner("B", sync = BackupSync("https://ok.example/", "b", "../../etc")),
+            ),
+        )
+        BackupService(target, clock).import(file, ImportStrategy.REPLACE)
+        target.learnerDao().getAll().forEach { assertThat(target.syncDao().hint(it.id)).isNull() }
+    }
 }

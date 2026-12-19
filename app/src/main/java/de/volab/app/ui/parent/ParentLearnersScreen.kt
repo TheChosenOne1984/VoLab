@@ -62,6 +62,7 @@ import de.volab.app.ui.nav.NO_ID
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -89,10 +90,16 @@ class ParentLearnersViewModel @Inject constructor(
 
     fun setOnlineAllowed(id: Long, on: Boolean) = viewModelScope.launch { repo.setOnlineImportAllowed(id, on) }
 
-    /** Sync state per learner: absent = off, otherwise its last error code or "" when fine. */
-    val syncStatus: StateFlow<Map<Long, String>> = db.syncDao().observeAccounts()
-        .map { list -> list.associate { it.learnerId to it.lastError.orEmpty() } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+    /**
+     * Sync state per learner: absent = off, [SYNC_RESTORE] = was synced before a restored backup, otherwise its last
+     * error code or "" when fine.
+     */
+    val syncStatus: StateFlow<Map<Long, String>> = combine(db.syncDao().observeAccounts(), db.syncDao().observeHintLearners()) {
+            accounts,
+            hints,
+        ->
+        hints.associateWith { SYNC_RESTORE } + accounts.associate { it.learnerId to it.lastError.orEmpty() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** Deleting a learner only ends its sync on this device; the other devices keep their data. */
     fun delete(id: Long) = viewModelScope.launch {
@@ -251,7 +258,7 @@ private fun LearnerCard(
             if (Features.SYNC) {
                 Spacer(Modifier.size(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    val fine = syncStatus.isNullOrEmpty()
+                    val fine = syncStatus.isNullOrEmpty() || syncStatus == SYNC_RESTORE
                     Icon(
                         if (fine) Icons.Filled.Sync else Icons.Filled.SyncProblem,
                         contentDescription = null,
@@ -262,6 +269,7 @@ private fun LearnerCard(
                         stringResource(
                             when {
                                 syncStatus == null -> R.string.sync_card_off
+                                syncStatus == SYNC_RESTORE -> R.string.sync_card_restore
                                 syncStatus.isEmpty() -> R.string.sync_card_on
                                 else -> R.string.sync_card_error
                             },
@@ -270,7 +278,15 @@ private fun LearnerCard(
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = onSync, modifier = Modifier.testTag("sync_open_${learner.id}")) {
-                        Text(stringResource(if (syncStatus == null) R.string.sync_card_set_up else R.string.sync_card_manage))
+                        Text(
+                            stringResource(
+                                when (syncStatus) {
+                                    null -> R.string.sync_card_set_up
+                                    SYNC_RESTORE -> R.string.sync_connect
+                                    else -> R.string.sync_card_manage
+                                },
+                            ),
+                        )
                     }
                 }
             }
@@ -280,3 +296,6 @@ private fun LearnerCard(
         }
     }
 }
+
+/** Status of a learner that was synced before a backup was restored (see sync_hint). */
+private const val SYNC_RESTORE = "?restore"

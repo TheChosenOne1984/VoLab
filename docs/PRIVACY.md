@@ -73,7 +73,9 @@ Ab Werk **nichts**. Nur diese Dinge, und nur wenn sie jemand bewusst einschaltet
    das nicht, kann man in den Einstellungen die Online-Erkennung des Systems erlauben. Dann wird die gesprochene Antwort an den
    Spracherkennungsdienst des Geräts gesendet (meist Google). VoLab speichert keine Aufnahmen.
 3. **Export.** Eine Sicherungsdatei wird nur dorthin geschrieben, wo du sie selbst ablegst. Der API-Schlüssel ist
-   nie enthalten. Einen Schlüssel kannst du aber selbst als QR-Code an ein anderes Gerät geben: Du fügst ihn dafür
+   nie enthalten, ebenso wenig Passwort und Schlüssel der Synchronisation. Bei synchronisierten Lernenden stehen
+   Adresse, Benutzername und Ordner des Speichers darin, damit man die Synchronisation nach dem Wiederherstellen
+   leichter neu verbinden kann. Einen Schlüssel kannst du aber selbst als QR-Code an ein anderes Gerät geben: Du fügst ihn dafür
    ein, VoLab zeigt ihn 60 Sekunden lang (Bildschirmfotos gesperrt) und speichert ihn auf dem zeigenden Gerät nicht.
    Gesendet wird dabei nichts – das andere Gerät liest den Code mit der Kamera.
 4. **Duell zu zweit.** Nur wenn zwei Kinder ein Duell starten, und nur an das andere Gerät im selben WLAN oder
