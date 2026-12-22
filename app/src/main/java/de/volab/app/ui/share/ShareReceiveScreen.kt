@@ -60,6 +60,7 @@ import de.volab.app.ui.common.KidTouchTarget
 import de.volab.app.ui.common.NoticeCard
 import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.VoTopBar
+import de.volab.app.ui.common.rememberParentHurdle
 import de.volab.app.ui.duel.IsolationHint
 import de.volab.app.ui.duel.LOCAL_NETWORK_PERMISSION
 import de.volab.app.ui.duel.elapsedAtLeast
@@ -89,6 +90,7 @@ fun ShareReceiveScreen(onClose: () -> Unit, onOpenLanguage: (Long) -> Unit, view
 @Composable
 private fun ReceiveChoose(viewModel: ShareReceiveViewModel) {
     val context = LocalContext.current
+    val hurdle = rememberParentHurdle()
     var denied by rememberSaveable { mutableStateOf(false) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         denied = !ok
@@ -119,7 +121,9 @@ private fun ReceiveChoose(viewModel: ShareReceiveViewModel) {
             Text(stringResource(R.string.share_receive_wifi_hint), style = MaterialTheme.typography.bodyMedium)
             if (denied) {
                 Text(stringResource(R.string.duel_permission_denied), color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { openAppSettings(context) }) { Text(stringResource(R.string.duel_permission_settings)) }
+                TextButton(onClick = {
+                    hurdle.guard { openAppSettings(context) }
+                }) { Text(stringResource(R.string.duel_permission_settings)) }
             }
         }
     }

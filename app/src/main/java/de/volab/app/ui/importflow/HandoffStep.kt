@@ -39,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -48,20 +47,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import de.volab.app.R
-import de.volab.app.data.secure.PinCheck
 import de.volab.app.domain.ai.AiApps
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.NoticeCard
-import de.volab.app.ui.common.PinPad
+import de.volab.app.ui.common.rememberParentHurdle
 
 /**
- * "Own AI app": 1) a parent unlocks with the PIN, 2) picks an installed AI app, which receives the redacted
+ * "Own AI app": 1) a parent passes the grown-up check ([rememberParentHurdle]), 2) picks an installed AI app, which receives the redacted
  * photo (or text) and the instruction, 3) the AI's answer is pasted back and goes to the normal review.
  */
 @Composable
 internal fun HandoffStep(h: ImportStep.Handoff, vm: ImportViewModel, onCancel: () -> Unit) {
     val context = LocalContext.current
-    var askPin by rememberSaveable { mutableStateOf(false) }
+    val hurdle = rememberParentHurdle(R.string.handoff_pin_text)
     var pickApp by rememberSaveable { mutableStateOf(false) }
     var answer by rememberSaveable { mutableStateOf("") }
     val apps = remember(h.isImage) { AiAppShare.installed(context, h.isImage) }
@@ -96,7 +94,16 @@ internal fun HandoffStep(h: ImportStep.Handoff, vm: ImportViewModel, onCancel: (
         } else {
             BigButton(
                 stringResource(R.string.handoff_open),
-                onClick = { if (h.unlocked) pickApp = true else askPin = true },
+                onClick = {
+                    if (h.unlocked) {
+                        pickApp = true
+                    } else {
+                        hurdle.guard {
+                            vm.handoffUnlocked()
+                            pickApp = true
+                        }
+                    }
+                },
                 icon = if (h.unlocked) Icons.AutoMirrored.Filled.OpenInNew else Icons.Filled.Lock,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -154,16 +161,6 @@ internal fun HandoffStep(h: ImportStep.Handoff, vm: ImportViewModel, onCancel: (
         }
     }
 
-    if (askPin) {
-        ParentPinDialog(
-            onVerify = vm::verifyParentPin,
-            onUnlocked = {
-                askPin = false
-                pickApp = true
-            },
-            onDismiss = { askPin = false },
-        )
-    }
     if (pickApp) {
         AlertDialog(
             onDismissRequest = { pickApp = false },
@@ -244,46 +241,4 @@ private fun ClipboardCard(shared: Boolean, copiedAgain: Boolean, onCopyAgain: ()
             }
         }
     }
-}
-
-@Composable
-internal fun ParentPinDialog(
-    onVerify: (String, (PinCheck) -> Unit) -> Unit,
-    onUnlocked: () -> Unit,
-    onDismiss: () -> Unit,
-    textRes: Int = R.string.handoff_pin_text,
-) {
-    var pin by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf<PinCheck?>(null) }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.handoff_pin_title)) },
-        text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                when (val m = message) {
-                    is PinCheck.Wrong -> Text(
-                        pluralStringResource(R.plurals.pin_wrong, m.attemptsBeforeLock, m.attemptsBeforeLock),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    is PinCheck.Locked -> {
-                        val secs = ((m.untilMillis - System.currentTimeMillis()) / 1000).toInt().coerceAtLeast(1)
-                        Text(pluralStringResource(R.plurals.pin_locked, secs, secs), color = MaterialTheme.colorScheme.error)
-                    }
-                    else -> Text(stringResource(textRes))
-                }
-                PinPad(
-                    value = pin,
-                    onValueChange = { pin = it },
-                    onSubmit = {
-                        onVerify(pin) { result ->
-                            pin = ""
-                            if (result == PinCheck.Ok) onUnlocked() else message = result
-                        }
-                    },
-                )
-            }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
 }

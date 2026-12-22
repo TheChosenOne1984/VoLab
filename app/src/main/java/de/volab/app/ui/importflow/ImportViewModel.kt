@@ -13,8 +13,6 @@ import de.volab.app.Features
 import de.volab.app.data.db.BatchEntity
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.repo.LibraryRepository
-import de.volab.app.data.secure.PinCheck
-import de.volab.app.data.secure.PinManager
 import de.volab.app.data.settings.AiKeyStore
 import de.volab.app.data.settings.AiProfile
 import de.volab.app.data.settings.SettingsRepository
@@ -135,7 +133,6 @@ class ImportViewModel @Inject constructor(
     private val library: LibraryRepository,
     private val settings: SettingsRepository,
     private val aiKeys: AiKeyStore,
-    private val pins: PinManager,
     private val redactor: Redactor,
     private val extractor: VocabExtractor,
     private val scanner: TextScanner,
@@ -384,27 +381,14 @@ class ImportViewModel @Inject constructor(
     private suspend fun prepareHandoff(input: ExtractionInput) {
         handoffPrompt = Prompts.chatApp(input)
         handoffImage = (input as? ExtractionInput.Image)?.let { withContext(Dispatchers.IO) { AiAppShare.writeImage(context, it.jpeg) } }
-        // Addendum 01: the PIN is optional. Without one, the hand-over needs no unlock.
-        _step.value = ImportStep.Handoff(isImage = input is ExtractionInput.Image, unlocked = !pins.hasPin.value)
+        // Leaving the app always needs the grown-up check (PIN, or a number check without PIN).
+        _step.value = ImportStep.Handoff(isImage = input is ExtractionInput.Image)
     }
 
-    /** Handing data to another app is for parents only (AI apps have age limits; Families policy). */
-    fun verifyParentPin(pin: String, onResult: (PinCheck) -> Unit) = viewModelScope.launch {
-        val result = pins.verify(pin)
-        // Only this hand-over is unlocked, not the parent area.
-        pins.lock()
-        if (result == PinCheck.Ok) (_step.value as? ImportStep.Handoff)?.let { _step.value = it.copy(unlocked = true) }
-        onResult(result)
+    /** The grown-up check for the hand-over was passed (AI apps have age limits; Families policy). */
+    fun handoffUnlocked() {
+        (_step.value as? ImportStep.Handoff)?.let { _step.value = it.copy(unlocked = true) }
     }
-
-    /** "Wort melden" opens another app (mail): parents only, like the hand-over. Locks again right after. */
-    fun checkParentPin(pin: String, onResult: (PinCheck) -> Unit) = viewModelScope.launch {
-        val result = pins.verify(pin)
-        pins.lock()
-        onResult(result)
-    }
-
-    val reportNeedsPin: Boolean get() = pins.hasPin.value
 
     /** The report e-mail for [keys] (AI suggestions only); those rows are taken out of the list. */
     suspend fun reportMail(keys: Set<Int>): SuggestReport.Mail? {

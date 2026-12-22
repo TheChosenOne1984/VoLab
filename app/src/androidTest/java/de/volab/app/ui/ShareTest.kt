@@ -211,6 +211,8 @@ class ShareTest : UiTestBase() {
             intending(hasAction(Intent.ACTION_CHOOSER)).respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, null))
             openShareSend()
             compose.onNodeWithTag("share_images").performScrollTo().performClick()
+            // Leaving the app: the grown-up check comes first (no PIN set here).
+            passGrownUpCheck()
             compose.waitUntil(15_000) { Intents.getIntents().any { it.action == Intent.ACTION_CHOOSER } }
             val chooser = Intents.getIntents().first { it.action == Intent.ACTION_CHOOSER }
 

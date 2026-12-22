@@ -89,6 +89,7 @@ import de.volab.app.ui.common.EmptyState
 import de.volab.app.ui.common.KidTouchTarget
 import de.volab.app.ui.common.TextInputDialog
 import de.volab.app.ui.common.VoTopBar
+import de.volab.app.ui.common.rememberParentHurdle
 import de.volab.app.ui.nav.ImportSource
 import de.volab.app.ui.nav.NO_ID
 import kotlinx.coroutines.launch
@@ -114,6 +115,7 @@ fun LanguageScreen(
     val navigator = rememberListDetailPaneScaffoldNavigator<Long>()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val hurdle = rememberParentHurdle()
 
     val contentKey = navigator.currentDestination?.contentKey
     LaunchedEffect(contentKey) { viewModel.selectBatch(contentKey) }
@@ -189,7 +191,9 @@ fun LanguageScreen(
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.openTtsSettings(context) }) { Text(stringResource(R.string.tts_open_settings)) }
+                TextButton(onClick = {
+                    hurdle.guard { viewModel.openTtsSettings(context) }
+                }) { Text(stringResource(R.string.tts_open_settings)) }
             },
             dismissButton = { TextButton(onClick = viewModel::dismissTtsHint) { Text(stringResource(R.string.action_close)) } },
         )

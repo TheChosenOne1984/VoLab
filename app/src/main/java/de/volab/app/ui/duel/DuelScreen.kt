@@ -53,6 +53,7 @@ import de.volab.app.ui.common.NoticeCard
 import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
+import de.volab.app.ui.common.rememberParentHurdle
 import de.volab.app.ui.parent.SwitchRow
 import java.text.DateFormat
 import java.util.Date
@@ -84,6 +85,7 @@ fun DuelScreen(onClose: () -> Unit, viewModel: DuelViewModel = hiltViewModel()) 
 @Composable
 private fun DuelLobby(viewModel: DuelViewModel, onClose: () -> Unit) {
     val context = LocalContext.current
+    val hurdle = rememberParentHurdle()
     val learner by viewModel.learner.collectAsStateWithLifecycle()
     val languages by viewModel.languages.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
@@ -138,7 +140,7 @@ private fun DuelLobby(viewModel: DuelViewModel, onClose: () -> Unit) {
                             Text(stringResource(if (denied) R.string.duel_permission_denied else R.string.duel_permission_text))
                             if (denied) {
                                 OutlinedButton(onClick = {
-                                    openAppSettings(context)
+                                    hurdle.guard { openAppSettings(context) }
                                 }) { Text(stringResource(R.string.duel_permission_settings)) }
                             }
                         }

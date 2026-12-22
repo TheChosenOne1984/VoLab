@@ -80,6 +80,7 @@ import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.SectionTitle
 import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.common.messageRes
+import de.volab.app.ui.common.rememberParentHurdle
 import de.volab.app.ui.common.technicalDetail
 import java.net.URI
 import javax.inject.Inject
@@ -420,6 +421,7 @@ private fun ServiceCard(
     onSaveConfig: (ProviderConfig) -> Unit,
 ) {
     val uri = LocalUriHandler.current
+    val hurdle = rememberParentHurdle()
     val host = runCatching { URI(config.baseUrl).host }.getOrNull() ?: config.baseUrl
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -446,8 +448,8 @@ private fun ServiceCard(
             }
             if (legal != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = { uri.openUri(legal.first) }) { Text(stringResource(R.string.provider_terms)) }
-                    TextButton(onClick = { uri.openUri(legal.second) }) { Text(stringResource(R.string.provider_privacy)) }
+                    TextButton(onClick = { hurdle.guard { uri.openUri(legal.first) } }) { Text(stringResource(R.string.provider_terms)) }
+                    TextButton(onClick = { hurdle.guard { uri.openUri(legal.second) } }) { Text(stringResource(R.string.provider_privacy)) }
                 }
             }
             HorizontalDivider()

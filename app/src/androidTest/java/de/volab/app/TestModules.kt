@@ -296,3 +296,15 @@ object FakeSyncModule {
     @Provides
     fun provideWebDav(): de.volab.app.domain.sync.WebDavFactory = TestWebDav.factory
 }
+
+/** The grown-up check asks for a fixed number in tests, so a test can answer it. */
+object TestHurdle {
+    const val NUMBER = 354
+}
+
+@Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [de.volab.app.di.HurdleModule::class])
+object TestHurdleModule {
+    @Provides
+    fun provideHurdleNumbers(): de.volab.app.ui.common.HurdleNumbers = de.volab.app.ui.common.HurdleNumbers { TestHurdle.NUMBER }
+}

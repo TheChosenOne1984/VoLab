@@ -34,12 +34,10 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
    zusammengeführte Manifest. Risiko: Eine künftige ML-Kit-Version könnte einen anderen Weg nutzen – der Test fällt
    dann nicht zwingend auf; bei ML-Kit-Updates Logcat kurz prüfen. `ACCESS_NETWORK_STATE` bleibt (CameraX/media3,
    harmlos).
-6. **Familien-Richtlinie und offene Einstellungen.** Externe Links (Bedingungen der KI-Dienste, TTS-Einstellungen)
-   liegen in den Einstellungen. Die waren bisher hinter der Pflicht-PIN, jetzt ist die PIN freiwillig. Für eine
-   Familien-App verlangt Google bei Links nach außen ggf. eine Eltern-Hürde. Vor dem Play-Release prüfen; Option:
-   eine einfache Hürde (z. B. Rechenaufgabe) nur vor externen Links, wenn keine PIN gesetzt ist.
-3. **applicationId `de.volab.app`** ist ein Platzhalter. Vor dem Play-Release durch eine eigene, dauerhaft
-   reservierte ID ersetzen (lässt sich danach nie mehr ändern).
+6. ~~**Familien-Richtlinie und offene Einstellungen.**~~ Erledigt: Vor allem, was aus der App führt, kommt jetzt die
+   Eltern-Hürde (siehe „Datenschutz & Sicherheit“ → Eltern-Hürde).
+3. ~~**applicationId `de.volab.app`** ist ein Platzhalter.~~ Erledigt: Kai hat `de.volab.app` in der Play Console
+   angelegt; die ID bleibt damit dauerhaft.
 4. **Standardmodell `openai/gpt-5-mini`** (OpenRouter) – günstig, kann Bilder und strukturierte Ausgabe. Modelle
    kommen und gehen; der Verbindungstest prüft, ob das Modell existiert. Bei Bedarf anderes Standardmodell wählen.
 5. **APK-Größe.** Die gebündelten ML-Kit-Modelle (Text + Gesichter, alle CPU-Architekturen) machen das Universal-APK
@@ -625,6 +623,24 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 
 ## Datenschutz & Sicherheit
 
+- **Eltern-Hürde vor allem, was aus der App führt** (Familien-Richtlinie von Google Play, vor dem Release).
+  Betroffen: Links zu Nutzungsbedingungen/Datenschutz der KI-Dienste, „Eigene KI-App“, „Unpassendes Wort melden“
+  (E-Mail), „Als Bild teilen“ (Teilen-Menü), „Stimmen installieren“ (System-Einstellungen, ggf. Play Store) und
+  „Einstellungen öffnen“ bei fehlender WLAN-Berechtigung. Ein gemeinsamer Baustein (`rememberParentHurdle`):
+  - **Mit PIN:** PIN-Abfrage, gilt nur für diese eine Aktion (die Einstellungen bleiben gesperrt). Sind die
+    Einstellungen gerade entsperrt, wird nicht erneut gefragt.
+  - **Ohne PIN** (die PIN ist freiwillig, Addendum 01): eine dreistellige Zufallszahl in Worten
+    („dreihundertvierundfünfzig“) muss in Ziffern eingetippt werden; falsch → neue Zahl. Der Dialog sagt, dass eine
+    PIN besser schützt.
+  - Begründung: Leicht für Erwachsene, eine echte Hürde für jüngere Kinder; ältere Kinder hält das nicht zuverlässig
+    ab – dafür gibt es die PIN. Verworfen: Rechenaufgabe (ältere Grundschulkinder lösen sie), „3 Sekunden
+    gedrückt halten“ (keine Hürde), Pflicht-PIN (widerspricht Addendum 01).
+  - Nicht betroffen: Kamera, Foto- und Dateiauswahl, Sicherung speichern – das sind System-Dialoge, die nur zur App
+    zurückführen.
+  - Tests: `NumberWordsTest` (Deutsch/Englisch, alle Zahlen 1–999 eindeutig), `ParentHurdleTest` (ohne PIN: falsche
+    Zahl öffnet nichts, Abbrechen öffnet nichts, richtige Zahl öffnet das Teilen-Menü; mit PIN: falsche PIN öffnet
+    nichts, richtige öffnet, Einstellungen bleiben gesperrt; Einstellungen entsperrt: keine Frage). Im Test ist die
+    Zahl fest (`TestHurdleModule`).
 - **Standard ist „Nur auf dem Gerät“.** Der KI-Import ist ab Werk aus. Damit er läuft, müssen *alle* zustimmen:
   Eltern-Einwilligung (eigener Erklärbildschirm), globaler Datenschutzmodus ≠ „nur lokal“, API-Schlüssel gesetzt und
   Import-Erlaubnis für das jeweilige Kind. Es gilt immer die strengere Einstellung (`ImportPolicy`, getestet).

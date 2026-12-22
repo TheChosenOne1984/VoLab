@@ -407,7 +407,7 @@
     <string name="handoff_more">How it works:\n1. Tap “Open AI app” (if a PIN is set, it is asked for) and pick the app. The app receives the redacted photo (or only the text) and an English instruction to return the words as JSON. The instruction is also put on the clipboard in case the app does not take it.\n2. Send it in the AI app and copy the answer.\n3. Paste it back into VoLab. Then check the words as usual.\n\nWhy the PIN, if set? Most AI apps are only allowed from age 13 or 18. With a PIN, only whoever knows it decides whether data goes to an AI app.\n\nWhat goes to the AI app? Only what you saw in the preview, plus the instruction. No names, no progress.\n\nWhich apps? Only AI apps: %1$s. Other apps (e.g. messengers) are not offered here. What the app does with the data is up to its provider and your account settings (e.g. whether chats are used for training).</string>
     <string name="handoff_step1">1. Hand to AI app</string>
     <string name="handoff_open">Open AI app</string>
-    <string name="handoff_parent_only">Protected by PIN: the settings PIN is needed.</string>
+    <string name="handoff_parent_only">For grown-ups only: a short question (or the PIN) comes first.</string>
     <string name="handoff_no_app">No suitable AI app found. Supported: %1$s.</string>
     <string name="handoff_step2">2. Paste the answer</string>
     <string name="handoff_step2_hint">Copy the whole answer in the AI app and paste it here.</string>
@@ -424,6 +424,12 @@
     <string name="handoff_pin_title">PIN</string>
     <string name="handoff_pin_text">Hand data to an AI app: please enter the PIN.</string>
     <string name="handoff_prompt_label">VoLab instruction</string>
+    <string name="hurdle_title">Question for grown-ups</string>
+    <string name="hurdle_pin_text">This leaves VoLab: please enter the PIN.</string>
+    <string name="hurdle_number_text">This leaves VoLab. Please type this number in digits:</string>
+    <string name="hurdle_number_label">Number in digits</string>
+    <string name="hurdle_number_wrong">That\'s not it. Here is a new number.</string>
+    <string name="hurdle_pin_tip">Better protection: set a PIN (Settings → PIN &amp; lock).</string>
     <string name="import_sending">The AI is looking for the words …</string>
     <string name="import_sending_hint">This can take a moment.</string>
     <string name="import_nothing_found">The AI found no words. Try a smaller section or a sharper photo.</string>

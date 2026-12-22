@@ -81,6 +81,7 @@ import de.volab.app.ui.common.KidTouchTarget
 import de.volab.app.ui.common.NoticeCard
 import de.volab.app.ui.common.NoticeKind
 import de.volab.app.ui.common.VoTopBar
+import de.volab.app.ui.common.rememberParentHurdle
 import de.volab.app.ui.duel.LOCAL_NETWORK_PERMISSION
 import de.volab.app.ui.duel.localNetworkGranted
 import de.volab.app.ui.duel.openAppSettings
@@ -105,6 +106,7 @@ fun ShareSendScreen(onClose: () -> Unit, viewModel: ShareSendViewModel = hiltVie
 @Composable
 private fun SendChoose(viewModel: ShareSendViewModel) {
     val context = LocalContext.current
+    val hurdle = rememberParentHurdle()
     val batches by viewModel.batches.collectAsStateWithLifecycle()
     val selection by viewModel.selection.collectAsStateWithLifecycle()
     val notes by viewModel.withNotes.collectAsStateWithLifecycle()
@@ -187,7 +189,9 @@ private fun SendChoose(viewModel: ShareSendViewModel) {
                 Text(stringResource(R.string.share_send_wifi_hint), style = MaterialTheme.typography.bodyMedium)
                 if (denied) {
                     Text(stringResource(R.string.duel_permission_denied), color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = { openAppSettings(context) }) { Text(stringResource(R.string.duel_permission_settings)) }
+                    TextButton(onClick = {
+                        hurdle.guard { openAppSettings(context) }
+                    }) { Text(stringResource(R.string.duel_permission_settings)) }
                 }
             }
         }
@@ -201,8 +205,9 @@ private fun SendChoose(viewModel: ShareSendViewModel) {
 @Composable
 private fun ShareAsImages(viewModel: ShareSendViewModel) {
     val context = LocalContext.current
+    val hurdle = rememberParentHurdle()
     OutlinedButton(
-        onClick = { viewModel.shareImages { context.startActivity(it) } },
+        onClick = { hurdle.guard { viewModel.shareImages { context.startActivity(it) } } },
         modifier = Modifier.fillMaxWidth().heightIn(min = KidTouchTarget).testTag("share_images"),
     ) {
         Icon(Icons.Filled.Share, contentDescription = null)

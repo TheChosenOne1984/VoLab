@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import de.volab.app.BuildConfig
 import de.volab.app.R
 import de.volab.app.domain.ai.SuggestRequest
+import de.volab.app.ui.common.rememberParentHurdle
 import java.util.Locale
 import kotlinx.coroutines.launch
 
@@ -74,13 +75,13 @@ object SuggestReport {
     private fun languageName(tag: String) = Locale.forLanguageTag(tag).let { it.getDisplayLanguage(Locale.getDefault()).ifBlank { tag } }
 }
 
-/** "Unpassendes Wort melden": choose the words, (PIN), then the mail app opens with a prepared message. */
+/** "Unpassendes Wort melden": choose the words, grown-up check, then the mail app opens with a prepared message. */
 @Composable
 internal fun ReportButton(s: ImportStep.Review, vm: ImportViewModel) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var choosing by rememberSaveable { mutableStateOf(false) }
-    var askPin by rememberSaveable { mutableStateOf(false) }
+    val hurdle = rememberParentHurdle(R.string.suggest_report_pin_text)
     var chosen by rememberSaveable { mutableStateOf(listOf<Int>()) }
 
     fun send() {
@@ -134,7 +135,7 @@ internal fun ReportButton(s: ImportStep.Review, vm: ImportViewModel) {
                 TextButton(
                     onClick = {
                         choosing = false
-                        if (vm.reportNeedsPin) askPin = true else send()
+                        hurdle.guard(::send)
                     },
                     enabled = chosen.isNotEmpty(),
                     modifier = Modifier.testTag("suggest_report_send"),
@@ -146,17 +147,6 @@ internal fun ReportButton(s: ImportStep.Review, vm: ImportViewModel) {
                     chosen = emptyList()
                 }) { Text(stringResource(R.string.action_cancel)) }
             },
-        )
-    }
-    if (askPin) {
-        ParentPinDialog(
-            onVerify = vm::checkParentPin,
-            onUnlocked = {
-                askPin = false
-                send()
-            },
-            onDismiss = { askPin = false },
-            textRes = R.string.suggest_report_pin_text,
         )
     }
 }

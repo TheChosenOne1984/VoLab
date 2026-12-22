@@ -404,7 +404,7 @@
     <string name="handoff_more">So geht es:\n1. Auf „KI-App öffnen“ tippen (ist eine PIN gesetzt, wird sie abgefragt) und die App wählen. Die App bekommt das geschwärzte Foto (oder nur den Text) und eine Anweisung auf Englisch, die Vokabeln als JSON zu liefern. Die Anweisung liegt zusätzlich in der Zwischenablage, falls die App sie nicht übernimmt.\n2. In der KI-App abschicken und die Antwort kopieren.\n3. Zurück in VoLab einfügen. Danach prüfst du die Vokabeln wie immer.\n\nWarum ggf. die PIN? Die meisten KI-Apps sind erst ab 13 oder 18 Jahren erlaubt. Mit PIN entscheidet nur, wer sie kennt, ob Daten an eine KI-App gehen.\n\nWas geht an die KI-App? Nur das, was du in der Vorschau gesehen hast, und die Anweisung. Keine Namen, kein Lernstand.\n\nWelche Apps? Nur KI-Apps: %1$s. Andere Apps (z. B. Messenger) bietet VoLab hier nicht an. Was die App mit den Daten macht, bestimmen ihr Anbieter und die Einstellungen deines Kontos (z. B. ob Chats zum Training genutzt werden).</string>
     <string name="handoff_step1">1. An KI-App geben</string>
     <string name="handoff_open">KI-App öffnen</string>
-    <string name="handoff_parent_only">Mit PIN geschützt: Die PIN der Einstellungen ist nötig.</string>
+    <string name="handoff_parent_only">Nur für Erwachsene: Vorher kommt eine kurze Frage (oder die PIN).</string>
     <string name="handoff_no_app">Keine passende KI-App gefunden. Möglich sind: %1$s.</string>
     <string name="handoff_step2">2. Antwort einfügen</string>
     <string name="handoff_step2_hint">Kopiere in der KI-App die ganze Antwort und füge sie hier ein.</string>
@@ -421,6 +421,12 @@
     <string name="handoff_pin_title">PIN</string>
     <string name="handoff_pin_text">Daten an eine KI-App weitergeben: bitte die PIN eingeben.</string>
     <string name="handoff_prompt_label">VoLab-Anweisung</string>
+    <string name="hurdle_title">Frage für Erwachsene</string>
+    <string name="hurdle_pin_text">Das führt aus VoLab heraus: bitte die PIN eingeben.</string>
+    <string name="hurdle_number_text">Das führt aus VoLab heraus. Bitte gib diese Zahl in Ziffern ein:</string>
+    <string name="hurdle_number_label">Zahl in Ziffern</string>
+    <string name="hurdle_number_wrong">Das passt nicht. Hier ist eine neue Zahl.</string>
+    <string name="hurdle_pin_tip">Besser geschützt: eine PIN festlegen (Einstellungen → PIN &amp; Sperre).</string>
     <string name="import_sending">Die KI sucht die Vokabeln …</string>
     <string name="import_sending_hint">Das kann etwas dauern.</string>
     <string name="import_nothing_found">Die KI hat keine Vokabeln gefunden. Versuch einen kleineren Ausschnitt oder ein schärferes Foto.</string>

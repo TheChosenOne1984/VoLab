@@ -4,9 +4,12 @@ import android.content.Context
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -81,5 +84,16 @@ abstract class UiTestBase {
 
     protected fun enterPin(pin: String) {
         pin.forEach { clickText(it.toString()) }
+    }
+
+    /** True once the grown-up check without PIN is on screen. */
+    protected fun grownUpCheckShown(): Boolean = compose.onAllNodesWithTag("hurdle_answer").fetchSemanticsNodes().isNotEmpty()
+
+    /** Answers the grown-up check without PIN (tests always get [de.volab.app.TestHurdle.NUMBER]). */
+    protected fun passGrownUpCheck(answer: Int = de.volab.app.TestHurdle.NUMBER) {
+        compose.waitUntil(5_000) { grownUpCheckShown() }
+        compose.onNodeWithTag("hurdle_answer").performTextReplacement(answer.toString())
+        compose.onNodeWithTag("hurdle_ok").performClick()
+        compose.waitForIdle()
     }
 }
