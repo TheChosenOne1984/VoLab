@@ -68,9 +68,9 @@ Ab Werk **nichts**. Nur diese Dinge, und nur wenn sie jemand bewusst einschaltet
      Klasse, Thema, welche KI sie vorgeschlagen hat und die App-Version. Du siehst die Nachricht vor dem Senden. Ist
      eine PIN gesetzt, wird sie vorher abgefragt.
    - Pro Lernendem lässt sich festlegen, ob Online-KI erlaubt ist (ab Werk: nein).
-   - In der Version **„offline“** ist Online-KI gar nicht eingebaut, und die App hat keine
-     Internet-Berechtigung. Die Übergabe an eine KI-App gibt es dort weiterhin, weil sie keine Internet-Berechtigung
-     braucht.
+   - In der Version **„offline“** sind Online-KI und Synchronisation gar nicht eingebaut. Die Internet-Berechtigung
+     braucht sie nur für Duell und Teilen im eigenen WLAN (eine Variante ganz ohne Duell hat sie gar nicht). Die
+     Übergabe an eine KI-App gibt es dort weiterhin, weil sie keine Internet-Berechtigung braucht.
 2. **Online-Spracherkennung.** Im Sprechen-Modus erkennt VoLab die Antwort am liebsten direkt auf dem Gerät. Geht
    das nicht, kann man in den Einstellungen die Online-Erkennung des Systems erlauben. Dann wird die gesprochene Antwort an den
    Spracherkennungsdienst des Geräts gesendet (meist Google). VoLab speichert keine Aufnahmen.

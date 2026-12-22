@@ -64,8 +64,16 @@ Datenschutzerklärung: [Deutsch](docs/PRIVACY_POLICY.md) / [English](docs/PRIVAC
 
 ## Herunterladen
 
-VoLab kommt bald in den Google Play Store. Bis dahin lässt sich die App selbst bauen –
-wie das geht, steht in der [Beschreibung für Entwickler](docs/DEVELOPMENT.md).
+VoLab kommt bald in den Google Play Store. Bis dahin gibt es die App als APK-Datei unter
+[Releases](https://github.com/TheChosenOne1984/VoLab/releases), in zwei Varianten:
+
+- **VoLab** – alle Funktionen. Online-KI und Synchronisation sind freiwillig und ab Werk aus.
+- **VoLab offline** – ohne Online-KI und ohne Synchronisation. Netzwerk nutzen nur Duell und Teilen, und zwar nur im
+  eigenen WLAN. Beide Varianten lassen sich nebeneinander installieren.
+
+Die Play-Store-Version und die APK von GitHub lassen sich nicht gegenseitig aktualisieren. Wer wechseln will, sichert
+vorher seine Daten als Datei (Einstellungen → Daten → Sichern), löscht die App und installiert die andere Version.
+Selbst bauen geht auch: siehe [Beschreibung für Entwickler](docs/DEVELOPMENT.md).
 
 ## Für Entwickler
 
@@ -87,5 +95,6 @@ letter scramble, speaking and a hands-free listening mode; play games, duel a fr
 QR code, and sync a child's progress between devices through your own encrypted WebDAV storage.
 
 No ads, no tracking, no account, no VoLab server – everything stays on the device unless you turn on an optional
-online feature in the settings. Available in German and English. Licensed under the
+online feature in the settings. Available in German and English. Download the APK from
+[Releases](https://github.com/TheChosenOne1984/VoLab/releases). Licensed under the
 [GPL v3 or later](LICENSE). [Privacy policy](docs/PRIVACY_POLICY.en.md) · [Developer guide (German)](docs/DEVELOPMENT.md)
