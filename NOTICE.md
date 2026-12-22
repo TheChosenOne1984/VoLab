@@ -11,10 +11,10 @@ warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU Gen
 ## Additional permission under GNU GPL version 3 section 7
 
 If you modify this Program, or any covered work, by linking or combining it with Google ML Kit
-(`com.google.mlkit:*`, including the on-device GenAI APIs) or the Android AICore service (or a modified version of
-these), containing parts covered by the terms of their respective licenses, the licensors of this Program grant you
-additional permission to convey the resulting work. Corresponding Source for a non-source form of such a combination
-shall not include the source code for the parts of those libraries used as well as that of the covered work.
+(`com.google.mlkit:*`, or a modified version of it), containing parts covered by the terms of its license, the
+licensors of this Program grant you additional permission to convey the resulting work. Corresponding Source for a
+non-source form of such a combination shall not include the source code for the parts of those libraries used as
+well as that of the covered work.
 
 ## Third-party components
 
