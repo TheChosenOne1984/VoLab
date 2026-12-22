@@ -13,18 +13,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import de.volab.app.R
 import de.volab.app.domain.ai.SuggestRules
@@ -89,20 +86,12 @@ fun SuggestFormStep(s: ImportStep.SuggestForm, vm: ImportViewModel) {
 
         val pair = lang?.let { Languages.pairName(it.sourceLocale, it.targetLocale) }.orEmpty()
         val topic = TopicPolicy.clean(s.topic).ifEmpty { stringResource(R.string.suggest_no_topic) }
-        if (s.online) {
-            NoticeCard(
-                title = stringResource(R.string.suggest_sent_title),
-                short = stringResource(R.string.suggest_sent_short, pair, s.grade, s.count, topic),
-                details = stringResource(R.string.suggest_sent_details),
-                kind = NoticeKind.CLOUD,
-            )
-        } else {
-            NoticeCard(
-                title = stringResource(R.string.suggest_local_title),
-                short = stringResource(R.string.suggest_local_short),
-                kind = NoticeKind.INFO,
-            )
-        }
+        NoticeCard(
+            title = stringResource(R.string.suggest_sent_title),
+            short = stringResource(R.string.suggest_sent_short, pair, s.grade, s.count, topic),
+            details = stringResource(R.string.suggest_sent_details),
+            kind = NoticeKind.CLOUD,
+        )
         BigButton(
             stringResource(R.string.suggest_go),
             onClick = vm::suggest,
@@ -110,19 +99,5 @@ fun SuggestFormStep(s: ImportStep.SuggestForm, vm: ImportViewModel) {
             enabled = s.topicProblem == null,
             modifier = Modifier.fillMaxWidth().testTag("suggest_go"),
         )
-    }
-}
-
-@Composable
-fun SuggestingStep(s: ImportStep.Suggesting) {
-    Column(
-        Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(stringResource(R.string.suggest_thinking), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-        LinearProgressIndicator(progress = { s.have.toFloat() / s.total }, modifier = Modifier.fillMaxWidth())
-        Text(stringResource(R.string.suggest_progress, s.have, s.total), textAlign = TextAlign.Center)
-        Text(stringResource(R.string.import_analyzing_local), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
     }
 }

@@ -3,6 +3,8 @@ package de.volab.app.ui
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithTag
@@ -15,19 +17,27 @@ import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidTest
-import de.volab.app.FakeOnDeviceAi
+import de.volab.app.FakeExtractor
 import de.volab.app.R
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.secure.PinManager
+import de.volab.app.data.settings.AiKeyStore
+import de.volab.app.data.settings.AiProfile
+import de.volab.app.data.settings.PrivacyMode
 import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.domain.ai.Extraction
+import de.volab.app.domain.ai.ExtractionInput
 import de.volab.app.domain.ai.TopicPolicy
-import de.volab.app.domain.offline.OnDeviceAiStatus
+import de.volab.app.domain.ai.VocabCandidate
 import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
 import org.junit.Before
 import org.junit.Test
 
-/** "KI-Vorschläge" with the (fake) AI on the device: form checks, fixed instruction, filter, review, save. No network. */
+/**
+ * "KI-Vorschläge" with the (fake) online AI: form checks, the request, filter, review, save. No network. The AI built
+ * into devices is not used (ML Kit GenAI terms), so without online AI there are no suggestions.
+ */
 @HiltAndroidTest
 class SuggestTest : UiTestBase() {
     @Inject lateinit var library: LibraryRepository
@@ -36,13 +46,18 @@ class SuggestTest : UiTestBase() {
 
     @Inject lateinit var pins: PinManager
 
+    @Inject lateinit var aiKeys: AiKeyStore
+
     private var language = 0L
 
     @Before
     fun seed() = runBlocking<Unit> {
-        FakeOnDeviceAi.reset()
         settings.setOnboardingDone()
+        settings.setPrivacyMode(PrivacyMode.TEXT_ONLY)
+        settings.setAiConsent(true)
+        aiKeys.setKey(AiProfile.OPENROUTER, "sk-test-not-real")
         val learner = library.addLearner("Ella")
+        library.setOnlineImportAllowed(learner, true)
         language = library.addLanguage(learner, "de", "en", "Englisch")
         library.addVocab(library.addBatch(language, "Unit 1"), "Hund", "dog")
     }
@@ -52,18 +67,21 @@ class SuggestTest : UiTestBase() {
         clickText("Ella")
         clickText("Englisch")
         clickText(str(R.string.import_title))
+        clickText(str(R.string.import_mode_online))
         clickText(str(R.string.suggest_option))
         compose.waitUntilExists(str(R.string.suggest_title))
     }
 
+    private fun answer(vararg pairs: Pair<String, String>) {
+        FakeExtractor.answer = Extraction(pairs.map { (s, t) -> VocabCandidate(s, t) }, "de", "en")
+    }
+
     @Test
-    fun suggestions_onTheDevice_areCheckedFilteredAndSaved() {
-        FakeOnDeviceAi.status = OnDeviceAiStatus.READY
-        FakeOnDeviceAi.answer = """{"items":[""" +
-            listOf("Hund" to "dog", "Pferd" to "horse", "Kuh" to "cow", "Scheiße" to "shit", "Schaf" to "sheep")
-                .joinToString(",") { (s, t) -> """{"source":"$s","target":"$t","alternatives":[],"notes":""}""" } + "]}"
+    fun suggestions_online_areCheckedFilteredAndSaved() {
+        answer("Hund" to "dog", "Pferd" to "horse", "Kuh" to "cow", "Scheiße" to "shit", "Schaf" to "sheep")
         openForm()
-        compose.waitUntilExists(str(R.string.suggest_local_title))
+        // It says what is sent, and where.
+        compose.waitUntilExists(str(R.string.suggest_sent_title))
 
         // Only one word is allowed.
         compose.onNodeWithTag("suggest_topic").performTextInput("Tiere im Zoo")
@@ -76,11 +94,11 @@ class SuggestTest : UiTestBase() {
 
         compose.waitUntilExists(str(R.string.suggest_check_title))
         compose.waitUntilExists("Pferd")
-        // The fixed instruction went to the model with the chosen values.
-        assertThat(FakeOnDeviceAi.systems.first()).contains("NEVER output swear words")
-        assertThat(FakeOnDeviceAi.systems.first()).contains("grade 3")
-        assertThat(FakeOnDeviceAi.prompts.first()).contains("«Bauernhof»")
-        assertThat(FakeOnDeviceAi.prompts).hasSize(3) // then twice nothing new: it stops
+        // The request went out with the chosen values (the fixed instruction itself: SuggestionsTest).
+        val request = (FakeExtractor.inputs.single() as ExtractionInput.Topic).request
+        assertThat(request.grade).isEqualTo(3)
+        assertThat(request.count).isEqualTo(30)
+        assertThat(request.topic).isEqualTo("Bauernhof")
 
         clickText(plural(R.plurals.review_save, 3)) // Pferd, Kuh, Schaf (Hund is already there, the swear word was filtered)
         compose.waitUntilExists(plural(R.plurals.import_saved, 3))
@@ -90,14 +108,27 @@ class SuggestTest : UiTestBase() {
         assertThat(words).containsExactly("Pferd", "Kuh", "Schaf")
     }
 
+    /** Without online AI there are no suggestions: the AI built into devices is not used (ML Kit GenAI terms). */
+    @Test
+    fun offline_suggestionsAreOff_andSayWhy() {
+        launch()
+        clickText("Ella")
+        clickText("Englisch")
+        clickText(str(R.string.import_title))
+        compose.waitUntilExists(str(R.string.import_offline_short))
+        compose.onNode(hasText(str(R.string.suggest_option)) and hasClickAction()).assertIsNotEnabled()
+        compose.waitUntilExists(str(R.string.suggest_option_needs_online))
+        clickText(str(R.string.import_mode_online))
+        compose.onNode(hasText(str(R.string.suggest_option)) and hasClickAction()).assertIsEnabled()
+    }
+
     @Test
     fun topic_isLimitedInLength() {
-        FakeOnDeviceAi.status = OnDeviceAiStatus.READY
         openForm()
         compose.onNodeWithTag("suggest_topic").performTextInput("a".repeat(TopicPolicy.MAX_LENGTH + 5))
         compose.waitUntilExists(str(R.string.suggest_topic_too_long, TopicPolicy.MAX_LENGTH))
         compose.onNodeWithTag("suggest_go").performScrollTo().performClick()
-        assertThat(FakeOnDeviceAi.prompts).isEmpty()
+        assertThat(FakeExtractor.inputs).isEmpty()
     }
 
     @Test
@@ -106,10 +137,7 @@ class SuggestTest : UiTestBase() {
             pins.setPin("2580")
             pins.lock()
         }
-        FakeOnDeviceAi.status = OnDeviceAiStatus.READY
-        FakeOnDeviceAi.answer = """{"items":[""" +
-            listOf("Pferd" to "horse", "Kuh" to "cow", "Schaf" to "sheep")
-                .joinToString(",") { (s, t) -> """{"source":"$s","target":"$t","alternatives":[],"notes":""}""" } + "]}"
+        answer("Pferd" to "horse", "Kuh" to "cow", "Schaf" to "sheep")
         Intents.init()
         try {
             intending(hasAction(Intent.ACTION_SENDTO)).respondWith(Instrumentation.ActivityResult(Activity.RESULT_OK, null))

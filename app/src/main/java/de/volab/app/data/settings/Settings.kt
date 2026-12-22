@@ -122,8 +122,6 @@ data class AppSettings(
     val biometricEnabled: Boolean = false,
     /** First-run flow finished (Addendum 01: no PIN needed, so "has a PIN" no longer means "set up"). */
     val onboardingDone: Boolean = false,
-    /** Photo import may use the AI built into the device (Tier 2) when it is there. Nothing leaves the device. */
-    val onDeviceAi: Boolean = true,
 ) {
     /** Settings of the active AI service. */
     val provider: ProviderConfig get() = profiles[aiProfile] ?: aiProfile.defaults()

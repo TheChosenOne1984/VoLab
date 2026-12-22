@@ -52,7 +52,6 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         val pinFailures = intPreferencesKey("pin_failures")
         val pinLockedUntil = longPreferencesKey("pin_locked_until")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
-        val onDeviceAi = booleanPreferencesKey("on_device_ai")
         val duelHistory = stringPreferencesKey("duel_history")
         val duelSpeak = booleanPreferencesKey("duel_speak")
         val duelOptions = stringPreferencesKey("duel_options")
@@ -90,7 +89,6 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
             lastAnswerType = p[Keys.lastAnswerType].toEnum(defaults.lastAnswerType),
             biometricEnabled = p[Keys.biometric] ?: false,
             onboardingDone = p[Keys.onboardingDone] ?: false,
-            onDeviceAi = p[Keys.onDeviceAi] ?: defaults.onDeviceAi,
         )
     }
 
@@ -121,8 +119,6 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
     suspend fun setSessionSize(size: Int) = store.edit { it[Keys.sessionSize] = size.coerceIn(5, 100) }
 
     suspend fun setOnboardingDone() = store.edit { it[Keys.onboardingDone] = true }
-
-    suspend fun setOnDeviceAi(enabled: Boolean) = store.edit { it[Keys.onDeviceAi] = enabled }
 
     suspend fun setBiometricEnabled(enabled: Boolean) = store.edit { it[Keys.biometric] = enabled }
 

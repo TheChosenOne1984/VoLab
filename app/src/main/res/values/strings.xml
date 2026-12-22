@@ -70,16 +70,6 @@
     <string name="parent_learners">Learners</string>
     <string name="parent_learners_sub">Add, rename, allow import</string>
     <string name="parent_ai">AI import</string>
-    <string name="ai_online_heading">Online AI</string>
-    <string name="ondevice_title">AI on this device</string>
-    <string name="ondevice_text">Some phones have their own AI built in. It helps the photo import to get columns and rows right. It runs on the device – nothing is sent.</string>
-    <string name="ondevice_unsupported">This device has no built-in AI. Photo import still works offline.</string>
-    <string name="ondevice_switch">Use for photo import</string>
-    <string name="ondevice_switch_desc">Takes a little longer, often more accurate.</string>
-    <string name="ondevice_ready">Ready.</string>
-    <string name="ondevice_downloading">Android is downloading the AI …</string>
-    <string name="ondevice_downloadable">Android has to download the AI first. The system does this itself; no words or photos are sent.</string>
-    <string name="ondevice_download">Download AI</string>
     <string name="parent_ai_sub">Recognise words from a photo</string>
     <string name="parent_privacy">Privacy</string>
     <string name="parent_privacy_sub">What the app may send</string>
@@ -382,8 +372,6 @@
     <string name="import_redacting_local">This only happens on your device.</string>
     <string name="import_analyzing">Finding the words …</string>
     <string name="import_analyzing_local">Everything happens on this device. Nothing is sent.</string>
-    <string name="import_analyzing_ai">The AI on this device is reading the list once more …</string>
-    <string name="import_analyzing_skip">Skip</string>
     <string name="import_offline_nothing">No vocabulary list was found in the photo. Tip: crop to the words only, take the photo straight, good light.</string>
     <string name="import_error_scan">The photo could not be read. Please try again.</string>
     <string name="preview_redacted">Blacked out – faces: %1$d · personal details: %2$d</string>
@@ -440,7 +428,6 @@
     <string name="review_title">Check and save</string>
     <string name="review_hint">Tap a row to edit it. Only ticked rows are saved.</string>
     <string name="review_tier_offline">Recognised on the device (offline)</string>
-    <string name="review_tier_ondevice">Recognised on the device with AI (offline)</string>
     <string name="review_tier_online">Recognised with online AI</string>
     <string name="review_low_confidence">Rows marked yellow were hard to read. Please check them carefully.</string>
     <string name="review_columns">Columns</string>
@@ -500,9 +487,9 @@
     <string name="about_h_stored">What is stored – and where?</string>
     <string name="about_stored">Only on this device: learners\' names, languages, lessons, words, progress and settings. PIN and API key are encrypted. Photos are not stored.</string>
     <string name="about_h_sent">What can leave the device?</string>
-    <string name="about_sent">Nothing by default. VoLab reads photos of vocabulary lists on the device – with text recognition and, if the phone has one, its built-in AI. Nothing is sent.\nOnly if you turn it on:\n1. Online AI for photo import (only for allowed people and only when chosen for an import): redacted text or redacted photo to the AI service you set up – with a preview every time. For “AI suggestions” only the languages, grade, number and one topic word. Or you hand it to an AI app yourself.\n2. Online speech recognition (only if allowed): the spoken answer to the system\'s speech recognition service.\n3. Export: only to a file you choose yourself.\n4. Duel for two (only when you start one): device name, picture number, the words of the game and the answers to the other device in the same Wi-Fi – never to the internet, no server, no chat.\n5. Sharing words (only when you share): by QR code without any network, in the Wi-Fi directly to devices that receive, or as a picture through an app you choose (e-mail, messenger – its rules apply then). Only words and list names, notes only if you choose, no learning progress.\n6. Sync (only when set up for a learner): that learner\'s learning data, encrypted, to your WebDAV storage (e.g. Nextcloud, IServ). Only your devices have the key.</string>
+    <string name="about_sent">Nothing by default. VoLab reads photos of vocabulary lists on the device with text recognition. Nothing is sent.\nOnly if you turn it on:\n1. Online AI for photo import (only for allowed people and only when chosen for an import): redacted text or redacted photo to the AI service you set up – with a preview every time. For “AI suggestions” only the languages, grade, number and one topic word. Or you hand it to an AI app yourself.\n2. Online speech recognition (only if allowed): the spoken answer to the system\'s speech recognition service.\n3. Export: only to a file you choose yourself.\n4. Duel for two (only when you start one): device name, picture number, the words of the game and the answers to the other device in the same Wi-Fi – never to the internet, no server, no chat.\n5. Sharing words (only when you share): by QR code without any network, in the Wi-Fi directly to devices that receive, or as a picture through an app you choose (e-mail, messenger – its rules apply then). Only words and list names, notes only if you choose, no learning progress.\n6. Sync (only when set up for a learner): that learner\'s learning data, encrypted, to your WebDAV storage (e.g. Nextcloud, IServ). Only your devices have the key.</string>
     <string name="about_h_google">Google ML Kit</string>
-    <string name="about_google">Text recognition, language detection of the columns and face recognition run on the device with Google ML Kit. This is how VoLab reads vocabulary lists from photos without the internet. If the phone has its own AI (Gemini Nano), it helps – also only on the device. ML Kit would send anonymous usage statistics to Google. VoLab turns this off: the statistics are discarded on the device.</string>
+    <string name="about_google">Text recognition, language detection of the columns and face recognition run on the device with Google ML Kit. This is how VoLab reads vocabulary lists from photos without the internet. ML Kit would send anonymous usage statistics to Google. VoLab turns this off: the statistics are discarded on the device.</string>
     <string name="about_h_not">What VoLab does not do</string>
     <string name="about_not">No ads, no in-app purchases, no notifications, no location, no device IDs, no cloud backups.</string>
     <string name="about_h_rights">Your control</string>
@@ -728,7 +715,7 @@
     <string name="duel_save_new_list">New list</string>
     <string name="duel_save_batch_default">Duel with %1$s</string>
     <string name="suggest_option">AI suggestions (topic, grade)</string>
-    <string name="suggest_option_needs_online">This needs the online AI or the AI on the device.</string>
+    <string name="suggest_option_needs_online">For this, choose “Online AI” above.</string>
     <string name="suggest_title">AI suggestions</string>
     <string name="suggest_intro">An AI suggests practice words for your grade and a topic. These are not the words from your school book, but fitting words to practise.</string>
     <string name="suggest_grade">Grade</string>
@@ -745,11 +732,7 @@
     <string name="suggest_sent_title">This is sent</string>
     <string name="suggest_sent_short">Only: %1$s, grade %2$d, %3$d words, topic “%4$s” – to the AI service you set up. Nothing about you, no photo.</string>
     <string name="suggest_sent_details">VoLab sends the AI service a fixed instruction and these four details: the two languages, the grade, the number and the topic word. The terms of use of the AI service (e.g. OpenRouter) and of the model provider apply.\n\nThe instruction is built in and cannot be changed: the AI may only return vocabulary that suits children in this grade – no swear words, nothing about violence, drugs or sex, no names of real people, no brands. If the topic is not suitable for children, it returns nothing.\n\nAI can be wrong. That is why you see all words before saving and can change or leave them out.</string>
-    <string name="suggest_local_title">Stays on the device</string>
-    <string name="suggest_local_short">The AI on this device comes up with the words. Nothing is sent. It is smaller than an online AI and takes a little longer.</string>
     <string name="suggest_go">Get suggestions</string>
-    <string name="suggest_thinking">The AI is coming up with words …</string>
-    <string name="suggest_progress">%1$d of %2$d words</string>
     <string name="suggest_unavailable">The AI is not available right now. Check the AI settings.</string>
     <string name="suggest_nothing">There were no suitable words for that. Try another topic.</string>
     <string name="suggest_change">Change topic or grade</string>
@@ -768,7 +751,6 @@
     <string name="report_mail_grade">Grade: %1$d</string>
     <string name="report_mail_topic">Topic: %1$s</string>
     <string name="report_mail_ai">AI: %1$s</string>
-    <string name="report_mail_ai_device">AI on the device</string>
     <string name="report_mail_ai_app">own AI app</string>
     <string name="report_mail_version">VoLab version: %1$s</string>
     <string name="report_mail_comment">What was unsuitable? (optional)</string>

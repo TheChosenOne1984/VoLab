@@ -108,7 +108,6 @@ fun LanguageScreen(
     val selected by viewModel.selectedBatch.collectAsStateWithLifecycle()
     val vocab by viewModel.vocab.collectAsStateWithLifecycle()
     val aiMode by viewModel.aiMode.collectAsStateWithLifecycle()
-    val onDeviceReady by viewModel.onDeviceReady.collectAsStateWithLifecycle()
     val importEnabled by viewModel.importEnabled.collectAsStateWithLifecycle()
     val lastOnline by viewModel.lastImportOnline.collectAsStateWithLifecycle()
     val ttsHint by viewModel.ttsHint.collectAsStateWithLifecycle()
@@ -169,7 +168,6 @@ fun LanguageScreen(
     if (showImport) {
         ImportChooserDialog(
             aiMode = aiMode,
-            onDeviceReady = onDeviceReady,
             lastOnline = lastOnline,
             onDismiss = { showImport = false },
             onChoose = { source, online ->
@@ -591,7 +589,6 @@ fun VocabEditDialog(
 @Composable
 private fun ImportChooserDialog(
     aiMode: AiImportMode,
-    onDeviceReady: Boolean,
     lastOnline: Boolean,
     onDismiss: () -> Unit,
     onChoose: (ImportSource, Boolean) -> Unit,
@@ -644,9 +641,9 @@ private fun ImportChooserDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                // "KI-Vorschläge": online with the online AI, otherwise with the AI on the device (if it is there).
-                val suggestPossible = if (online) onlinePossible else onDeviceReady
-                if (onlinePossible || onDeviceReady) {
+                // "KI-Vorschläge": only with the online AI (or an AI app), never offline.
+                val suggestPossible = online && onlinePossible
+                if (onlinePossible) {
                     HorizontalDivider()
                     ImportOption(Icons.Filled.AutoAwesome, stringResource(R.string.suggest_option), suggestPossible) {
                         onChoose(ImportSource.SUGGEST, online)

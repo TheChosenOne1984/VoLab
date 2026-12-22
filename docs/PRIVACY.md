@@ -24,13 +24,11 @@ Fotos werden nicht gespeichert. Android-Cloud-Backups sind für VoLab ausgeschal
 
 ## Wie VoLab Fotos von Vokabellisten liest
 
-Es gibt drei Stufen. Die ersten beiden senden **nie** etwas:
+Es gibt zwei Wege. Der erste sendet **nie** etwas:
 
 1. **Offline (Standard):** Texterkennung und Spaltenerkennung laufen mit Google ML Kit auf dem Gerät. Das geht
    auch im Flugmodus.
-2. **Offline mit KI auf dem Gerät:** Hat das Handy eine eingebaute KI (Gemini Nano), liest sie die Seite noch einmal.
-   Auch das läuft nur auf dem Gerät. Abschaltbar in den Einstellungen.
-3. **Online-KI (freiwillig):** Nur wenn sie in den Einstellungen erlaubt und eingerichtet ist, für die Person
+2. **Online-KI (freiwillig):** Nur wenn sie in den Einstellungen erlaubt und eingerichtet ist, für die Person
    freigeschaltet ist und beim Import „Online-KI (genauer)“ gewählt wird. Was dann gesendet wird, steht im nächsten
    Abschnitt.
 
@@ -64,7 +62,7 @@ Ab Werk **nichts**. Nur diese Dinge, und nur wenn sie jemand bewusst einschaltet
      (eurouter.ai/terms, eurouter.ai/privacy) und vom Modellanbieter.
    - **KI-Vorschläge** (eine KI schlägt Übungswörter vor): Gesendet werden nur die beiden Sprachen, die Klasse
      (1–10), die Anzahl und ein Thema-Wort (ein Wort, nur Buchstaben, höchstens 20 Zeichen) – kein Foto, nichts über
-     das Kind. Dieselben Schalter wie beim Foto-Import gelten. Mit der KI auf dem Gerät geht dabei gar nichts weg.
+     das Kind. Dieselben Schalter wie beim Foto-Import gelten. Ohne Online-KI gibt es keine KI-Vorschläge.
    - **Wort melden:** Bei KI-Vorschlägen kann man unpassende Wörter melden. VoLab sendet dabei selbst nichts, sondern
      öffnet dein E-Mail-Programm mit einer fertigen Nachricht an den Entwickler: die gemeldeten Wörter, Sprachen,
      Klasse, Thema, welche KI sie vorgeschlagen hat und die App-Version. Du siehst die Nachricht vor dem Senden. Ist
@@ -127,11 +125,9 @@ Texterkennung, die Erkennung der Sprache je Spalte und die Gesichtserkennung fü
 mit Google ML Kit. Damit liest VoLab Vokabellisten von Fotos ganz ohne Internet (Standard beim Import). Die Modelle
 sind in der App enthalten, es wird nichts nachgeladen.
 
-Manche Handys (z. B. neuere Pixel) haben eine **KI auf dem Gerät** eingebaut (Gemini Nano, Android-Dienst
-„AICore“). Ist sie vorhanden und in den Einstellungen eingeschaltet, liest sie beim Foto-Import den erkannten Text
-(und das Foto) noch einmal, um Spalten und Zeilen besser zuzuordnen. Auch das passiert nur auf dem Gerät; VoLab sendet
-dabei nichts. Das Modell lädt Android selbst herunter, wenn man in den Einstellungen „KI herunterladen“ antippt. ML Kit würde anonyme Nutzungsstatistiken an Google senden (z. B. wie lange eine
-Erkennung gedauert hat, keine Bilder und keine Texte). VoLab schaltet diesen Versand ab: Der Upload-Weg ist aus der
+Eine im Handy eingebaute KI (z. B. Gemini Nano) nutzt VoLab nicht: Googles Bedingungen dafür schließen Apps aus,
+die sich an Kinder und Jugendliche richten. ML Kit würde anonyme Nutzungsstatistiken an Google senden (z. B. wie
+lange eine Erkennung gedauert hat, keine Bilder und keine Texte). VoLab schaltet diesen Versand ab: Der Upload-Weg ist aus der
 App entfernt, die Statistiken werden auf dem Gerät verworfen.
 
 ## Was VoLab nicht macht

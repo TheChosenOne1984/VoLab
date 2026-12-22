@@ -48,23 +48,6 @@ class ParentAiProviderTest : UiTestBase() {
 
     private fun current() = runBlocking { settings.current() }
 
-    /** Tier 2 card: Android still has to fetch the model → button → ready; the switch is stored. */
-    @Test
-    fun onDeviceAi_downloadAndSwitch() {
-        de.volab.app.FakeOnDeviceAi.status = de.volab.app.domain.offline.OnDeviceAiStatus.DOWNLOADABLE
-        launch()
-        compose.waitUntilExists("Ben")
-        compose.clickByDescription(str(R.string.parent_area))
-        enterPin("2580")
-        compose.clickByDescription(str(R.string.pin_confirm))
-        clickText(str(R.string.parent_ai))
-        compose.waitUntilExists(str(R.string.ondevice_title))
-        clickText(str(R.string.ondevice_download))
-        compose.waitUntilExists(str(R.string.ondevice_ready))
-        clickText(str(R.string.ondevice_switch))
-        compose.waitUntil(5_000) { !current().onDeviceAi }
-    }
-
     @Test
     fun keyPerService_switchingAppliesAtOnce() {
         launch()

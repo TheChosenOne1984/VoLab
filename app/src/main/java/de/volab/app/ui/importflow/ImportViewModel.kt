@@ -9,7 +9,6 @@ import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import de.volab.app.Features
 import de.volab.app.data.db.BatchEntity
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.repo.LibraryRepository
@@ -32,10 +31,6 @@ import de.volab.app.domain.csv.CsvCodec
 import de.volab.app.domain.offline.ColumnMapping
 import de.volab.app.domain.offline.OfflineExtractor
 import de.volab.app.domain.offline.OfflineResult
-import de.volab.app.domain.offline.OnDeviceAiStatus
-import de.volab.app.domain.offline.OnDeviceLlm
-import de.volab.app.domain.offline.OnDeviceRefiner
-import de.volab.app.domain.offline.OnDeviceSuggester
 import de.volab.app.ocr.TextScanner
 import de.volab.app.privacy.Box
 import de.volab.app.privacy.ImageTools
@@ -51,11 +46,8 @@ import de.volab.app.ui.nav.NO_ID
 import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,8 +65,8 @@ sealed interface ImportStep {
 
     data object Redacting : ImportStep
 
-    /** Offline recognition on the device. [onDeviceAi]: Tier 1 is done, the on-device AI (Tier 2) reads it again. */
-    data class Analyzing(val onDeviceAi: Boolean = false) : ImportStep
+    /** Offline recognition on the device (ML Kit text recognition and VoLab's own rules). */
+    data object Analyzing : ImportStep
 
     /** Shows exactly what will be sent. [lines] with [excludedLines] apply to TEXT_ONLY. */
     data class Preview(
@@ -110,7 +102,7 @@ sealed interface ImportStep {
 
     data class Saved(val count: Int) : ImportStep
 
-    /** "KI-Vorschläge": choose grade, count and an optional topic word. [online]: online AI, else the device's AI. */
+    /** "KI-Vorschläge": choose grade, count and an optional topic word. [online]: chosen with online AI (suggestions need it). */
     data class SuggestForm(
         val grade: Int = SuggestRules.DEFAULT_GRADE,
         val count: Int = SuggestRules.DEFAULT_COUNT,
@@ -118,13 +110,10 @@ sealed interface ImportStep {
         val online: Boolean = true,
         val topicProblem: TopicPolicy.Problem? = null,
     ) : ImportStep
-
-    /** The AI on the device is thinking up words: [have] of [total] so far. */
-    data class Suggesting(val have: Int, val total: Int) : ImportStep
 }
 
 /** Which tier found the words (Addendum 01 §3), shown in the review. */
-enum class ImportTier { OFFLINE, ON_DEVICE_AI, ONLINE, SUGGESTED }
+enum class ImportTier { OFFLINE, ONLINE, SUGGESTED }
 
 @HiltViewModel
 class ImportViewModel @Inject constructor(
@@ -137,9 +126,6 @@ class ImportViewModel @Inject constructor(
     private val extractor: VocabExtractor,
     private val scanner: TextScanner,
     private val offlineExtractor: OfflineExtractor,
-    private val onDeviceAi: OnDeviceLlm,
-    private val refiner: OnDeviceRefiner,
-    private val suggester: OnDeviceSuggester,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<ImportRoute>()
     val source = ImportSource.valueOf(route.source)
@@ -239,65 +225,26 @@ class ImportViewModel @Inject constructor(
     // --- Offline (Tier 1) ----------------------------------------------------------------------
     /** Nothing is sent: OCR, layout and language identification all run on the device. No redaction needed. */
     private fun analyzeOffline(image: Bitmap, left: Int, top: Int, right: Int, bottom: Int) {
-        _step.value = ImportStep.Analyzing()
+        _step.value = ImportStep.Analyzing
         job = viewModelScope.launch {
             val lang = language
             val src = lang?.sourceLocale ?: "und"
             val tgt = lang?.targetLocale ?: "und"
-            val scanned = runCatching {
+            val tier1 = runCatching {
                 val cropped = withContext(Dispatchers.Default) { ImageTools.crop(image, left, top, right, bottom) }
-                val page = scanner.scan(cropped)
-                Triple(cropped, page, offlineExtractor.extract(page, src, tgt))
+                offlineExtractor.extract(scanner.scan(cropped), src, tgt)
             }.getOrElse {
                 if (it is CancellationException) throw it
                 _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_scan, canRetry = false)
                 return@launch
             }
-            val (cropped, page, tier1) = scanned
-            // Tier 2: only if built in, switched on and the model is already on the device. Any problem → Tier 1.
-            val refined = if (Features.ON_DEVICE_AI &&
-                settings.settings.first().onDeviceAi &&
-                onDeviceAi.status() == OnDeviceAiStatus.READY
-            ) {
-                _step.value = ImportStep.Analyzing(onDeviceAi = true)
-                val jpeg = withContext(Dispatchers.Default) { ImageTools.toUploadJpeg(cropped) }
-                val refining = async { refiner.refine(page, tier1, src, tgt, jpeg) }
-                refineJob = refining
-                runCatching { refining.await() }.getOrNull()
-            } else {
-                null
-            }
-            refineJob = null
-            ensureActive() // "Skip" cancels only the AI; leaving the screen cancels everything.
             when {
-                refined != null -> {
-                    val swapped = lang != null &&
-                        ReviewLogic.looksSwapped(refined.sourceLocale, refined.targetLocale, lang.sourceLocale, lang.targetLocale)
-                    val rows = ReviewLogic.fromCandidates(refined.candidates)
-                    val existing = library.getVocabForLanguage(route.languageId)
-                    // The Tier 1 scan stays attached: "Columns" switches back to the rule-based reading.
-                    _step.value = ImportStep.Review(
-                        ReviewLogic.markDuplicates(rows, existing),
-                        swapped,
-                        fromCsv = false,
-                        tier = ImportTier.ON_DEVICE_AI,
-                        offline = tier1,
-                        mapping = tier1.mapping,
-                    )
-                }
                 tier1.candidates().isEmpty() ->
                     _step.value =
                         ImportStep.Failed(de.volab.app.R.string.import_offline_nothing, canRetry = false)
                 else -> showOffline(tier1, tier1.mapping, ImportTier.OFFLINE)
             }
         }
-    }
-
-    private var refineJob: Deferred<Extraction?>? = null
-
-    /** "Skip": stop waiting for the on-device AI and show what the rules found. */
-    fun skipOnDeviceAi() {
-        refineJob?.cancel()
     }
 
     private suspend fun showOffline(result: OfflineResult, mapping: ColumnMapping?, tier: ImportTier) {
@@ -398,7 +345,6 @@ class ImportViewModel @Inject constructor(
         if (words.isEmpty()) return null
         val s = settings.settings.first()
         val ai = when {
-            lastForm?.online != true -> context.getString(de.volab.app.R.string.report_mail_ai_device)
             _viaApp.value -> context.getString(de.volab.app.R.string.report_mail_ai_app)
             else -> when (s.provider.service) {
                 de.volab.app.data.settings.AiService.OPENROUTER -> "OpenRouter"
@@ -495,16 +441,9 @@ class ImportViewModel @Inject constructor(
             }
             return
         }
-        _step.value = ImportStep.Suggesting(0, request.count)
-        job = viewModelScope.launch {
-            val ready = Features.ON_DEVICE_AI && settings.settings.first().onDeviceAi && onDeviceAi.status() == OnDeviceAiStatus.READY
-            if (!ready) {
-                _step.value = ImportStep.Failed(de.volab.app.R.string.suggest_unavailable, canRetry = false)
-                return@launch
-            }
-            val words = suggester.suggest(request) { have -> _step.value = ImportStep.Suggesting(have, request.count) }
-            showExtraction(Extraction(words, request.sourceLocale, request.targetLocale))
-        }
+        // Suggestions need the online AI (or an AI app); the AI built into devices is not used (ML Kit GenAI terms:
+        // not for apps used by under-18s).
+        _step.value = ImportStep.Failed(de.volab.app.R.string.suggest_unavailable, canRetry = false)
     }
 
     private var lastForm: ImportStep.SuggestForm? = null

@@ -12,16 +12,21 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import dagger.hilt.android.testing.HiltAndroidTest
-import de.volab.app.FakeOnDeviceAi
+import de.volab.app.FakeExtractor
 import de.volab.app.R
 import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.data.settings.AiKeyStore
+import de.volab.app.data.settings.AiProfile
 import de.volab.app.data.settings.AnswerType
+import de.volab.app.data.settings.PrivacyMode
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.data.settings.StudyDirection
 import de.volab.app.data.settings.StudyOrder
-import de.volab.app.domain.offline.OnDeviceAiStatus
+import de.volab.app.domain.ai.Extraction
+import de.volab.app.domain.ai.VocabCandidate
 import java.util.Locale
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -42,6 +47,8 @@ class StoreScreenshots : UiTestBase() {
     @Inject lateinit var library: LibraryRepository
 
     @Inject lateinit var settings: SettingsRepository
+
+    @Inject lateinit var aiKeys: AiKeyStore
 
     private val lang: String? = InstrumentationRegistry.getArguments().getString("storeShots")
     private val prefix: String = InstrumentationRegistry.getArguments().getString("storePrefix") ?: "phone"
@@ -158,7 +165,13 @@ class StoreScreenshots : UiTestBase() {
 
     @Test
     fun s6_suggest() {
-        FakeOnDeviceAi.status = OnDeviceAiStatus.READY
+        // Suggestions come from the online AI (here a fake): consent, key and the learner's permission are set.
+        runBlocking {
+            settings.setPrivacyMode(PrivacyMode.TEXT_ONLY)
+            settings.setAiConsent(true)
+            aiKeys.setKey(AiProfile.OPENROUTER, "sk-demo-not-real")
+            library.observeLearners().first().forEach { library.setOnlineImportAllowed(it.id, true) }
+        }
         val farm = if (de) {
             listOf(
                 "Bauernhof" to "farm",
@@ -178,12 +191,12 @@ class StoreScreenshots : UiTestBase() {
                 "duck" to "Ente",
             )
         }
-        FakeOnDeviceAi.answer = """{"items":[""" +
-            farm.joinToString(",") { (s, t) -> """{"source":"$s","target":"$t","alternatives":[],"notes":""}""" } + "]}"
+        FakeExtractor.answer = Extraction(farm.map { (s, t) -> VocabCandidate(s, t) }, null, null)
         launch()
         clickText("Mia")
         clickText(languageName)
         clickText(t(R.string.import_title))
+        clickText(t(R.string.import_mode_online))
         clickText(t(R.string.suggest_option))
         compose.waitUntilExists(t(R.string.suggest_title))
         compose.onNodeWithTag("suggest_topic").performTextInput(if (de) "Bauernhof" else "Farm")

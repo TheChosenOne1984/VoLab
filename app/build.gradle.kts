@@ -35,8 +35,6 @@ android {
         versionCode = 2
         versionName = "1.0.0"
         testInstrumentationRunner = "de.volab.app.HiltTestRunner"
-        // Tier 2 (on-device AI, Gemini Nano): alpha/beta API, so it can be switched off for a build in one place.
-        buildConfigField("boolean", "ON_DEVICE_AI", "true")
         // Address for "Wort melden" (reports of unsuitable AI suggestions); set volab.contactEmail in gradle.properties.
         val contactEmail = (findProperty("volab.contactEmail") as String?).orEmpty().trim()
         require(contactEmail.isEmpty() || Regex("[^@\\s\"]+@[^@\\s\"]+\\.[^@\\s\"]+").matches(contactEmail)) { "volab.contactEmail" }
@@ -189,8 +187,6 @@ dependencies {
     implementation(libs.mlkit.face.detection)
     // Offline import: which column is which language (bundled model, no download).
     implementation(libs.mlkit.language.id)
-    // Tier 2 (Addendum 01): Gemini Nano on the device via AICore. Behind OnDeviceLlm and Features.ON_DEVICE_AI.
-    implementation(libs.mlkit.genai.prompt)
     // Vokabeln per QR-Code teilen: ML Kit liest QR-Codes auf dem Gerät (gebündeltes Modell, kein Nachladen,
     // Telemetrie wie bei den anderen ML-Kit-Teilen abgeschaltet). ZXing (Apache 2.0, reines Java, keine
     // Berechtigungen) erzeugt die Codes; im Unit-Test liest es sie zur Kontrolle auch zurück.

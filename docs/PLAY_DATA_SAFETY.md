@@ -25,13 +25,12 @@ Drittanbieter schickt, sind ein Grenzfall – hier ist die vorsichtige Angabe em
 
 ML Kit: Der Upload-Weg für Googles Nutzungsstatistiken („datatransport“, Backend CCT) ist per Manifest entfernt; die
 Statistiken werden auf dem Gerät verworfen (geprüft: Logcat meldet „Transport backend 'cct' is not registered“, ein
-Unit-Test prüft das zusammengeführte Manifest). Daher keine Diagnosedaten-Angabe mehr. Das gilt auch für die
-ML-Kit-GenAI-Bibliothek (KI auf dem Gerät, gleicher Transport).
+Unit-Test prüft das zusammengeführte Manifest). Daher keine Diagnosedaten-Angabe mehr. Die ML-Kit-GenAI-Bibliothek
+(Gemini Nano) ist nicht mehr enthalten (ihre Bedingungen schließen Apps für unter 18-Jährige aus).
 
-Foto-Import in drei Stufen (für die Datenschutzerklärung und die Beschreibung im Store): 1. offline mit ML Kit,
-2. offline mit der KI des Geräts (Gemini Nano über AICore), 3. optional Online-KI. **Stufe 1 und 2 übertragen nichts**
-und sind daher keine Erhebung im Sinne von Play. Nur Stufe 3 (bzw. die Übergabe an eine KI-App) führt zu den
-Angaben oben.
+Foto-Import auf zwei Wegen (für die Datenschutzerklärung und die Beschreibung im Store): 1. offline mit ML Kit,
+2. optional Online-KI. **Weg 1 überträgt nichts** und ist daher keine Erhebung im Sinne von Play. Nur Weg 2 (bzw. die
+Übergabe an eine KI-App) führt zu den Angaben oben.
 
 **Duell (Addendum 02):** Gerätename, Avatar-Nummer, Wörter und Antworten gehen nur direkt an das andere Gerät im
 lokalen Netz – nicht an den Entwickler oder Dritte, kein Server. Nach Googles Definition ist das keine Erhebung
@@ -70,7 +69,7 @@ Nachrichten, Dateien, Kalender, Web-Verlauf.
 
 `CAMERA`, `INTERNET` (`full`; `offline` nur für das Duell im lokalen Netz, fehlt mit `-Pvolab.offlineDuel=false`),
 `ACCESS_LOCAL_NETWORK` (Duell und Teilen im WLAN, Android 17+), `RECORD_AUDIO`, `USE_BIOMETRIC`, `USE_FINGERPRINT`, `ACCESS_NETWORK_STATE`,
-`com.google.android.apps.aicore.service.BIND_SERVICE` (KI auf dem Gerät), App-interne
+App-interne
 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Begründungen in `docs/DECISIONS.md`.
 
 ## Vor dem ersten Release

@@ -1,6 +1,6 @@
 # Datenschutzerklärung für die App VoLab
 
-*Stand: 19.12.2026. English version: [PRIVACY_POLICY.en.md](PRIVACY_POLICY.en.md)*
+*Stand: 22.12.2026. English version: [PRIVACY_POLICY.en.md](PRIVACY_POLICY.en.md)*
 
 ## 1. Wer ist verantwortlich?
 
@@ -97,12 +97,11 @@ oder der geteilten Listen und die Antworten im Spiel. Der Name des Kindes wird n
 - **Als Bild teilen oder Sicherung exportieren:** Android gibt die Datei an die App oder den Ort, den du auswählst.
   Ab da gelten deren Regeln. Eine Sicherung enthält keine PIN, keinen API-Schlüssel und kein Passwort.
 
-## 5. Erkennung auf dem Gerät (Google ML Kit, Gemini Nano)
+## 5. Erkennung auf dem Gerät (Google ML Kit)
 
 Texterkennung, die Erkennung der Sprache je Spalte und die Gesichtserkennung zum Schwärzen laufen mit Google ML Kit
-**auf dem Gerät**. Hat das Gerät eine eingebaute KI (Gemini Nano), kann sie die Erkennung verbessern. Auch das läuft
-nur auf dem Gerät. ML Kit würde von sich aus anonyme Nutzungsstatistiken an Google senden. VoLab hat diesen Versand
-abgeschaltet.
+**auf dem Gerät**. Eine im Gerät eingebaute KI (z. B. Gemini Nano) nutzt VoLab nicht. ML Kit würde von sich aus
+anonyme Nutzungsstatistiken an Google senden. VoLab hat diesen Versand abgeschaltet.
 
 ## 6. Berechtigungen
 

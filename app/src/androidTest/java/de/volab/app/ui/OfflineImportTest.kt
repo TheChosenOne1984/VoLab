@@ -15,15 +15,12 @@ import androidx.test.espresso.intent.Intents.intending
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidTest
-import de.volab.app.FakeOnDeviceAi
 import de.volab.app.R
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.secure.PinManager
 import de.volab.app.data.settings.SettingsRepository
-import de.volab.app.domain.offline.OnDeviceAiStatus
 import java.io.File
 import javax.inject.Inject
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.hamcrest.Matchers.anyOf
 import org.junit.After
@@ -91,42 +88,6 @@ class OfflineImportTest : UiTestBase() {
     }
 
     private fun waitFor(text: String) = compose.waitUntil(30_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
-
-    /** Tier 2: the (fake) on-device model reads the real ML Kit scan again; its answer is checked against the scan. */
-    @Test
-    fun onDeviceAi_refinesTheScan() {
-        FakeOnDeviceAi.status = OnDeviceAiStatus.READY
-        FakeOnDeviceAi.answer = """{"sourceLocale":"de","targetLocale":"en","items":[""" +
-            listOf("Hund" to "dog", "Katze" to "cat", "Haus" to "house", "Schule" to "school", "Freund" to "friend")
-                .joinToString(",") { (s, t) -> """{"source":"$s","target":"$t","alternatives":[],"notes":""}""" } + "]}"
-        openPhoto()
-        waitFor(str(R.string.review_tier_ondevice))
-        compose.waitUntilExists("Freund")
-        // The model got the recognised lines from ML Kit, not invented input.
-        assertThat(FakeOnDeviceAi.prompts.single()).contains("Hund")
-    }
-
-    /** Waiting for the on-device model can be skipped; then the rule-based result is shown. */
-    @Test
-    fun onDeviceAi_canBeSkipped() {
-        FakeOnDeviceAi.status = OnDeviceAiStatus.READY
-        FakeOnDeviceAi.gate = CompletableDeferred()
-        openPhoto()
-        waitFor(str(R.string.import_analyzing_ai))
-        clickText(str(R.string.import_analyzing_skip))
-        waitFor(str(R.string.review_tier_offline))
-        compose.waitUntilExists("Hund")
-    }
-
-    /** Switched off in the settings: the model is not even asked. */
-    @Test
-    fun onDeviceAi_switchedOff_isNotUsed(): Unit = runBlocking {
-        settings.setOnDeviceAi(false)
-        FakeOnDeviceAi.status = OnDeviceAiStatus.READY
-        openPhoto()
-        waitFor(str(R.string.review_tier_offline))
-        assertThat(FakeOnDeviceAi.prompts).isEmpty()
-    }
 
     @Test
     fun photo_isRecognisedOnTheDevice_reviewedAndSaved() {

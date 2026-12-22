@@ -22,9 +22,8 @@ Diese Punkte weichen von der Vorgabe ab oder brauchen eine Produktentscheidung:
      Daten.
    - `de.volab.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` (androidx.core). App-interne Signatur-Berechtigung,
      technisch unvermeidbar.
-   - `com.google.android.apps.aicore.service.BIND_SERVICE` (ML Kit GenAI, M4b): erlaubt nur, sich mit dem
-     Android-Systemdienst AICore (Gemini Nano) zu verbinden. Keine Rückfrage, kein Zugriff auf persönliche Daten;
-     ohne sie gibt es keine KI auf dem Gerät. Dazu ein `<queries>`-Eintrag für `com.google.android.aicore`.
+   - ~~`com.google.android.apps.aicore.service.BIND_SERVICE` (ML Kit GenAI, M4b)~~: mit der KI auf dem Gerät
+     entfernt (siehe „Gemini Nano ausgebaut“).
    - `AD_ID` wird von Play-Services-Bibliotheken eingeschleust und per `tools:node="remove"` **entfernt**.
 2. **ML Kit Telemetrie – jetzt abgeschaltet (Addendum 01, Kai: „Abschalten versuchen“).** ML Kit schickt seine
    Nutzungsstatistiken über Googles `datatransport`; der einzige Upload-Weg ist das Backend „CCT“. Das Manifest
@@ -242,7 +241,8 @@ Vokabeln zu erzeugen und keine unpassenden wörter auszugeben.“
 - **Einstieg:** dritte Import-Quelle „KI-Vorschläge (Thema, Klasse)“ im Import-Dialog der Sprache. Damit gilt
   automatisch alles, was für den Import gilt: nur mit „Import anzeigen“, Online nur mit allen Online-Schaltern
   (Datenschutz-Modus, Erlaubnis pro Kind, Einwilligung, Dienst eingerichtet). Der Schalter „Offline/Online“ im Dialog
-  entscheidet: online = Online-KI (oder „Eigene KI-App“), offline = KI auf dem Gerät (Gemini Nano), wenn vorhanden.
+  entscheidet: online = Online-KI (oder „Eigene KI-App“). Offline gibt es keine Vorschläge (die Option ist dann
+  ausgegraut, mit Hinweis auf „Online-KI“); die KI auf dem Gerät ist ausgebaut (siehe „Gemini Nano ausgebaut“).
 - **Formular:** Klasse 1–10 (Vorauswahl 5), Anzahl 20/30/50/70/100 (Vorauswahl 20), Thema freiwillig. Ohne Thema:
   gemischte Alltagswörter für die Klasse.
 - **Thema (`TopicPolicy`):** genau ein Wort, 2–20 Zeichen, nur Buchstaben (jede Schrift, also auch Russisch o. Ä.),
@@ -265,9 +265,8 @@ Vokabeln zu erzeugen und keine unpassenden wörter auszugeben.“
   markiert.
 - **Ehrliche Benennung:** Die KI kennt weder Lehrplan noch Schulbuch; die App spricht deshalb von „Übungswörtern“,
   nicht von „den Wörtern deiner Klasse“.
-- **KI auf dem Gerät:** antwortet höchstens 1024 Token. Deshalb fragt `OnDeviceSuggester` in Runden zu 10 Wörtern,
-  jeweils mit den schon gefundenen Wörtern als „nicht wiederholen“, bis die Anzahl erreicht ist; zweimal nichts
-  Neues → Schluss (z. B. abgelehntes Thema). Fortschritt „23 von 50 Wörtern“. Nichts verlässt das Gerät.
+- ~~**KI auf dem Gerät**~~ (Vorschläge in Runden zu 10 Wörtern mit Gemini Nano): ausgebaut, siehe „Gemini Nano
+  ausgebaut“.
 - **Online:** eine Anfrage für die ganze Anzahl (100 Wörter ≈ 5000 Token Antwort, im bestehenden Zeitlimit).
 - **Eigene KI-App:** geht auch – die feste Anweisung wird wie beim Foto weitergegeben, die Antwort eingefügt und
   ebenso gefiltert.
@@ -279,7 +278,7 @@ Vokabeln zu erzeugen und keine unpassenden wörter auszugeben.“
   „Unpassendes Wort melden“ in der Prüfliste → Wörter ankreuzen → (PIN, falls gesetzt, wie bei der Übergabe an eine
   KI-App; öffnet eine andere App) → Mail-App mit Betreff und Text an `BuildConfig.CONTACT_EMAIL`
   (`volab.contactEmail` in `gradle.properties`; leer = Empfänger selbst wählen). Inhalt: Wörter, Sprachen, Klasse,
-  Thema, Dienst und Modell bzw. „KI auf dem Gerät“/„eigene KI-App“, App-Version – nichts über das Kind. Die
+  Thema, Dienst und Modell bzw. „eigene KI-App“, App-Version – nichts über das Kind. Die
   gemeldeten Wörter werden aus der Liste genommen. Foto-Import mit KI ist nicht gemeldet: die KI schreibt dort nur ab.
 
 ---
@@ -518,6 +517,8 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 
 ### M4b – KI auf dem Gerät (Stufe 2, Gemini Nano)
 
+> **Ausgebaut (Dez. 2026), siehe „Gemini Nano ausgebaut“.** Der folgende Abschnitt beschreibt den früheren Stand.
+
 - **ML Kit GenAI Prompt API (`com.google.mlkit:genai-prompt` 1.0.0)** hinter dem Interface `OnDeviceLlm`
   (`domain/offline`). Die Bibliothek ist neu (vorher alpha/beta), daher: eigener Build-Schalter
   `BuildConfig.ON_DEVICE_AI`, jeder Aufruf im Adapter `MlKitOnDeviceLlm` abgefangen, auf Geräten ohne AICore
@@ -616,13 +617,29 @@ eine KI-App zählt als Online-KI; ML-Kit-Telemetrie abschalten versuchen.
 | CameraX | Kamera | Vorgabe |
 | ML Kit Text Recognition v2 + Face Detection (gebündelt) | Schwärzen und Offline-Erkennung auf dem Gerät | Vorgabe; gebündelt = keine Modell-Downloads |
 | ML Kit Language ID (gebündelt) | Offline-Import: welche Spalte welche Sprache ist | Addendum 01; siehe M4a |
-| ML Kit GenAI Prompt API | KI auf dem Gerät (Gemini Nano) beim Foto-Import | Addendum 01; siehe M4b |
 | ML Kit Barcode Scanning (gebündelt) | QR-Codes beim Vokabeln-Teilen lesen | siehe „Vokabeln teilen“ |
 | ZXing core | QR-Codes erzeugen | siehe „Vokabeln teilen“ |
 | Robolectric, Truth, Turbine, MockWebServer, espresso-intents | nur Tests | Standardwerkzeuge; espresso-intents stubbt den System-Dateiauswahldialog im Import-Test |
 
 ## Datenschutz & Sicherheit
 
+- **Gemini Nano ausgebaut (Dez. 2026).** Die Zusatzbedingungen der ML Kit GenAI APIs (Stand 14.05.2025) erlauben die
+  Nutzung nicht in Apps, die sich an unter 18-Jährige richten oder wahrscheinlich von ihnen genutzt werden (Kai hat
+  sie nachgelesen). VoLab ist eine Kinder-App. Deshalb ist die KI auf dem Gerät vollständig entfernt:
+  `com.google.mlkit:genai-prompt`, `OnDeviceLlm`/`OnDeviceRefiner`/`OnDeviceSuggester`, der Build-Schalter
+  `ON_DEVICE_AI`, die Einstellung „KI auf dem Gerät“ (Download, Schalter) und damit die AICore-Berechtigung im
+  Manifest. Folgen:
+  - Foto-Import offline liest nur noch mit ML Kit Texterkennung und VoLabs eigenen Regeln (Stufe 1) – das war schon
+    vorher der Standard und funktioniert gut (Kai).
+  - KI-Vorschläge gibt es nur noch mit Online-KI oder über eine KI-App. Im Import-Dialog ist die Option bei „Offline“
+    ausgegraut, mit dem Hinweis „Dafür oben „Online-KI“ wählen.“
+  - Der gespeicherte Schalter `on_device_ai` alter Installationen wird nicht mehr gelesen (harmlos, keine Daten).
+  - Texte (Über VoLab, PRIVACY.md, Datenschutzerklärung, Play-Notizen) nennen Gemini Nano nur noch als „nicht
+    genutzt“. Die Bibliothek ist in keinem Build mehr enthalten (Abhängigkeitsbaum geprüft).
+  - Unberührt: ML Kit Texterkennung, Gesichtserkennung, Sprach-ID und Barcode (andere Bedingungen, gebündelte
+    Modelle) und die Übergabe an eine KI-App wie die Gemini-App (eine fremde App, hinter der Eltern-Hürde).
+  - Tests: Die Tests der KI auf dem Gerät entfallen; `SuggestTest` läuft jetzt mit der (gefälschten) Online-KI und
+    prüft, dass Vorschläge offline ausgegraut sind.
 - **Eltern-Hürde vor allem, was aus der App führt** (Familien-Richtlinie von Google Play, vor dem Release).
   Betroffen: Links zu Nutzungsbedingungen/Datenschutz der KI-Dienste, „Eigene KI-App“, „Unpassendes Wort melden“
   (E-Mail), „Als Bild teilen“ (Teilen-Menü), „Stimmen installieren“ (System-Einstellungen, ggf. Play Store) und
@@ -961,8 +978,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   Review-Logik, PIN-Sperrlogik, Backup-Roundtrip (Robolectric + In-Memory-Room), Backup-Migration,
   Migrations-Abdeckung, Sterne/Serie/Sticker, Buchstabensalat, Paare-Runden, Lautschrift-Filter, Zoom-Umrechnung
   des Schwärz-Editors, Layout-Analyse und Spaltenzuordnung (OCR-Fixtures), Flavor-Prüfungen (kein INTERNET, kein
-  OkHttp im `offline`-Build), Netz-Wächter, KI auf dem Gerät mit Fake-Modell (gültig, kaputt, erfunden, zu
-  wenig, Fehler, Zeitüberschreitung, Abschnitte). Duell (Addendum 02): jeder Modus (Punkte, Gleichstand, Ende,
+  OkHttp im `offline`-Build), Netz-Wächter. Duell (Addendum 02): jeder Modus (Punkte, Gleichstand, Ende,
   Sperre, Fairness-Fenster, Zeitablauf, verdeckte Memory-Karten), Ausgleich, Protokoll (Roundtrip, fremde Version,
   kaputt, zu groß, abgeschnitten, falsche Reihenfolge), Prüfung empfangener Daten, Nur-lokal-Regel (Internet-Adressen
   werden abgelehnt), Uhrenabgleich, und Host + Gast über echte Sockets auf 127.0.0.1 (ganzes Spiel, Revanche,
@@ -992,8 +1008,7 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   PIN-Abweichung), PIN-Sperre (falsch → Meldung, richtig → Elternbereich), Lernsitzung (Tippen → richtig →
   Zusammenfassung), Import-Review per CSV (Duplikat wird ausgeschlossen, nur neue Wörter gespeichert),
   Offline als Standard und Online-Wahl beim Import (3 Fälle), Offline-Foto-Import mit echtem ML Kit (Bild →
-  Spalten → Prüfen → Speichern), KI auf dem Gerät (Fake: verfeinert, überspringen, ausgeschaltet; Download in
-  den Einstellungen), Onboarding ohne PIN, PIN entfernen, Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
+  Spalten → Prüfen → Speichern), Onboarding ohne PIN, PIN entfernen, Zeile in der Prüf-Tabelle bearbeiten, „Hören & sprechen“ (richtig/falsch/
   fast richtig/nichts gehört/Sprachpaket fehlt), Sprachpaket-Status und -Download im Elternbereich, Latein in der
   Lern-Einstellung, Bildausschnitt (Ecke folgt dem Finger, auch bei kleinsten Bewegungen), Schwärz-Editor (Rechteck ab Aufsetzpunkt,
   Zeile antippen, Pinch-Zoom), Karteikarte per Wischen, „Los!“ ohne
@@ -1004,9 +1019,9 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   QR-Code wird angezeigt, Empfangen ist ohne Import-Erlaubnis versteckt, mehrere QR-Codes über eine Fake-Kamera
   (umgedrehte Richtung, Doppelte, gleichnamige Liste), Empfang vom „Lehrer-Tablet“ im WLAN (neue Sprache), Senden an
   zwei Geräte, „Als Bild teilen“ (Teilen-Dialog bekommt alle PNGs; echtes ML Kit liest sie zurück) und „Aus Bildern
-  lesen“ (Foto-Auswahl gestubbt, echte PNGs, echtes ML Kit, gespeichert). KI-Vorschläge mit Fake-KI auf dem Gerät:
-  Thema mit Leerzeichen abgelehnt, zu lang abgelehnt (nichts gesendet), feste Anweisung mit Klasse und Thema
-  übergeben, Schimpfwort herausgefiltert, vorhandenes Wort markiert, Speichern in neue Liste „Bauernhof“.
+  lesen“ (Foto-Auswahl gestubbt, echte PNGs, echtes ML Kit, gespeichert). KI-Vorschläge mit Fake-Online-KI:
+  offline ausgegraut, Thema mit Leerzeichen abgelehnt, zu lang abgelehnt (nichts gesendet), Anfrage mit Klasse, Anzahl
+  und Thema übergeben, Schimpfwort herausgefiltert, vorhandenes Wort markiert, Speichern in neue Liste „Bauernhof“.
   KI-Schlüssel per QR: Weitergeben ohne Einwilligung zeigt den Code und speichert nichts; Empfangen lehnt einen
   Vokabel-Code ab, speichert den Schlüssel für EUrouter und wählt den Dienst aus. App-Sprache umschalten:
   Deutsch → Texte deutsch, English → englisch, „Wie am Gerät“ → keine eigene Sprache mehr gespeichert.

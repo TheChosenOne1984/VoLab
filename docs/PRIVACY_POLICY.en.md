@@ -1,6 +1,6 @@
 # Privacy Policy for the VoLab app
 
-*Last updated: 19.12.2026. Deutsche Fassung: [PRIVACY_POLICY.md](PRIVACY_POLICY.md)*
+*Last updated: 22.12.2026. Deutsche Fassung: [PRIVACY_POLICY.md](PRIVACY_POLICY.md)*
 
 ## 1. Who is responsible?
 
@@ -94,11 +94,11 @@ shared lists and the answers during the game. The child's name is not sent. Ther
 - **Sharing as an image or exporting a backup:** Android passes the file to the app or place you choose. From then on,
   their rules apply. A backup contains no PIN, no API key and no password.
 
-## 5. On-device recognition (Google ML Kit, Gemini Nano)
+## 5. On-device recognition (Google ML Kit)
 
 Text recognition, recognizing the language of each column and face detection for blacking out run with Google ML
-Kit **on the device**. If the device has a built-in AI (Gemini Nano), it can improve recognition. This also runs only
-on the device. ML Kit would send anonymous usage statistics to Google by default. VoLab has turned this off.
+Kit **on the device**. VoLab does not use an AI built into the device (such as Gemini Nano). ML Kit would send
+anonymous usage statistics to Google by default. VoLab has turned this off.
 
 ## 6. Permissions
 

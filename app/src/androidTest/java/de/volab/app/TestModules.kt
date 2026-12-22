@@ -10,14 +10,11 @@ import dagger.hilt.testing.TestInstallIn
 import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.di.AiModule
 import de.volab.app.di.DatabaseModule
-import de.volab.app.di.OnDeviceAiModule
 import de.volab.app.di.VoiceModule
 import de.volab.app.domain.ai.Extraction
 import de.volab.app.domain.ai.ExtractionInput
 import de.volab.app.domain.ai.VocabCandidate
 import de.volab.app.domain.ai.VocabExtractor
-import de.volab.app.domain.offline.OnDeviceAiStatus
-import de.volab.app.domain.offline.OnDeviceLlm
 import de.volab.app.speech.AnswerListener
 import de.volab.app.speech.OnDeviceStatus
 import de.volab.app.speech.SpeechResult
@@ -36,11 +33,26 @@ object TestDatabaseModule {
         Room.inMemoryDatabaseBuilder(context, VoLabDatabase::class.java).build()
 }
 
-/** Tests never touch the network: the AI extractor is a fake with a fixed answer. */
-class FakeExtractor : VocabExtractor {
-    override suspend fun extract(input: ExtractionInput): Result<Extraction> = Result.success(
-        Extraction(listOf(VocabCandidate("Hund", "dog"), VocabCandidate("Katze", "cat")), "de", "en"),
-    )
+/**
+ * Tests never touch the network: the AI extractor is a fake. It answers with [answer] (default: Hund/dog, Katze/cat)
+ * and records what it was asked, so a test can check e.g. the suggestion request.
+ */
+object FakeExtractor : VocabExtractor {
+    private val default = Extraction(listOf(VocabCandidate("Hund", "dog"), VocabCandidate("Katze", "cat")), "de", "en")
+
+    @Volatile var answer: Extraction = default
+
+    val inputs = CopyOnWriteArrayList<ExtractionInput>()
+
+    fun reset() {
+        answer = default
+        inputs.clear()
+    }
+
+    override suspend fun extract(input: ExtractionInput): Result<Extraction> {
+        inputs += input
+        return Result.success(answer)
+    }
 
     override suspend fun testConnection(): Result<Unit> = Result.success(Unit)
 }
@@ -50,7 +62,7 @@ class FakeExtractor : VocabExtractor {
 object FakeAiModule {
     @Provides
     @Singleton
-    fun provideExtractor(): VocabExtractor = FakeExtractor()
+    fun provideExtractor(): VocabExtractor = FakeExtractor
 }
 
 /**
@@ -108,51 +120,6 @@ object FakeVoiceModule {
 
     @Provides
     fun listener(): AnswerListener = FakeVoice
-}
-
-/**
- * Fake Gemini Nano (the emulator has no AICore). Default: not available, so the other tests see plain Tier 1.
- * [gate] lets a test look at the "AI is reading" screen before the answer arrives.
- */
-object FakeOnDeviceAi : OnDeviceLlm {
-    @Volatile var status = OnDeviceAiStatus.UNSUPPORTED
-
-    @Volatile var answer: String = ""
-
-    @Volatile var gate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
-
-    val prompts = CopyOnWriteArrayList<String>()
-    val systems = CopyOnWriteArrayList<String>()
-
-    fun reset() {
-        systems.clear()
-        status = OnDeviceAiStatus.UNSUPPORTED
-        answer = ""
-        gate = null
-        prompts.clear()
-    }
-
-    override suspend fun status() = status
-
-    override fun download(): kotlinx.coroutines.flow.Flow<Float?> = kotlinx.coroutines.flow.flow {
-        emit(0.5f)
-        status = OnDeviceAiStatus.READY
-        emit(1f)
-    }
-
-    override suspend fun generate(system: String, prompt: String, imageJpeg: ByteArray?): String {
-        prompts += prompt
-        systems += system
-        gate?.await()
-        return answer
-    }
-}
-
-@Module
-@TestInstallIn(components = [SingletonComponent::class], replaces = [OnDeviceAiModule::class])
-object FakeOnDeviceAiModule {
-    @Provides
-    fun provideOnDeviceLlm(): OnDeviceLlm = FakeOnDeviceAi
 }
 
 /**

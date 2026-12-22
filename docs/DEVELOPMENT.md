@@ -96,9 +96,6 @@ Was die automatischen Tests nicht abdecken:
    Spalten, mit Lautschrift, Überschrift und Seitenzahl). Prüfen: Spalten richtig zugeordnet (sonst „Spalten“
    antippen), Lautschrift und Seitenzahl weg, mehrzeilige Einträge zusammengefasst, unsichere Zeilen gelb markiert.
    Im Flugmodus muss das genauso gehen.
-   **Mit Gemini Nano (z. B. Pixel 10):** Einstellungen → KI-Import → „KI auf dem Gerät“: Status „Bereit“ (sonst
-   „KI herunterladen“). Dann Foto-Import: kurz „Die KI auf dem Gerät liest …“, im Prüfen-Schritt „Erkannt auf dem
-   Gerät mit KI (offline)“. Mit „Überspringen“ und mit ausgeschaltetem Schalter vergleichen.
 5. **KI-Import** (eigener Schlüssel von OpenRouter/EUrouter oder eine KI-App wie ChatGPT mit Abo):
    - Einstellungen → KI-Import → Hinweise lesen („Mehr“) → erlauben → Dienst wählen → Schlüssel für diesen Dienst
      eintragen → „Verbindung testen“. Zweiten Dienst wählen, Schlüssel eintragen, hin- und herwechseln.
@@ -140,7 +137,7 @@ Was die automatischen Tests nicht abdecken:
 12. **KI-Vorschläge:** Sprache → Import → „Online“ → „KI-Vorschläge (Thema, Klasse)“ → Klasse 6, 30 Wörter,
     Thema „Schule“ → Hinweis zeigt genau die vier Angaben → „Vorschläge holen“ → Prüfen → Speichern (neue Liste
     „Schule“). Dann: Thema „Zoo Tiere“ (abgelehnt: ein Wort), ein unpassendes Thema (keine Wörter, Hinweis), 100 Wörter
-    (dauert länger). Auf dem Pixel zusätzlich „Offline“ (KI auf dem Gerät): Fortschritt „x von n Wörtern“.
+    (dauert länger). Mit „Offline“ ist „KI-Vorschläge“ ausgegraut, mit Hinweis auf „Online-KI“.
 13. **KI-Schlüssel per QR-Code:** Handy → Einstellungen → KI → „Schlüssel als QR-Code zeigen“ → Schlüssel einfügen →
     QR-Code. Bildschirmfoto versuchen (muss gesperrt sein). Tablet → Einstellungen → KI → „Schlüssel per QR-Code
     holen“ → scannen → Anfang/Ende stimmen → speichern → „Verbindung testen“. Außerdem: Code läuft nach 60 s ab;
