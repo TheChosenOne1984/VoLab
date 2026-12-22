@@ -1,6 +1,7 @@
 package de.volab.app.ui
 
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dagger.hilt.android.testing.HiltAndroidTest
@@ -14,6 +15,7 @@ import de.volab.app.data.settings.AnswerType
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.data.settings.StudyDirection
 import de.volab.app.data.settings.StudyOrder
+import de.volab.app.domain.game.Rewards
 import de.volab.app.domain.game.Sticker
 import de.volab.app.ui.progress.look
 import javax.inject.Inject
@@ -124,5 +126,29 @@ class GamesTest : UiTestBase() {
         compose.waitUntilExists(str(R.string.garden_title))
         compose.waitUntilExists(str(R.string.garden_stage_flower))
         compose.waitUntilExists("Katze")
+    }
+
+    @Test
+    fun helpButton_explainsGardenAndStickers_withMoreForParents() {
+        seed(AnswerType.FLASHCARD, "Hund" to "dog")
+        launch()
+        clickText("Ella")
+        compose.clickByDescription(str(R.string.stickers_open))
+        compose.clickByDescription(str(R.string.help_open))
+        compose.waitUntilExists(str(R.string.help_stickers_kid))
+        val more = str(R.string.help_stickers_more, Rewards.MID_ROUND, Rewards.FULL_ROUND, Rewards.PERFECT_MIN)
+        check(!exists(more))
+        compose.onNodeWithTag("help_more").performClick()
+        compose.waitUntilExists(more)
+        clickText(str(R.string.action_close))
+        compose.waitUntil(5_000) { !exists(str(R.string.help_stickers_kid)) }
+        androidx.test.espresso.Espresso.pressBack()
+
+        clickText("Englisch")
+        compose.clickByDescription(str(R.string.garden_open))
+        compose.clickByDescription(str(R.string.help_open))
+        compose.waitUntilExists(str(R.string.help_garden_kid))
+        compose.onNodeWithTag("help_more").performClick()
+        compose.waitUntilExists(str(R.string.help_garden_more))
     }
 }

@@ -962,6 +962,14 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
 - **Vokabel-Garten** (Blumen-Symbol auf der Sprachseite): jedes Wort ist eine Pflanze. Stufe nach SM-2-Intervall:
   nie geübt → Samen, ≤ 1 Tag → Keimling, ≤ 6 Tage → Pflänzchen, ≤ 20 Tage → Knospe, darüber → Blume. Ein Tropfen
   heißt „fällig“; „Jetzt gießen“ startet das Lernen. Gezeichnet mit Canvas, keine Bild-Bibliothek.
+- **„?“-Knopf in Garten und Sticker-Album** (Kai, Dez. 2026: „wird eigentlich irgendwo erklärt, wie die
+  Auszeichnungen und der Vokabelgarten funktionieren?“ – bisher nicht). Ein Dialog mit zwei Ebenen, wie bei den
+  Cloud-Hinweisen: oben ein paar kurze Sätze für Kinder, darunter „Mehr“ mit den genauen Regeln für Eltern
+  (Stufen-Grenzen, Wiederholabstände 1 → 6 → wachsend, was nicht zählt: Paare finden, Blitzrunde und Duell ändern
+  den Garten nicht; vorzeitiges Üben verlängert nicht; nur verlassene Runden zählen nicht, „Beenden“ mittendrin
+  schon; Sterne-Grenzen; Serie). Die Grenzen für Rundengröße und „fehlerfrei“ kommen als Formatargumente aus
+  `Rewards`, damit Text und Regel nicht auseinanderlaufen. Verworfen: eine eigene Hilfeseite im Menü – dort sucht ein Kind nicht; das „?“ steht
+  genau da, wo die Frage entsteht.
 
 ## Export / Import
 

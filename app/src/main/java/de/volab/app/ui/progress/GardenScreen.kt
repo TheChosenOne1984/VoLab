@@ -88,7 +88,17 @@ class GardenViewModel @Inject constructor(savedStateHandle: SavedStateHandle, pr
 fun GardenScreen(onBack: () -> Unit, onWater: (languageId: Long) -> Unit, vm: GardenViewModel = hiltViewModel()) {
     val plants by vm.plants.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
-    Scaffold(topBar = { VoTopBar(stringResource(R.string.garden_title), onBack = onBack) }) { padding ->
+    Scaffold(
+        topBar = {
+            VoTopBar(stringResource(R.string.garden_title), onBack = onBack) {
+                HelpButton(
+                    title = stringResource(R.string.help_garden_title),
+                    kid = stringResource(R.string.help_garden_kid),
+                    more = stringResource(R.string.help_garden_more),
+                )
+            }
+        },
+    ) { padding ->
         val list = plants
         when {
             list == null -> Centered(Modifier.padding(padding)) { CircularProgressIndicator() }

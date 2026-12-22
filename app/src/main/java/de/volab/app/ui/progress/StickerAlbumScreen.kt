@@ -79,7 +79,17 @@ class StickerAlbumViewModel @Inject constructor(savedStateHandle: SavedStateHand
 fun StickerAlbumScreen(onBack: () -> Unit, vm: StickerAlbumViewModel = hiltViewModel()) {
     val stats by vm.stats.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
-    Scaffold(topBar = { VoTopBar(stringResource(R.string.stickers_title), onBack = onBack) }) { padding ->
+    Scaffold(
+        topBar = {
+            VoTopBar(stringResource(R.string.stickers_title), onBack = onBack) {
+                HelpButton(
+                    title = stringResource(R.string.help_stickers_title),
+                    kid = stringResource(R.string.help_stickers_kid),
+                    more = stringResource(R.string.help_stickers_more, Rewards.MID_ROUND, Rewards.FULL_ROUND, Rewards.PERFECT_MIN),
+                )
+            }
+        },
+    ) { padding ->
         val s = stats ?: return@Scaffold Centered(Modifier.padding(padding)) { CircularProgressIndicator() }
         val owned = Rewards.stickers(s)
         LazyVerticalGrid(
