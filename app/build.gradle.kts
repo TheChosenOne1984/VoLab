@@ -32,7 +32,7 @@ android {
         applicationId = "de.volab.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0.0"
         testInstrumentationRunner = "de.volab.app.HiltTestRunner"
         // Tier 2 (on-device AI, Gemini Nano): alpha/beta API, so it can be switched off for a build in one place.
