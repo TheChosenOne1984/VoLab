@@ -34,9 +34,6 @@ interface LearnerDao {
 
     @Query("SELECT * FROM learner WHERE uid = :uid")
     suspend fun getByUid(uid: String): LearnerEntity?
-
-    @Query("UPDATE learner SET onlineImportAllowed = 0, lastImportOnline = 0")
-    suspend fun disableAllOnlineImports()
 }
 
 @Dao
@@ -86,9 +83,6 @@ interface BatchDao {
     suspend fun getForLanguage(languageId: Long): List<BatchEntity>
 
     @Query("SELECT * FROM batch WHERE id = :id")
-    fun observe(id: Long): Flow<BatchEntity?>
-
-    @Query("SELECT * FROM batch WHERE id = :id")
     suspend fun get(id: Long): BatchEntity?
 
     @Query("SELECT COALESCE(MAX(sortIndex), -1) + 1 FROM batch WHERE languageId = :languageId")
@@ -125,9 +119,6 @@ interface VocabDao {
         """,
     )
     suspend fun getForLanguage(languageId: Long): List<VocabEntity>
-
-    @Query("SELECT * FROM vocab WHERE id = :id")
-    suspend fun get(id: Long): VocabEntity?
 
     @Insert
     suspend fun insert(vocab: VocabEntity): Long
@@ -191,9 +182,6 @@ interface SessionDao {
 
     @Update
     suspend fun update(session: SessionEntity)
-
-    @Query("SELECT * FROM session WHERE learnerId = :learnerId ORDER BY startedAt DESC LIMIT :limit")
-    fun observeRecent(learnerId: Long, limit: Int = 20): Flow<List<SessionEntity>>
 
     @Query("SELECT * FROM session WHERE learnerId = :learnerId ORDER BY startedAt")
     suspend fun getForLearner(learnerId: Long): List<SessionEntity>

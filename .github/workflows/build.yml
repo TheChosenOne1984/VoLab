@@ -5,37 +5,51 @@ on:
   push:
   pull_request:
 
+# Audit L30: the build only reads the repository. Actions are pinned to commits, not to tags that can move.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 21
       # The default package list of this action ("tools platform-tools") fails: "tools" no longer exists.
-      - uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: platform-tools
       - name: SDK packages
         run: sdkmanager "platforms;android-37.2" "build-tools;37.0.0"
-      - uses: gradle/actions/setup-gradle@v6
-      - name: Style, lint, unit tests, APKs (full + offline)
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # The release build runs R8, which the debug build does not (audit L31). Without keystore.properties it stays
+      # unsigned; it is built only to catch shrinker problems and is not uploaded.
+      - name: Style, lint, unit tests, APKs (full + offline), release build
         run: >
           ./gradlew --no-daemon
           :app:ktlintCheck
           :app:lintFullDebug :app:lintOfflineDebug
           :app:testFullDebugUnitTest :app:testOfflineDebugUnitTest
           :app:assembleFullDebug :app:assembleOfflineDebug
-      - uses: actions/upload-artifact@v7
+          :app:assembleFullRelease
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apks
           path: app/build/outputs/apk/**/*.apk
       # Addendum 02: the default offline APK has the local duel (INTERNET for local sockets only). Built without the
       # duel, it must not request any network permission.
       - name: Offline APK without duel must not request INTERNET
+        # Audit L32: if aapt2 itself fails, the step must fail too (before, an empty dump looked like "no INTERNET").
         run: |
+          set -euo pipefail
           ./gradlew --no-daemon -Pvolab.offlineDuel=false :app:testOfflineDebugUnitTest :app:assembleOfflineDebug
           AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | tail -1)
-          ! $AAPT dump permissions app/build/outputs/apk/offline/debug/app-offline-debug.apk | grep -qE "android.permission.(INTERNET|ACCESS_LOCAL_NETWORK)"
+          "$AAPT" dump permissions app/build/outputs/apk/offline/debug/app-offline-debug.apk > permissions.txt
+          grep -q "package:" permissions.txt
+          if grep -qE "android.permission.(INTERNET|ACCESS_LOCAL_NETWORK)" permissions.txt; then
+            cat permissions.txt
+            exit 1
+          fi

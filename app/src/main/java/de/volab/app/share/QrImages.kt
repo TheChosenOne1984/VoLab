@@ -78,10 +78,6 @@ object QrImages {
         }
     }
 
-    fun clear(context: Context) {
-        File(context.cacheDir, DIR).deleteRecursively()
-    }
-
     /** The share sheet for the pictures; the user picks the app. */
     fun shareIntent(context: Context, files: List<File>, subject: String, text: String, chooserTitle: String): Intent {
         val uris = files.map { FileProvider.getUriForFile(context, "${context.packageName}.share", it) }

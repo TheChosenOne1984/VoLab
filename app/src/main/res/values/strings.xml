@@ -218,7 +218,6 @@
     <string name="provider_test">Test connection</string>
     <string name="provider_test_ok">All good: key and model work.</string>
     <string name="provider_test_hint">The test sends no photos or words.</string>
-    <string name="key_title">API key</string>
     <string name="key_notice_title">With the key, data goes to the AI</string>
     <string name="key_notice_openrouter">With this key, VoLab sends text or photos to OpenRouter and the AI provider during photo import. The terms of OpenRouter and the model provider apply. Costs are billed to your OpenRouter account.</string>
     <string name="key_notice_eurouter">With this key, VoLab sends text or photos to EUrouter and an AI provider in the EU during photo import. The terms of EUrouter and the model provider apply. Costs are billed to your EUrouter account.</string>
@@ -333,7 +332,6 @@
     <string name="learn_reveal">Show answer</string>
     <string name="flashcard_turn_hint">Tap or swipe to turn over</string>
     <string name="flashcard_swipe_hint">← No · swipe · Yes! →</string>
-    <string name="learn_did_you_know">Did you know it?</string>
     <string name="grade_again">No</string>
     <string name="grade_hard">Almost</string>
     <string name="grade_good">Yes!</string>
@@ -460,7 +458,6 @@
     <string name="review_swap">Swap columns</string>
     <string name="review_duplicate">Already exists</string>
     <string name="review_include">Include</string>
-    <string name="review_merge">Join with next line</string>
     <string name="data_export_title">Back up (export)</string>
     <string name="data_export_notice_title">What\'s in the file?</string>
     <string name="data_export_notice">Names, languages, words and progress. No API key, no PIN and no passwords. Keep the file safe.</string>

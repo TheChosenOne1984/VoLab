@@ -51,7 +51,7 @@ data class ShareSendRoute(val languageId: Long)
 data class ShareReceiveRoute(val learnerId: Long)
 
 /** SUGGEST: "KI-Vorschläge" – an AI suggests words for a grade and topic (online or on the device). */
-enum class ImportSource { CAMERA, GALLERY, CSV, TEXT, SUGGEST }
+enum class ImportSource { CAMERA, GALLERY, CSV, SUGGEST }
 
 @Serializable
 data class ImportRoute(

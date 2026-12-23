@@ -28,9 +28,7 @@ data class DuelVocab(val source: String, val target: String, val alternatives: L
  * source language, usually the learner's native language).
  */
 @Serializable
-data class Handicap(val extraTime: Boolean = false, val choice: Boolean = false, val easyDirection: Boolean = false) {
-    val any: Boolean get() = extraTime || choice || easyDirection
-}
+data class Handicap(val extraTime: Boolean = false, val choice: Boolean = false, val easyDirection: Boolean = false)
 
 /** Everything the host chose for one game. Numbers are validated on the guest ([de.volab.app.duel.protocol.SetupValidator]). */
 @Serializable

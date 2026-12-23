@@ -247,6 +247,3 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
         modifier = modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
     )
 }
-
-@Composable
-fun cardColorsElevated() = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)

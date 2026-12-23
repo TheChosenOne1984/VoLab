@@ -106,9 +106,6 @@ data class SyncState(val records: Map<String, Rec> = emptyMap(), val tombs: Map<
         return result
     }
 
-    /** Highest stamp time in this state (to report "last change"). */
-    fun latest(): Long = maxOf(records.values.maxOfOrNull { r -> r.f.values.maxOf { it.s.t } } ?: 0, tombs.values.maxOfOrNull { it.t } ?: 0)
-
     companion object {
         /**
          * Turns the current local rows into changes on top of [shadow] (the state this device merged last time):

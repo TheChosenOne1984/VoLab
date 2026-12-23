@@ -9,7 +9,6 @@ object ClockSync {
 
     data class Sample(val sentAt: Long, val guestTime: Long, val receivedAt: Long) {
         val offset: Long get() = guestTime - (sentAt + receivedAt) / 2
-        val rtt: Long get() = receivedAt - sentAt
     }
 
     fun offset(samples: List<Sample>): Long {

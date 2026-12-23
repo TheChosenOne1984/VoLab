@@ -298,7 +298,6 @@ STRINGS = [
     ("provider_test", "Verbindung testen", "Test connection"),
     ("provider_test_ok", "Alles in Ordnung: Schlüssel und Modell funktionieren.", "All good: key and model work."),
     ("provider_test_hint", "Beim Test werden keine Fotos oder Vokabeln gesendet.", "The test sends no photos or words."),
-    ("key_title", "API-Schlüssel", "API key"),
     ("key_notice_title", "Mit dem Schlüssel gehen Daten an die KI", "With the key, data goes to the AI"),
     ("key_notice_openrouter", "Mit diesem Schlüssel sendet VoLab beim Foto-Import Text oder Fotos an OpenRouter und den KI-Anbieter. Es gelten die Nutzungsbedingungen von OpenRouter und vom Modellanbieter. Kosten laufen über dein OpenRouter-Konto.",
      "With this key, VoLab sends text or photos to OpenRouter and the AI provider during photo import. The terms of OpenRouter and the model provider apply. Costs are billed to your OpenRouter account."),
@@ -438,7 +437,6 @@ STRINGS = [
     ("learn_reveal", "Lösung zeigen", "Show answer"),
     ("flashcard_turn_hint", "Antippen oder wischen zum Umdrehen", "Tap or swipe to turn over"),
     ("flashcard_swipe_hint", "← Nein · wischen · Ja! →", "← No · swipe · Yes! →"),
-    ("learn_did_you_know", "Wusstest du es?", "Did you know it?"),
     ("grade_again", "Nein", "No"),
     ("grade_hard", "Fast", "Almost"),
     ("grade_good", "Ja!", "Yes!"),
@@ -611,7 +609,6 @@ STRINGS = [
     ("review_swap", "Spalten tauschen", "Swap columns"),
     ("review_duplicate", "Gibt es schon", "Already exists"),
     ("review_include", "Übernehmen", "Include"),
-    ("review_merge", "Mit nächster Zeile verbinden", "Join with next line"),
     # --- data
     ("data_export_title", "Sichern (Export)", "Back up (export)"),
     ("data_export_notice_title", "Was steckt in der Datei?", "What's in the file?"),

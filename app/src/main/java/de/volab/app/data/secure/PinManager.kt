@@ -26,7 +26,7 @@ sealed interface PinCheck {
 
 /**
  * Optional PIN for Settings (Addendum 01): hashing, verification with exponential backoff, and the "unlocked" state.
- * Without a PIN, Settings are open ([isOpen]).
+ * Without a PIN, Settings are open.
  */
 @Singleton
 class PinManager @Inject constructor(
@@ -83,9 +83,6 @@ class PinManager @Inject constructor(
         if (lockMs > 0) settings.setPinLockElapsed(bootClock.elapsed() + lockMs, bootClock.boot())
         return if (lockMs > 0) PinCheck.Locked(until) else PinCheck.Wrong(FREE_ATTEMPTS - count)
     }
-
-    /** Settings may be shown: no PIN set, or unlocked with it. */
-    fun isOpen(): Boolean = !hasPin.value || _unlocked.value
 
     /** Removes the PIN. Biometric unlock only makes sense with a PIN, so it is turned off too. */
     suspend fun removePin() {

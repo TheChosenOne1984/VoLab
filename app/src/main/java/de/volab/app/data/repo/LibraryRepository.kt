@@ -83,10 +83,6 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
     // --- Batches --------------------------------------------------------------------------
     fun observeBatches(languageId: Long): Flow<List<BatchWithCount>> = batches.observeForLanguage(languageId)
 
-    fun observeBatch(id: Long): Flow<BatchEntity?> = batches.observe(id)
-
-    suspend fun getBatch(id: Long): BatchEntity? = batches.get(id)
-
     suspend fun getBatches(languageId: Long): List<BatchEntity> = batches.getForLanguage(languageId)
 
     suspend fun addBatch(languageId: Long, name: String): Long = batches.insert(
@@ -122,8 +118,6 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
 
     // --- Vocabulary -----------------------------------------------------------------------
     fun observeVocab(batchId: Long): Flow<List<VocabEntity>> = vocab.observeForBatch(batchId)
-
-    suspend fun getVocab(id: Long): VocabEntity? = vocab.get(id)
 
     suspend fun getVocabForBatches(batchIds: List<Long>): List<VocabEntity> = vocab.getForBatches(batchIds)
 

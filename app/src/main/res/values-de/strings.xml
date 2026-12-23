@@ -215,7 +215,6 @@
     <string name="provider_test">Verbindung testen</string>
     <string name="provider_test_ok">Alles in Ordnung: Schlüssel und Modell funktionieren.</string>
     <string name="provider_test_hint">Beim Test werden keine Fotos oder Vokabeln gesendet.</string>
-    <string name="key_title">API-Schlüssel</string>
     <string name="key_notice_title">Mit dem Schlüssel gehen Daten an die KI</string>
     <string name="key_notice_openrouter">Mit diesem Schlüssel sendet VoLab beim Foto-Import Text oder Fotos an OpenRouter und den KI-Anbieter. Es gelten die Nutzungsbedingungen von OpenRouter und vom Modellanbieter. Kosten laufen über dein OpenRouter-Konto.</string>
     <string name="key_notice_eurouter">Mit diesem Schlüssel sendet VoLab beim Foto-Import Text oder Fotos an EUrouter und einen KI-Anbieter in der EU. Es gelten die Nutzungsbedingungen von EUrouter und vom Modellanbieter. Kosten laufen über dein EUrouter-Konto.</string>
@@ -330,7 +329,6 @@
     <string name="learn_reveal">Lösung zeigen</string>
     <string name="flashcard_turn_hint">Antippen oder wischen zum Umdrehen</string>
     <string name="flashcard_swipe_hint">← Nein · wischen · Ja! →</string>
-    <string name="learn_did_you_know">Wusstest du es?</string>
     <string name="grade_again">Nein</string>
     <string name="grade_hard">Fast</string>
     <string name="grade_good">Ja!</string>
@@ -457,7 +455,6 @@
     <string name="review_swap">Spalten tauschen</string>
     <string name="review_duplicate">Gibt es schon</string>
     <string name="review_include">Übernehmen</string>
-    <string name="review_merge">Mit nächster Zeile verbinden</string>
     <string name="data_export_title">Sichern (Export)</string>
     <string name="data_export_notice_title">Was steckt in der Datei?</string>
     <string name="data_export_notice">Namen, Sprachen, Vokabeln und Lernstand. Kein API-Schlüssel, keine PIN und keine Passwörter. Bewahre die Datei sicher auf.</string>

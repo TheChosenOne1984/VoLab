@@ -1173,3 +1173,31 @@ freigegeben. Hier steht, was wie behoben wurde und warum.
   geschwärztes Foto für die KI-App). Neuere bleiben, damit ein laufendes Teilen nicht abbricht.
 - **Schwärzen: zweiteilige Feldnamen.** „First name:“, „Last name :“ usw. werden jetzt erkannt (die Texterkennung
   liefert einzelne Wörter).
+
+### Paket 7 – Aufräumen und CI
+- **Toter Code entfernt:** ungenutzte Repository- und DAO-Funktionen (`disableAllOnlineImports`, `observeBatch`,
+  `getBatch`, `getVocab`, `observeRecentSessions`), `SyncState.latest()`, `PinManager.isOpen()`,
+  `cardColorsElevated`, `learnerIdFlow`, `ImportSource.TEXT`, `peerName()`, `correctCount`, `Handicap.any`,
+  `DuelConnection.remoteAddress`, `ClockSync.Sample.rtt`, `MatchResult.matchedExpected`, `QrImages.clear()` und die
+  Texte `key_title`, `learn_did_you_know`, `review_merge`. Ungenutzte Felder im Duell-Protokoll bleiben: Sie zu
+  entfernen würde ältere Geräte im Duell inkompatibel machen, und sie kosten nichts.
+- **Bibliotheken entfernt:** turbine und room-testing (nur Unit-Tests, dort ungenutzt; die Gerätetests behalten
+  room-testing für den Migrationstest), hilt-navigation-compose (`hiltViewModel` kommt aus
+  hilt-lifecycle-viewmodel-compose), compose-ui-tooling/-preview (keine `@Preview`), und der ungenutzte Katalogeintrag
+  material-icons-core. Weniger Code im APK und weniger Abhängigkeiten, die man prüfen muss.
+- **Veraltete Kommentare** in `Features.kt` und `build.gradle.kts`: Auch die Offline-Variante hat INTERNET (für Duell
+  und WLAN-Teilen im Heimnetz).
+- **CI (L30–L32):** Actions sind auf Commits festgelegt (Kommentar mit Version), `permissions: contents: read`, die
+  Gradle-Verteilung wird per SHA-256 geprüft, ein unsignierter Release-Build prüft R8 mit, und die aapt2-Prüfung der
+  Offline-Variante schlägt fehl, wenn aapt2 selbst scheitert.
+
+### Bewusst nicht behoben
+- **L7 – Gerätenamen im WLAN.** Ein Gerät im WLAN kann sich jeden Namen geben und so einen anderen Eintrag nachahmen.
+  Ohne Konten oder Server lässt sich das nicht verhindern. Gefundene Namen werden jetzt bereinigt (keine Steuer- und
+  Richtungszeichen, höchstens 40 Zeichen), und Duell wie Teilen bestätigt man auf beiden Geräten. Dass Gerätename und Listentitel im WLAN sichtbar sind, steht in der
+  Datenschutzerklärung.
+- **L9 – Formeln im CSV-Export.** Ein Schutz müsste Zellen, die mit `=`, `+`, `-` oder `@` beginnen, verändern. Das
+  träfe echte Vokabeln wie „-heit“ oder „+1“, und beim Wiedereinlesen käme etwas anderes heraus. Das Risiko ist bei
+  Vokabellisten klein (Tabellenprogramme fragen vor externen Inhalten nach).
+- **L8 – Zeichensatz.** CSV wird weiter nur als UTF-8 gelesen (so schreibt VoLab sie auch). Die Größengrenze aus
+  Paket 6 gilt.

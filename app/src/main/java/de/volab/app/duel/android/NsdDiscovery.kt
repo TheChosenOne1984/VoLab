@@ -12,6 +12,7 @@ import de.volab.app.duel.net.DuelDiscovery
 import de.volab.app.duel.net.DuelHost
 import de.volab.app.duel.net.LocalAddressPolicy
 import de.volab.app.duel.protocol.Protocol
+import de.volab.app.duel.protocol.SetupValidator
 import java.io.Closeable
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -217,12 +218,13 @@ class NsdDiscovery @Inject constructor(@ApplicationContext private val context: 
             addresses.filter(LocalAddressPolicy::isLocal).sortedBy { if (it is Inet4Address) 0 else 1 }.firstOrNull() ?: return null
         return DuelHost(
             key = info.serviceName,
-            deviceName = attr("dev")?.ifBlank { null } ?: info.serviceName,
+            // Names come from any device in the Wi-Fi: no control or direction characters, short (audit L7).
+            deviceName = SetupValidator.clean(attr("dev")?.ifBlank { null } ?: info.serviceName, MAX_NAME).ifBlank { "VoLab" },
             proto = attr("proto")?.toIntOrNull() ?: 0,
             address = address,
             port = info.port,
             kind = attr("kind") ?: DuelHost.KIND_DUEL,
-            title = attr("title").orEmpty(),
+            title = SetupValidator.clean(attr("title").orEmpty(), MAX_NAME),
             words = attr("n")?.toIntOrNull() ?: 0,
         )
     }

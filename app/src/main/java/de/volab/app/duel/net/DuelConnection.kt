@@ -66,8 +66,6 @@ class DuelConnection(
     @Volatile
     private var lastSeen = System.nanoTime()
 
-    val remoteAddress get() = socket.inetAddress
-
     init {
         // Ending the parent (screen closed) says goodbye and closes the socket, which also ends the blocking read.
         scope.coroutineContext[Job]?.invokeOnCompletion { goodbyeAndClose() }

@@ -139,6 +139,4 @@ class LanguageViewModel @Inject constructor(
         _ttsHint.value = null
         tts.openSystemTtsSettings(context)
     }
-
-    val learnerIdFlow = language.filterNotNull().map { it.learnerId }
 }

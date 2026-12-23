@@ -82,8 +82,6 @@ class StatsBook(players: Int = 2) {
         missed[player] += vocabIndex
     }
 
-    fun correctCount(player: Int) = correct[player]
-
     fun stats(scores: List<Int>): List<PlayerStats> = scores.indices.map { p ->
         PlayerStats(
             correct = correct[p],

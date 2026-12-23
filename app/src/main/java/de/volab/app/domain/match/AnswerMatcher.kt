@@ -9,8 +9,6 @@ data class MatchResult(
     val quality: MatchQuality,
     /** The heard/typed candidate that matched best. */
     val bestCandidate: String?,
-    /** The expected answer it was compared against. */
-    val matchedExpected: String?,
 )
 
 /**
@@ -28,19 +26,19 @@ class AnswerMatcher(private val ignoreArticles: Boolean = true) {
             .map { normalize(it, lang) }
             .filter { it.isNotEmpty() }
             .distinct()
-        if (expectedForms.isEmpty()) return MatchResult(MatchQuality.WRONG, candidates.firstOrNull(), null)
+        if (expectedForms.isEmpty()) return MatchResult(MatchQuality.WRONG, candidates.firstOrNull())
 
-        var best: MatchResult = MatchResult(MatchQuality.WRONG, candidates.firstOrNull(), null)
+        var best: MatchResult = MatchResult(MatchQuality.WRONG, candidates.firstOrNull())
         var bestDistance = Int.MAX_VALUE
         for (raw in candidates) {
             val cand = normalize(raw, lang)
             if (cand.isEmpty()) continue
             for (exp in expectedForms) {
-                if (cand == exp) return MatchResult(MatchQuality.EXACT, raw, exp)
+                if (cand == exp) return MatchResult(MatchQuality.EXACT, raw)
                 val d = levenshtein(cand, exp)
                 if (d <= allowedDistance(exp.length) && d < bestDistance) {
                     bestDistance = d
-                    best = MatchResult(MatchQuality.CLOSE, raw, exp)
+                    best = MatchResult(MatchQuality.CLOSE, raw)
                 }
             }
         }

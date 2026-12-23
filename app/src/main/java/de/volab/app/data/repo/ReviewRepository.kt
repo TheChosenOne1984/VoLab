@@ -31,6 +31,4 @@ class ReviewRepository @Inject constructor(db: VoLabDatabase, private val clock:
 
     /** Removes rounds left before the end, started before [before] (so none still running). */
     suspend fun purgeUnfinishedSessions(before: Long) = sessions.deleteUnfinished(before)
-
-    fun observeRecentSessions(learnerId: Long): Flow<List<SessionEntity>> = sessions.observeRecent(learnerId)
 }

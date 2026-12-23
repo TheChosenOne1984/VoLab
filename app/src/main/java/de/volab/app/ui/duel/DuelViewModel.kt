@@ -374,8 +374,6 @@ class DuelViewModel @Inject constructor(
         return SaveResult(words.size, game.vocab.size - words.size)
     }
 
-    fun peerName(): String = session.value?.peer?.value?.deviceName.orEmpty()
-
     override fun onCleared() {
         session.value?.leave()
     }

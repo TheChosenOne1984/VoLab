@@ -1,8 +1,9 @@
 package de.volab.app
 
 /**
- * Build flavor switches (Addendum 01 §4). `full` contains online AI (Tier 3) and the INTERNET permission,
- * `offline` contains neither: the API client and its OkHttp dependency are not even compiled in.
+ * Build flavor switches (Addendum 01 §4). `full` contains online AI (Tier 3) and sync. `offline` contains neither:
+ * the API client, WebDAV and their OkHttp dependency are not even compiled in. Both have the INTERNET permission,
+ * which the local duel and Wi-Fi sharing need for sockets in the home network; `offline` never talks to the internet.
  */
 object Features {
     /** Online AI via API key (OpenRouter, EUrouter, …). False in the `offline` flavor. */

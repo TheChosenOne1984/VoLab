@@ -32,8 +32,8 @@ android {
         applicationId = "de.volab.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.0.1"
+        versionCode = 4
+        versionName = "1.0.2"
         testInstrumentationRunner = "de.volab.app.HiltTestRunner"
         // Address for "Wort melden" (reports of unsuitable AI suggestions); set volab.contactEmail in gradle.properties.
         val contactEmail = (findProperty("volab.contactEmail") as String?).orEmpty().trim()
@@ -41,7 +41,8 @@ android {
         buildConfigField("String", "CONTACT_EMAIL", "\"$contactEmail\"")
     }
 
-    // Addendum 01 §4: `full` = with online AI (Tier 3) and INTERNET; `offline` = neither, verifiably no network.
+    // Addendum 01 §4: `full` = with online AI (Tier 3) and sync; `offline` = neither, no internet services compiled in.
+    // Both have INTERNET for the local duel and Wi-Fi sharing (sockets in the home network only).
     // Both share all other code. The offline APK gets its own ID so both can be installed side by side.
     flavorDimensions += "network"
     productFlavors {
@@ -153,18 +154,15 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.graphics)
-    implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons.extended)
     implementation(libs.adaptive)
     implementation(libs.adaptive.layout)
     implementation(libs.adaptive.navigation)
-    debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
-    implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.hilt.viewmodel.compose)
 
     implementation(libs.room.runtime)
@@ -195,10 +193,8 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)
-    testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)
-    testImplementation(libs.room.testing)
     testImplementation(libs.androidx.test.junit)
     "testFullImplementation"(libs.okhttp.mockwebserver)
 
