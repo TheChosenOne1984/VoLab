@@ -94,6 +94,13 @@ class SuggestTest : UiTestBase() {
 
         compose.waitUntilExists(str(R.string.suggest_check_title))
         compose.waitUntilExists("Pferd")
+        compose.waitUntilExists(plural(R.plurals.suggest_blocked, 1))
+        // Swapping the columns (and back) keeps the AI warning and the report button (audit S2).
+        compose.clickByDescription(str(R.string.review_swap))
+        compose.waitUntilExists("horse")
+        compose.waitUntilExists(str(R.string.suggest_check_title))
+        compose.clickByDescription(str(R.string.review_swap))
+        compose.waitUntilExists(str(R.string.suggest_check_title))
         // The request went out with the chosen values (the fixed instruction itself: SuggestionsTest).
         val request = (FakeExtractor.inputs.single() as ExtractionInput.Topic).request
         assertThat(request.grade).isEqualTo(3)

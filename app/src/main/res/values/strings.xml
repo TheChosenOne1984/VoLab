@@ -906,6 +906,10 @@
     <string name="sync_err_found_webdav">There is no WebDAV storage at this address, but VoLab found one nearby. Tap a suggestion, then tap “Connect”:</string>
     <string name="sync_use_address">Use %1$s</string>
     <string name="sync_err_busy">Learning was going on. The next sync catches up.</string>
+    <plurals name="suggest_blocked">
+        <item quantity="one">%d suggestion was removed by the word filter.</item>
+        <item quantity="other">%d suggestions were removed by the word filter.</item>
+    </plurals>
     <plurals name="sticker_goal_rounds">
         <item quantity="one">Finish your first round.</item>
         <item quantity="other">Finish %d rounds.</item>

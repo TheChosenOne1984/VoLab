@@ -341,6 +341,13 @@ private fun ReviewStep(s: ImportStep.Review, vm: ImportViewModel) {
                         kind = de.volab.app.ui.common.NoticeKind.WARNING,
                     )
                     ReportButton(s, vm)
+                    if (s.blocked > 0) {
+                        Text(
+                            pluralStringResource(R.plurals.suggest_blocked, s.blocked, s.blocked),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
             s.tier?.let { tier ->

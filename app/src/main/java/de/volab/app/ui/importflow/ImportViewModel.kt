@@ -98,6 +98,8 @@ sealed interface ImportStep {
         val tier: ImportTier? = null,
         val offline: OfflineResult? = null,
         val mapping: ColumnMapping? = null,
+        /** AI suggestions dropped by the block list (a hint in the review). */
+        val blocked: Int = 0,
     ) : ImportStep
 
     data class Saved(val count: Int) : ImportStep
@@ -185,7 +187,10 @@ class ImportViewModel @Inject constructor(
         job = viewModelScope.launch {
             runCatching { ImageTools.load(context, uri) }
                 .onSuccess { _step.value = ImportStep.Crop(it) }
-                .onFailure { _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_image, canRetry = false) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_image, canRetry = false)
+                }
         }
     }
 
@@ -218,7 +223,10 @@ class ImportViewModel @Inject constructor(
                 redactor.redact(cropped)
             }
                 .onSuccess { _step.value = ImportStep.Preview(it, mode) }
-                .onFailure { _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_redact, canRetry = false) }
+                .onFailure {
+                    if (it is CancellationException) throw it
+                    _step.value = ImportStep.Failed(de.volab.app.R.string.import_error_redact, canRetry = false)
+                }
         }
     }
 
@@ -472,7 +480,8 @@ class ImportViewModel @Inject constructor(
     // --- Review ----------------------------------------------------------------------------
     private suspend fun showExtraction(raw: Extraction) {
         val request = suggestRequest
-        val extraction = if (request == null) raw else raw.copy(candidates = SuggestFilter.apply(raw.candidates, request.count))
+        val filtered = request?.let { SuggestFilter.apply(raw.candidates, it.count, it.sourceLocale, it.targetLocale) }
+        val extraction = if (filtered == null) raw else raw.copy(candidates = filtered.kept)
         if (request != null && extraction.candidates.isEmpty()) {
             _step.value = ImportStep.Failed(de.volab.app.R.string.suggest_nothing, canRetry = false)
             return
@@ -487,12 +496,19 @@ class ImportViewModel @Inject constructor(
             newBatchName.value =
                 request.topic.replaceFirstChar { it.titlecase() }.ifEmpty { context.getString(de.volab.app.R.string.suggest_list_name) }
         }
-        showReview(ReviewLogic.fromCandidates(extraction.candidates), swapped, fromCsv = false, tier = tier)
+        showReview(
+            ReviewLogic.fromCandidates(extraction.candidates),
+            swapped,
+            fromCsv = false,
+            tier = tier,
+            blocked =
+            filtered?.blocked ?: 0,
+        )
     }
 
-    private suspend fun showReview(rows: List<ReviewRow>, swapped: Boolean, fromCsv: Boolean, tier: ImportTier? = null) {
+    private suspend fun showReview(rows: List<ReviewRow>, swapped: Boolean, fromCsv: Boolean, tier: ImportTier? = null, blocked: Int = 0) {
         val existing = library.getVocabForLanguage(route.languageId)
-        _step.value = ImportStep.Review(ReviewLogic.markDuplicates(rows, existing), swapped, fromCsv, tier)
+        _step.value = ImportStep.Review(ReviewLogic.markDuplicates(rows, existing), swapped, fromCsv, tier, blocked = blocked)
     }
 
     private fun updateRows(block: (List<ReviewRow>) -> List<ReviewRow>) {
@@ -520,14 +536,29 @@ class ImportViewModel @Inject constructor(
 
     fun mergeWithNext(key: Int) = updateRows { rows -> ReviewLogic.mergeWithNext(rows, rows.indexOfFirst { it.key == key }) }
 
+    /** Swaps source and target in every row. Tier, scan and (swapped) column mapping stay, so the AI label stays too. */
     fun swapColumns() {
         val r = _step.value as? ImportStep.Review ?: return
-        viewModelScope.launch { showReview(ReviewLogic.swapAll(r.rows), swapped = false, fromCsv = r.fromCsv) }
+        val swapped = r.copy(
+            rows = ReviewLogic.swapAll(r.rows),
+            swappedHint = false,
+            mapping = r.mapping?.let { it.copy(source = it.target, target = it.source) },
+        )
+        viewModelScope.launch { remark(swapped) }
     }
 
     fun recheckDuplicates() {
         val r = _step.value as? ImportStep.Review ?: return
-        viewModelScope.launch { showReview(r.rows, r.swappedHint, r.fromCsv) }
+        viewModelScope.launch { remark(r) }
+    }
+
+    /** Marks duplicates again and keeps everything else of the review (tier, scan, mapping, CSV flag). */
+    private suspend fun remark(r: ImportStep.Review) {
+        val existing = library.getVocabForLanguage(route.languageId)
+        val current = _step.value as? ImportStep.Review ?: return
+        // Rows may have changed meanwhile (another edit): only replace if this is still the same review.
+        if (current.tier != r.tier || current.offline !== r.offline) return
+        _step.value = r.copy(rows = ReviewLogic.markDuplicates(r.rows, existing))
     }
 
     fun save() {

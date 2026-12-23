@@ -81,6 +81,8 @@ import de.volab.app.ui.common.rememberParentHurdle
 import de.volab.app.ui.common.technicalDetail
 import java.net.URI
 import javax.inject.Inject
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -125,30 +127,44 @@ class ParentAiViewModel @Inject constructor(
     /** Takes effect at once: the photo import uses this service from now on. */
     fun select(profile: AiProfile) = viewModelScope.launch {
         settingsRepo.setAiProfile(profile)
-        _test.value = TestState.Idle
+        resetTest()
     }
 
     fun saveConfig(profile: AiProfile, config: ProviderConfig) = viewModelScope.launch {
         settingsRepo.setProfileConfig(profile, config)
-        _test.value = TestState.Idle
+        resetTest()
     }
 
     fun saveKey(profile: AiProfile, key: String) = viewModelScope.launch {
         keys.setKey(profile, key)
-        _test.value = TestState.Idle
+        resetTest()
     }
 
     fun deleteKey(profile: AiProfile) = viewModelScope.launch {
         keys.setKey(profile, null)
+        resetTest()
+    }
+
+    private var testJob: Job? = null
+
+    /** A test still running belongs to the old service or key: it is stopped, so its result never shows up here. */
+    private fun resetTest() {
+        testJob?.cancel()
+        testJob = null
         _test.value = TestState.Idle
     }
 
-    fun runTest() = viewModelScope.launch {
-        _test.value = TestState.Running
-        _test.value = extractor.testConnection().fold(
-            onSuccess = { TestState.Ok },
-            onFailure = { TestState.Failed(it.messageRes(), it.technicalDetail()) },
-        )
+    fun runTest() {
+        testJob?.cancel()
+        testJob = viewModelScope.launch {
+            _test.value = TestState.Running
+            val result = extractor.testConnection()
+            ensureActive()
+            _test.value = result.fold(
+                onSuccess = { TestState.Ok },
+                onFailure = { TestState.Failed(it.messageRes(), it.technicalDetail()) },
+            )
+        }
     }
 }
 

@@ -103,36 +103,64 @@ object SuggestFilter {
 
     private val FORBIDDEN_CHARS = Regex("[0-9@#/\\\\<>{}|_=+*^~$%&]|https?:|www\\.")
 
-    /** Whole words only (lowercase, accents removed), so "Schwanz" of an animal or "Assel" stay allowed. */
-    private val BLOCKED = setOf(
-        // de
-        "arsch", "arschloch", "scheisse", "scheiße", "fick", "ficken", "fotze", "hure", "nutte", "wichser", "hurensohn",
-        "schlampe", "missgeburt", "spast", "spasti", "kanake", "neger", "nazi", "porno", "sex", "titten", "koks", "kokain",
-        // en
-        "fuck", "fucking", "shit", "bitch", "cunt", "dick", "cock", "pussy", "whore", "slut", "bastard", "asshole",
-        "nigger", "nigga", "faggot", "retard", "porn", "sexy", "cocaine", "heroin",
-        // fr / es / it
-        "merde", "putain", "salope", "connard", "encule", "puta", "mierda", "joder", "cabron", "coño", "cazzo", "stronzo",
-        "vaffanculo", "puttana",
+    /**
+     * Whole words only (lowercase, accents removed), so "Schwanz" of an animal or "Assel" stay allowed. One list per
+     * language, checked only against text in that language: "dick" is a normal German word (thick), "sex" is Latin
+     * for six, "retard" French for delay. [ANY_LANGUAGE] holds slurs that are blocked whatever the language.
+     */
+    private val BLOCKED_BY_LANGUAGE = mapOf(
+        "de" to setOf(
+            "arsch", "arschloch", "scheisse", "scheiße", "fick", "ficken", "fotze", "hure", "nutte", "wichser", "hurensohn",
+            "schlampe", "missgeburt", "spast", "spasti", "kanake", "titten", "koks", "kokain", "sex",
+        ),
+        "en" to setOf(
+            "fuck", "fucking", "shit", "bitch", "cunt", "dick", "cock", "pussy", "whore", "slut", "bastard", "asshole",
+            "retard", "sexy", "cocaine", "heroin", "sex",
+        ),
+        "fr" to setOf("merde", "putain", "salope", "connard", "encule"),
+        "es" to setOf("puta", "mierda", "joder", "cabron", "coño"),
+        "it" to setOf("cazzo", "stronzo", "vaffanculo", "puttana"),
     )
+
+    private val ANY_LANGUAGE = setOf("nigger", "nigga", "neger", "faggot", "nazi", "porn", "porno", "fuck", "fucking")
 
     private fun norm(s: String) = Normalizer.normalize(s.lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(Regex("\\p{M}"), "")
 
-    private fun blocked(text: String): Boolean = norm(text).split(Regex("[^\\p{L}]+")).any { it.isNotEmpty() && (it in BLOCKED_NORM) }
+    private val ANY_NORM = ANY_LANGUAGE.map(::norm).toSet()
+    private val BY_LANGUAGE_NORM = BLOCKED_BY_LANGUAGE.mapValues { (_, words) -> words.map(::norm).toSet() + ANY_NORM }
 
-    private val BLOCKED_NORM = BLOCKED.map(::norm).toSet()
+    /** The block list for a locale like "de-DE"; unknown languages get the words blocked everywhere. */
+    private fun listFor(locale: String): Set<String> =
+        BY_LANGUAGE_NORM[locale.substringBefore('-').substringBefore('_').lowercase(Locale.ROOT)] ?: ANY_NORM
 
-    private fun ok(text: String) = text.isNotBlank() && text.length <= MAX_TEXT && !FORBIDDEN_CHARS.containsMatchIn(text) && !blocked(text)
+    internal fun blocked(text: String, list: Set<String>): Boolean =
+        norm(text).split(Regex("[^\\p{L}]+")).any { it.isNotEmpty() && it in list }
 
-    fun apply(candidates: List<VocabCandidate>, count: Int): List<VocabCandidate> {
+    private fun ok(text: String) = text.isNotBlank() && text.length <= MAX_TEXT && !FORBIDDEN_CHARS.containsMatchIn(text)
+
+    /** [kept]: the words to show; [blocked]: how many were dropped by the block list (shown as a hint). */
+    data class Result(val kept: List<VocabCandidate>, val blocked: Int)
+
+    /** [sourceLocale]/[targetLocale]: languages of the list, so each side is checked with its own block list. */
+    fun apply(candidates: List<VocabCandidate>, count: Int, sourceLocale: String, targetLocale: String): Result {
+        val src = listFor(sourceLocale)
+        val tgt = listFor(targetLocale)
+        val notes = src + tgt
         val seen = mutableSetOf<String>()
-        return candidates.asSequence()
+        var blockedCount = 0
+        val kept = candidates.asSequence()
             .map { it.copy(source = it.source.trim(), target = it.target.trim(), sourceFix = "", targetFix = "") }
-            .filter { ok(it.source) && ok(it.target) && it.alternatives.all { a -> !blocked(a) } && !blocked(it.notes) }
+            .filter { ok(it.source) && ok(it.target) }
+            .filter { c ->
+                val bad =
+                    blocked(c.source, src) || blocked(c.target, tgt) || c.alternatives.any { blocked(it, tgt) } || blocked(c.notes, notes)
+                if (bad) blockedCount++
+                !bad
+            }
             .map { c -> c.copy(alternatives = c.alternatives.filter { a -> ok(a) }.take(5), notes = c.notes.take(SUGGEST_NOTE_MAX)) }
             .filter { seen.add(norm(it.source)) }
-            .take(count)
             .toList()
+        return Result(kept.take(count), blockedCount)
     }
 
     private const val SUGGEST_NOTE_MAX = 80

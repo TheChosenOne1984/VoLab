@@ -252,7 +252,10 @@ class OpenAiCompatibleExtractor internal constructor(
                 val retryable = e is ExtractionError.Timeout || e is ExtractionError.RateLimited || e is ExtractionError.Server
                 attempt++
                 if (!retryable || attempt >= MAX_ATTEMPTS) throw e
-                delay(backoffBaseMs shl (attempt - 1))
+                // The server's Retry-After wins over our own backoff; a wait longer than that is not worth it here.
+                val asked = (e as? ExtractionError.RateLimited)?.retryAfterMs
+                if (asked != null && asked > MAX_RETRY_AFTER_MS) throw e
+                delay(maxOf(backoffBaseMs shl (attempt - 1), asked ?: 0))
             }
         }
     }
@@ -271,7 +274,13 @@ class OpenAiCompatibleExtractor internal constructor(
                 ExtractionError.Other(code, detail)
             }
             408, 504, 524 -> ExtractionError.Timeout()
-            429 -> if (msg.contains("quota") || msg.contains("insufficient")) ExtractionError.Quota() else ExtractionError.RateLimited()
+            429 -> if (msg.contains("quota") ||
+                msg.contains("insufficient")
+            ) {
+                ExtractionError.Quota()
+            } else {
+                ExtractionError.RateLimited(parseRetryAfter(retryAfter))
+            }
             503 -> if (msg.contains("routing") || msg.contains("provider") || msg.contains("zdr") || msg.contains("data policy")) {
                 ExtractionError.NoPrivateProvider()
             } else {
@@ -304,6 +313,10 @@ class OpenAiCompatibleExtractor internal constructor(
     companion object {
         private val JSON = "application/json".toMediaType()
         private const val MAX_ATTEMPTS = 3
+        internal const val MAX_RETRY_AFTER_MS = 20_000L
+
+        /** Retry-After in seconds (the HTTP-date form is rare for APIs and ignored). */
+        internal fun parseRetryAfter(value: String?): Long? = value?.trim()?.toLongOrNull()?.takeIf { it >= 0 }?.let { it * 1000 }
         private const val MAX_DETAIL = 300
         private val IMAGE_HINTS = listOf("image", "vision", "modalit", "multimodal")
 
@@ -314,6 +327,9 @@ class OpenAiCompatibleExtractor internal constructor(
             .writeTimeout(60, TimeUnit.SECONDS)
             .callTimeout(150, TimeUnit.SECONDS)
             .retryOnConnectionFailure(true)
+            // A redirect could send photos or text to another server (OkHttp drops only the key header): not followed.
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
 }

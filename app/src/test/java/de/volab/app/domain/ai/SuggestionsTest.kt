@@ -61,7 +61,9 @@ class SuggestionsTest {
                 c("Haus", "house"),
             ),
             count = 4,
-        )
+            sourceLocale = "de-DE",
+            targetLocale = "en-GB",
+        ).kept
         assertThat(out.map { it.source }).containsExactly("Hund", "Schwanz", "Katze", "Maus").inOrder()
         assertThat(out.all { it.sourceFix.isEmpty() && it.targetFix.isEmpty() }).isTrue()
         assertThat(out.first { it.source == "Katze" }.alternatives).containsExactly("kitty")
@@ -69,7 +71,20 @@ class SuggestionsTest {
 
     @Test
     fun `blocklist ignores accents and case`() {
-        assertThat(SuggestFilter.apply(listOf(c("Connard", "x"), c("CONNARD", "y"), c("Pain", "bread")), 10).map { it.source })
-            .containsExactly("Pain")
+        val r = SuggestFilter.apply(listOf(c("Connard", "x"), c("CONNARD", "y"), c("Pain", "bread")), 10, "fr", "en")
+        assertThat(r.kept.map { it.source }).containsExactly("Pain")
+        assertThat(r.blocked).isEqualTo(2)
+    }
+
+    @Test
+    fun `blocklist only applies to the side in its language`() {
+        // "dick" = thick (de), "sex" = six (la), "retard" = delay (fr): normal words there.
+        val r = SuggestFilter.apply(listOf(c("dick", "thick"), c("Retard", "Verspätung")), 10, "de", "en")
+        assertThat(r.kept.map { it.source }).containsExactly("dick", "Retard")
+        assertThat(SuggestFilter.apply(listOf(c("retard", "Verspätung")), 10, "fr", "de").kept).hasSize(1)
+        assertThat(SuggestFilter.apply(listOf(c("sex", "sechs")), 10, "la", "de").blocked).isEqualTo(0)
+        // English "dick" on the English side stays blocked, slurs everywhere.
+        assertThat(SuggestFilter.apply(listOf(c("dick", "x")), 10, "en", "de").blocked).isEqualTo(1)
+        assertThat(SuggestFilter.apply(listOf(c("Nazi", "x")), 10, "fr", "de").blocked).isEqualTo(1)
     }
 }

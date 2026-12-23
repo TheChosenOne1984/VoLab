@@ -1146,6 +1146,8 @@ STRINGS = [
 ]
 
 PLURALS = [
+    ("suggest_blocked", {"one": "%d Vorschlag wurde vom Wortfilter aussortiert.", "other": "%d Vorschläge wurden vom Wortfilter aussortiert."},
+     {"one": "%d suggestion was removed by the word filter.", "other": "%d suggestions were removed by the word filter."}),
     ("sticker_goal_rounds", {"one": "Schaffe deine erste Runde.", "other": "Schaffe %d Runden."}, {"one": "Finish your first round.", "other": "Finish %d rounds."}),
     ("sticker_goal_stars", {"one": "Sammle %d Stern.", "other": "Sammle %d Sterne."}, {"one": "Collect %d star.", "other": "Collect %d stars."}),
     ("sticker_goal_streak", {"one": "Lerne an %d Tag.", "other": "Lerne an %d Tagen in Folge."}, {"one": "Learn on %d day.", "other": "Learn %d days in a row."}),

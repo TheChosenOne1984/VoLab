@@ -1040,3 +1040,25 @@ geht verloren, keine Käufe, keine Benachrichtigungen.
   den WebDAV-Server (im Speicher).
 - **Nicht automatisiert:** Kamera-Import und echte Schulbuchfotos (System-UI, Kamera-Hardware) – manuell testen, siehe
   DEVELOPMENT.md.
+
+## Audit Dez. 2026
+
+Ein externes Code-Audit (nur gelesen, nicht ausgeführt) fand 2 schwere, 13 mittlere und gut 30 leichte Punkte. Alle
+schweren und mittleren wurden im Code nachvollzogen; Kai hat am 23.12.2026 die Behebung in sieben Paketen
+freigegeben. Hier steht, was wie behoben wurde und warum.
+
+### Paket 1 – Import und KI-Vorschläge
+
+- **Bearbeiten behält die Kennzeichnung (S2).** Dubletten-Prüfung und Spaltentausch bauten den Prüf-Schritt neu und
+  verloren dabei, woher die Wörter kamen (KI-Vorschlag, Offline-Scan, Spaltenzuordnung). Damit verschwanden Warnhinweis
+  und „Wort melden“. Jetzt ändern sie nur die Zeilen; beim Tausch wird die Spaltenzuordnung mitgetauscht.
+- **Wortfilter pro Sprache (M13).** Die Sperrliste galt für alle Sprachen gleichzeitig und warf normale Wörter raus
+  („dick“ = deutsch, „sex“ = lateinisch sechs, „retard“ = französisch Verspätung). Jetzt wird jede Seite nur mit der
+  Liste ihrer Sprache geprüft; wenige Schimpfwörter gelten überall. Im Prüf-Schritt steht, wie viele Vorschläge der
+  Filter aussortiert hat – vorher verschwanden sie ohne Hinweis.
+- **Keine Weiterleitungen beim KI-Dienst (L2).** OkHttp entfernt bei einer Weiterleitung zu einem anderen Server zwar
+  den Schlüssel, schickt Foto oder Text aber mit. Weiterleitungen werden nicht mehr befolgt (wie schon bei WebDAV).
+- **Retry-After wird beachtet.** Verlangt der Dienst bei 429 eine Wartezeit, wartet VoLab so lange (statt der eigenen
+  kurzen Pause); bei mehr als 20 Sekunden gibt es gleich die Meldung „zu viele Anfragen“.
+- Abbrechen zeigt keinen Fehler mehr (L20); ein laufender Verbindungstest wird beim Wechsel von Dienst, Einstellung
+  oder Schlüssel abgebrochen, sein Ergebnis erscheint nicht mehr beim falschen Dienst (L23).

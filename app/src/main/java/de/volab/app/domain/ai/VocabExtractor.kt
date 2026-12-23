@@ -41,7 +41,8 @@ sealed class ExtractionError(message: String) : Exception(message) {
 
     class Quota : ExtractionError("quota or credits exhausted")
 
-    class RateLimited : ExtractionError("rate limited")
+    /** [retryAfterMs]: the wait the server asked for (Retry-After), if any. */
+    class RateLimited(val retryAfterMs: Long? = null) : ExtractionError("rate limited")
 
     class NoNetwork : ExtractionError("no network")
 

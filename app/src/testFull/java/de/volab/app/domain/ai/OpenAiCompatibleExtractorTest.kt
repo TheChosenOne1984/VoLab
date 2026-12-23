@@ -201,6 +201,25 @@ class OpenAiCompatibleExtractorTest {
     }
 
     @Test
+    fun `retry-after is honoured and a long wait is not retried`() = runTest {
+        server.enqueue(MockResponse.Builder().code(429).body("{}").addHeader("Retry-After", "3600").build())
+        val e = extractor().extract(text()).exceptionOrNull() as ExtractionError.RateLimited
+        assertThat(e.retryAfterMs).isEqualTo(3_600_000L)
+        assertThat(server.requestCount).isEqualTo(1)
+        assertThat(OpenAiCompatibleExtractor.parseRetryAfter("2")).isEqualTo(2_000L)
+        assertThat(OpenAiCompatibleExtractor.parseRetryAfter("Wed, 21 Oct 2026 07:28:00 GMT")).isNull()
+    }
+
+    @Test
+    fun `redirects are not followed, so nothing goes to another server`() = runTest {
+        server.enqueue(MockResponse.Builder().code(307).addHeader("Location", "http://127.0.0.1:${server.port}/elsewhere").build())
+        config = ProviderConfig(baseUrl = "http://127.0.0.1:${server.port}/v1", model = "test/model")
+        val real = OpenAiCompatibleExtractor(source, OpenAiCompatibleExtractor.defaultClient(), backoffBaseMs = 1, allowUrl = { true })
+        assertThat(real.extract(text()).isFailure).isTrue()
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
     fun `image not supported is detected`() = runTest {
         config = ProviderConfig(baseUrl = server.url("/v1").toString().trimEnd('/'), model = "m")
         server.enqueue(json(400, """{"error":{"message":"This model does not support image input"}}"""))

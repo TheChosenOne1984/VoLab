@@ -903,6 +903,10 @@
     <string name="sync_err_found_webdav">Unter dieser Adresse ist kein WebDAV-Speicher, aber VoLab hat in der Nähe einen gefunden. Tippe auf einen Vorschlag und dann auf „Verbinden“:</string>
     <string name="sync_use_address">%1$s verwenden</string>
     <string name="sync_err_busy">Es wurde gerade gelernt. Der nächste Abgleich holt es nach.</string>
+    <plurals name="suggest_blocked">
+        <item quantity="one">%d Vorschlag wurde vom Wortfilter aussortiert.</item>
+        <item quantity="other">%d Vorschläge wurden vom Wortfilter aussortiert.</item>
+    </plurals>
     <plurals name="sticker_goal_rounds">
         <item quantity="one">Schaffe deine erste Runde.</item>
         <item quantity="other">Schaffe %d Runden.</item>
