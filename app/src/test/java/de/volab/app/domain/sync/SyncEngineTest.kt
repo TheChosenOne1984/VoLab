@@ -230,17 +230,21 @@ class SyncEngineTest {
                 "Hund"
         }.id
         a.reviews.save(ReviewStateEntity(a.dogId(), Direction.SRC_TO_TGT, 2.5, 1, 100, 1, 0, 4))
-        a.reviews.startSession(a.learner().id, "learn", 1)
+        a.reviews.startSession(a.learner().id, "learn", 1).let { a.reviews.finishSession(it, a.learner().id, "learn", 1, 5, 3, 0) }
         b.reviews.save(ReviewStateEntity(b.dogId(), Direction.SRC_TO_TGT, 2.6, 6, 600, 2, 0, 5))
-        b.reviews.startSession(b.learner().id, "learn", 2)
+        b.reviews.startSession(b.learner().id, "learn", 2).let { b.reviews.finishSession(it, b.learner().id, "learn", 2, 6, 1, 1) }
+        // A round still running (or left halfway) is not synced and not deleted by the sync (audit L21).
+        val running = a.reviews.startSession(a.learner().id, "learn", 3)
         a.sync()
         b.sync()
         a.sync()
         for (d in listOf(a, b)) {
             val state = d.db.reviewDao().getForLearner(d.learner().id).single()
             assertThat(state.intervalDays).isEqualTo(6)
-            assertThat(d.db.sessionDao().getForLearner(d.learner().id)).hasSize(2)
+            assertThat(d.db.sessionDao().getForLearner(d.learner().id).filter { it.endedAt != null }).hasSize(2)
         }
+        assertThat(b.db.sessionDao().getForLearner(b.learner().id)).hasSize(2)
+        assertThat(a.db.sessionDao().get(running)).isNotNull()
     }
 
     @Test
@@ -331,19 +335,45 @@ class SyncEngineTest {
     }
 
     @Test
-    fun `stop removes login, key, shadow and this device's file, keeps the data`() = runBlocking {
+    fun `stop removes login, key and shadow, keeps the data and this device's file for the others`() = runBlocking {
         val (a, _) = setUpA()
         val b = join(a, "B")
         val bFile = b.db.syncDao().account(b.learner().id)!!.deviceFile
         assertThat(server.files.keys.any { it.endsWith(bFile) }).isTrue()
         b.engine.stop(b.learner().id)
-        assertThat(server.files.keys.none { it.endsWith(bFile) }).isTrue()
+        // The file stays: the other devices may not have fetched its latest changes yet (audit M6).
+        assertThat(server.files.keys.any { it.endsWith(bFile) }).isTrue()
         assertThat(b.db.syncDao().accounts()).isEmpty()
         assertThat(b.secrets.syncSecretLearners()).isEmpty()
         assertThat(b.words()).hasSize(2)
         // A keeps working with its own file.
         a.sync()
         assertThat(a.words()).hasSize(2)
+    }
+
+    @Test
+    fun `stop hands over the last changes first, and changes nothing when that fails`() = runBlocking {
+        val (a, _) = setUpA()
+        val b = join(a, "B")
+        val unit = b.db.batchDao().getForLanguage(b.db.languageDao().getForLearner(b.learner().id).single().id).single()
+        b.lib.addVocab(unit.id, "Maus", "mouse")
+        server.offline = true
+        assertThat(b.engine.stop(b.learner().id)).isEqualTo(SyncEngine.StopResult.NOT_SYNCED)
+        assertThat(b.db.syncDao().accounts()).hasSize(1)
+        server.offline = false
+        assertThat(b.engine.stop(b.learner().id)).isEqualTo(SyncEngine.StopResult.STOPPED)
+        a.sync()
+        assertThat(a.words()).contains("Maus=mouse")
+    }
+
+    @Test
+    fun `stop anyway when offline - stopped, data kept`() = runBlocking {
+        val (a, _) = setUpA()
+        val b = join(a, "B")
+        server.offline = true
+        assertThat(b.engine.stop(b.learner().id, force = true)).isEqualTo(SyncEngine.StopResult.STOPPED)
+        assertThat(b.db.syncDao().accounts()).isEmpty()
+        assertThat(b.words()).hasSize(2)
     }
 
     @Test

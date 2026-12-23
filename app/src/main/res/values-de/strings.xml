@@ -145,6 +145,7 @@
     <string name="learner_delete">Lernende löschen</string>
     <string name="learner_delete_title">„%1$s“ löschen?</string>
     <string name="learner_delete_text">Alle Sprachen, Vokabeln und der Lernstand werden gelöscht.</string>
+    <string name="learner_delete_synced">Die Synchronisation endet nur auf diesem Gerät. Auf den anderen Geräten und im Speicher (verschlüsselt) bleibt der Lernstand. Dort löschst du ihn bei Bedarf selbst.</string>
     <string name="ai_consent_title">Online-KI erlauben?</string>
     <string name="ai_consent_card_title">Daten gehen ins Internet</string>
     <string name="ai_consent_short">Beim Foto-Import schickt VoLab Daten an eine KI im Internet. Die KI findet die Vokabeln. Vorher schwärzt die App Gesichter und persönliche Angaben, und ihr seht immer genau, was gesendet wird.</string>
@@ -474,6 +475,7 @@
     <string name="data_import_corrupt">Die Datei ist beschädigt oder unvollständig.</string>
     <string name="data_delete_title">Alles löschen</string>
     <string name="data_delete_hint">Löscht alle Lernenden, Vokabeln, Lernstand, Einstellungen, PIN und KI-Schlüssel.</string>
+    <string name="data_delete_sync_hint">Synchronisierte Lernende bleiben auf den anderen Geräten und im Speicher (verschlüsselt) erhalten. Dort löschst du sie bei Bedarf selbst.</string>
     <string name="data_delete_all">Alle Daten löschen</string>
     <string name="data_delete_confirm1">Wirklich alle Daten löschen? Mach vorher am besten ein Backup.</string>
     <string name="data_delete_confirm2">Letzte Frage: Das kann nicht rückgängig gemacht werden.</string>
@@ -889,8 +891,11 @@
     <string name="sync_show_qr">Gerät verbinden (QR-Code)</string>
     <string name="sync_show_code">Wiederherstellungscode zeigen</string>
     <string name="sync_stop">Synchronisation beenden</string>
+    <string name="sync_stop_not_synced_title">Letzter Abgleich hat nicht geklappt</string>
+    <string name="sync_stop_not_synced_text">Änderungen seit dem letzten Abgleich erreichen die anderen Geräte dann nicht mehr. Auf diesem Gerät bleiben sie erhalten. Trotzdem beenden?</string>
+    <string name="sync_stop_anyway">Trotzdem beenden</string>
     <string name="sync_stop_title">Synchronisation beenden?</string>
-    <string name="sync_stop_text">Die Daten bleiben auf diesem Gerät. Anmeldung und Schlüssel werden hier gelöscht. Die anderen Geräte gleichen weiter untereinander ab.</string>
+    <string name="sync_stop_text">Vorher wird noch einmal abgeglichen. Die Daten bleiben auf diesem Gerät, Anmeldung und Schlüssel werden hier gelöscht. Die Datei dieses Geräts bleibt verschlüsselt im Speicher, damit die anderen Geräte die letzten Änderungen noch bekommen. Die anderen Geräte gleichen weiter untereinander ab.</string>
     <string name="sync_joined">%1$s ist jetzt auf diesem Gerät.</string>
     <string name="sync_err_network">Keine Verbindung zum Speicher. Prüfe Internet und Adresse.</string>
     <string name="sync_err_auth">Benutzername oder Passwort stimmt nicht.</string>

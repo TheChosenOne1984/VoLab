@@ -216,6 +216,9 @@ fun ParentDataScreen(onBack: () -> Unit, onWiped: () -> Unit, vm: ParentDataView
             HorizontalDivider()
             SectionTitle(stringResource(R.string.data_delete_title), Modifier.padding(0.dp))
             Text(stringResource(R.string.data_delete_hint), style = MaterialTheme.typography.bodyMedium)
+            if (de.volab.app.Features.SYNC) {
+                Text(stringResource(R.string.data_delete_sync_hint), style = MaterialTheme.typography.bodyMedium)
+            }
             OutlinedButton(onClick = { wipeStep = 1 }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                 Text(stringResource(R.string.data_delete_all), color = MaterialTheme.colorScheme.error)
             }

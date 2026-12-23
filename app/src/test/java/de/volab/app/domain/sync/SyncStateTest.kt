@@ -3,6 +3,8 @@ package de.volab.app.domain.sync
 import com.google.common.truth.Truth.assertThat
 import kotlin.random.Random
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.Test
 
 class SyncStateTest {
@@ -106,6 +108,70 @@ class SyncStateTest {
             ),
         )
             .isEqualTo(shadow)
+    }
+
+    @Test
+    fun `records this version cannot store are kept, not deleted (audit M7)`() {
+        // A review from a newer VoLab: its state has no ease ("e") this version could read.
+        val newer = Rec(
+            Kind.REVIEW,
+            mapOf(
+                Rec.PARENT to Field(JsonPrimitive("w"), Stamp(1, "B")),
+                "s" to Field(buildJsonObject { put("i", 6) }, Stamp(5, "B")),
+            ),
+        )
+        val shadow = SyncState(
+            mapOf(
+                "L" to rec(Kind.LEARNER, null),
+                "lang" to rec(Kind.LANGUAGE, "L"),
+                "b" to rec(Kind.BATCH, "lang"),
+                "w" to rec(Kind.VOCAB, "b"),
+                "w:SRC_TO_TGT" to newer,
+            ),
+        )
+        val keep = SyncCodec.foreign(shadow.live("L"))
+        assertThat(keep).containsExactly("w:SRC_TO_TGT")
+        val local = (
+            mapOf(
+                "L" to LocalRow(Kind.LEARNER, emptyMap(), 0),
+                "lang" to LocalRow(Kind.LANGUAGE, mapOf(Rec.PARENT to JsonPrimitive("L")), 0),
+                "b" to LocalRow(Kind.BATCH, mapOf(Rec.PARENT to JsonPrimitive("lang")), 0),
+                "w" to LocalRow(Kind.VOCAB, mapOf(Rec.PARENT to JsonPrimitive("b")), 0),
+            )
+            )
+        val mine = SyncState.withLocal(shadow, "L", local, "A", now = 99, keep = keep)
+        assertThat(mine.tombs).isEmpty()
+        assertThat(mine.records).containsKey("w:SRC_TO_TGT")
+    }
+
+    @Test
+    fun `values a newer version added inside a field stay when this version writes it`() {
+        val shadow = SyncState(
+            mapOf(
+                "L" to Rec(
+                    Kind.LEARNER,
+                    mapOf(
+                        "s" to Field(
+                            buildJsonObject {
+                                put("a", 1)
+                                put("new", "x")
+                            },
+                            Stamp(5, "B"),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        val same = mapOf("L" to LocalRow(Kind.LEARNER, mapOf("s" to buildJsonObject { put("a", 1) }), 0))
+        assertThat(SyncState.withLocal(shadow, "L", same, "A", now = 9)).isEqualTo(shadow)
+        val changed = mapOf("L" to LocalRow(Kind.LEARNER, mapOf("s" to buildJsonObject { put("a", 2) }), 0))
+        val f = SyncState.withLocal(shadow, "L", changed, "A", now = 9).records.getValue("L").f.getValue("s")
+        assertThat(f.v).isEqualTo(
+            buildJsonObject {
+                put("a", 2)
+                put("new", "x")
+            },
+        )
     }
 
     @Test

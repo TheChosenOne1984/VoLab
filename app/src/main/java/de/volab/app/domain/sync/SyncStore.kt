@@ -105,7 +105,9 @@ class SyncStore @Inject constructor(private val db: VoLabDatabase) {
         vocab.forEach { v -> batchUid[v.batchId]?.let { rows[v.uid] = SyncCodec.vocab(v, it) } }
         val reviews = db.reviewDao().getForLearner(learnerId)
         reviews.forEach { r -> vocabUid[r.vocabId]?.let { rows[SyncCodec.reviewUid(it, r.direction)] = SyncCodec.review(r, it) } }
-        val sessions = db.sessionDao().getForLearner(learnerId)
+        // Only finished rounds: one still running (or left halfway) is no learning history yet (audit L21). Left out
+        // of the snapshot entirely, so a sync never deletes a round that is still running either.
+        val sessions = db.sessionDao().getForLearner(learnerId).filter { it.endedAt != null }
         sessions.forEach { rows[it.uid] = SyncCodec.session(it, learner.uid) }
         return Snapshot(LocalTree(learnerId, learner.uid, rows), learner, languages, batches, vocab, reviews, sessions)
     }

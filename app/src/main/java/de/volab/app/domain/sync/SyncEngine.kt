@@ -142,7 +142,10 @@ class SyncEngine @Inject constructor(
             if (learner.uid != remoteUid && store.learnerUidExists(remoteUid)) throw SyncError.AlreadyHere()
             store.adopt(learnerId, remote, remoteUid)
             saveAccount(learnerId, target)
-            syncLocked(learnerId).onFailure { forget(learnerId) }.getOrThrow()
+            // The download worked, so address, login and key are right; the learner already carries the space's ids.
+            // If the first merge fails (network gone in between), the account stays with its error and the next sync
+            // finishes the job, instead of leaving adopted ids without an account (audit L17).
+            syncLocked(learnerId)
             db.syncDao().deleteHint(learnerId)
         }
     }
@@ -163,18 +166,24 @@ class SyncEngine @Inject constructor(
         learnerId
     }
 
+    enum class StopResult {
+        STOPPED,
+
+        /** Nothing changed: the last sync failed, changes since then would not reach the other devices. */
+        NOT_SYNCED,
+    }
+
     /**
-     * Ends the sync on this device: the learner and its data stay here, the login, key and this device's file on
-     * the server are removed (the other devices already have its data).
+     * Ends the sync on this device: the learner and its data stay here, login and key are removed. A last sync
+     * first; if that fails, nothing is changed unless [force]. This device's file stays on the server (encrypted):
+     * every device writes only its own file, so deleting it would take changes with it that the other devices have
+     * not fetched yet (audit M6). They merge it on their next sync; merging it again later changes nothing.
      */
-    suspend fun stop(learnerId: Long) = withLock(learnerId) {
-        val account = db.syncDao().account(learnerId)
-        if (account != null) {
-            target(account)?.let { t ->
-                runCatching { webDavs.create(t.url, t.user, t.password, t.folder).delete(account.deviceFile) }
-            }
-        }
+    suspend fun stop(learnerId: Long, force: Boolean = false): StopResult = withLock(learnerId) {
+        if (db.syncDao().account(learnerId) == null) return@withLock StopResult.STOPPED
+        if (!force && syncLocked(learnerId).isFailure) return@withLock StopResult.NOT_SYNCED
         forget(learnerId)
+        StopResult.STOPPED
     }
 
     /** Removes everything about a learner's sync from this device (also used when the learner is deleted). */
@@ -262,7 +271,8 @@ class SyncEngine @Inject constructor(
                 tries++
                 val local = store.read(learnerId) ?: throw SyncError.NotFound()
                 val shadow = withContext(Dispatchers.IO) { shadows.read(learnerId, local.learnerUid) }
-                val mine = SyncState.withLocal(shadow, local.learnerUid, local.rows, device, clock.now())
+                val keep = SyncCodec.foreign(shadow.live(local.learnerUid))
+                val mine = SyncState.withLocal(shadow, local.learnerUid, local.rows, device, clock.now(), keep)
                 val files = try {
                     dav.list()
                 } catch (_: SyncError.NotFound) {

@@ -2,6 +2,7 @@ package de.volab.app.domain.sync
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 
 /**
  * When a field value was set and on which device. Later [t] wins; on a tie the larger device id, so every device
@@ -117,7 +118,18 @@ data class SyncState(val records: Map<String, Rec> = emptyMap(), val tombs: Map<
          * - a live row of the shadow that is gone locally becomes a tombstone;
          * - unchanged fields keep their stamps, so a device that changed nothing changes nothing.
          */
-        fun withLocal(shadow: SyncState, learnerUid: String, local: Map<String, LocalRow>, device: String, now: Long): SyncState {
+        /**
+         * [keep]: live records this version cannot store locally (from a newer VoLab, see [SyncCodec.foreign]). They
+         * are missing from [local] for that reason only, so they are kept, never taken as deleted (audit M7).
+         */
+        fun withLocal(
+            shadow: SyncState,
+            learnerUid: String,
+            local: Map<String, LocalRow>,
+            device: String,
+            now: Long,
+            keep: Set<String> = emptySet(),
+        ): SyncState {
             val records = HashMap(shadow.records)
             val tombs = HashMap(shadow.tombs)
             for ((uid, row) in local) {
@@ -125,8 +137,11 @@ data class SyncState(val records: Map<String, Rec> = emptyMap(), val tombs: Map<
                 val old = shadow.records[uid]
                 val fields = HashMap(old?.f.orEmpty())
                 var changed = false
-                for ((name, value) in row.values) {
+                for ((name, local) in row.values) {
                     val prev = old?.f?.get(name)
+                    // Sub-values this version does not know (a newer VoLab added them) stay as they are (audit M7).
+                    val prevObject = prev?.v as? JsonObject
+                    val value = if (prevObject != null && local is JsonObject) JsonObject(prevObject + local) else local
                     if (prev != null && prev.v == value) continue
                     val t = maxOf(row.updatedAt, (prev?.s?.t ?: 0) + 1, 1)
                     fields[name] = Field(value, Stamp(t, device))
@@ -135,7 +150,7 @@ data class SyncState(val records: Map<String, Rec> = emptyMap(), val tombs: Map<
                 if (changed || old == null) records[uid] = Rec(row.kind, fields)
             }
             for (uid in shadow.live(learnerUid).keys) {
-                if (uid !in local) {
+                if (uid !in local && uid !in keep) {
                     tombs[uid] = Stamp(maxOf(now, 1), device)
                     records.remove(uid)
                 }

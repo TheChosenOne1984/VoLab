@@ -148,6 +148,7 @@
     <string name="learner_delete">Delete learner</string>
     <string name="learner_delete_title">Delete “%1$s”?</string>
     <string name="learner_delete_text">All languages, words and progress will be deleted.</string>
+    <string name="learner_delete_synced">Sync only ends on this device. The other devices and the storage (encrypted) keep the progress. Delete it there yourself if needed.</string>
     <string name="ai_consent_title">Allow online AI?</string>
     <string name="ai_consent_card_title">Data goes to the internet</string>
     <string name="ai_consent_short">With photo import, VoLab sends data to an AI on the internet. The AI finds the words. Before that, the app blacks out faces and personal details, and you always see exactly what is sent.</string>
@@ -477,6 +478,7 @@
     <string name="data_import_corrupt">The file is damaged or incomplete.</string>
     <string name="data_delete_title">Delete everything</string>
     <string name="data_delete_hint">Deletes all learners, words, progress, settings, PIN and AI key.</string>
+    <string name="data_delete_sync_hint">Synced learners stay on the other devices and in the storage (encrypted). Delete them there yourself if needed.</string>
     <string name="data_delete_all">Delete all data</string>
     <string name="data_delete_confirm1">Really delete all data? Best make a backup first.</string>
     <string name="data_delete_confirm2">Last question: this cannot be undone.</string>
@@ -892,8 +894,11 @@
     <string name="sync_show_qr">Connect device (QR code)</string>
     <string name="sync_show_code">Show recovery code</string>
     <string name="sync_stop">Stop sync</string>
+    <string name="sync_stop_not_synced_title">The last sync did not work</string>
+    <string name="sync_stop_not_synced_text">Changes since the last sync will then not reach the other devices. They stay on this device. Stop anyway?</string>
+    <string name="sync_stop_anyway">Stop anyway</string>
     <string name="sync_stop_title">Stop sync?</string>
-    <string name="sync_stop_text">The data stays on this device. Login and key are deleted here. The other devices keep syncing with each other.</string>
+    <string name="sync_stop_text">First a last sync. The data stays on this device, login and key are deleted here. This device\'s file stays encrypted in the storage, so the other devices still get the latest changes. The other devices keep syncing with each other.</string>
     <string name="sync_joined">%1$s is now on this device.</string>
     <string name="sync_err_network">No connection to the storage. Check the internet and the address.</string>
     <string name="sync_err_auth">User name or password is wrong.</string>

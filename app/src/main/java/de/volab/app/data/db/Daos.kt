@@ -206,6 +206,10 @@ interface SessionDao {
 
     @Query("DELETE FROM session WHERE id = :id")
     suspend fun delete(id: Long)
+
+    /** Rounds that were left before the end (never finished): they count for nothing (audit L21). */
+    @Query("DELETE FROM session WHERE endedAt IS NULL AND startedAt < :before")
+    suspend fun deleteUnfinished(before: Long)
 }
 
 @Dao

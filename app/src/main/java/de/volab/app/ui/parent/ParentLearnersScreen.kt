@@ -190,7 +190,9 @@ fun ParentLearnersScreen(onBack: () -> Unit, onSync: (Long) -> Unit, vm: ParentL
     deleting?.let { l ->
         ConfirmDialog(
             title = stringResource(R.string.learner_delete_title, l.name),
-            text = stringResource(R.string.learner_delete_text),
+            text = stringResource(R.string.learner_delete_text) +
+                // Synced: the other devices and the storage keep their copy; say so (audit M5).
+                if (l.id in syncStatus) "\n\n" + stringResource(R.string.learner_delete_synced) else "",
             confirmLabel = stringResource(R.string.action_delete),
             destructive = true,
             onConfirm = {

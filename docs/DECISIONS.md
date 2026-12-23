@@ -1102,3 +1102,25 @@ freigegeben. Hier steht, was wie behoben wurde und warum.
 - Zu große Auswahl fürs WLAN wird vorher gemeldet (L16); „zu wenige verschiedene Wörter“ statt eines Start-Knopfs ohne
   Wirkung (L19); Eingaben überstehen das Drehen (L25); das Display bleibt im Duell und während der QR-Codes an (L26);
   TalkBack-Texte im Duell übersetzt, die Zahlwörter der Eltern-Hürde in der App-Sprache (L28).
+
+### Paket 4 – Sync
+
+- **Ältere Versionen löschen keine neueren Daten (M7).** Konnte diese Version einen Lernstand oder eine Sitzung nicht
+  lesen (eine neuere VoLab schreibt andere Werte), fehlte er lokal und galt beim nächsten Abgleich als gelöscht –
+  endgültig, auf allen Geräten. Jetzt zählt `SyncCodec.foreign` solche Datensätze und `withLocal` lässt sie stehen.
+  Unbekannte Unterwerte in einem Feld (z. B. ein neues Feld im Lernstand) bleiben erhalten, wenn diese Version das
+  Feld schreibt. Unbekannte Datensatzarten waren schon sicher (sie sind nie „live“), eine neuere Dateiformat-Version
+  wird schon abgelehnt („bitte aktualisieren“). Damit darf eine künftige Version neue Werte einführen.
+- **„Synchronisation beenden“ (M6).** Vorher wird noch einmal abgeglichen; klappt das nicht, ändert sich nichts und es
+  gibt „Trotzdem beenden“. **Geändert:** Die Datei dieses Geräts bleibt im Speicher (verschlüsselt). Jedes Gerät
+  schreibt nur seine eigene Datei; wird sie gelöscht, gehen Änderungen verloren, die die anderen noch nicht abgeholt
+  haben – ein letzter Abgleich hilft dagegen nicht. Erneutes Einlesen der Datei ändert später nichts mehr.
+- **Halber Beitritt (L17).** Klappt beim Verbinden eines vorhandenen Lernenden der erste Abgleich nicht (Netz weg),
+  bleibt die Anmeldung mit Fehlermeldung bestehen und der nächste Abgleich macht weiter. Vorher blieben die
+  übernommenen Kennungen ohne Anmeldung zurück.
+- **Nur beendete Runden werden abgeglichen (L21).** Laufende oder verlassene Runden gehören nicht in den Lernverlauf;
+  ein Abgleich löscht eine laufende Runde auch nicht mehr. Beim App-Start werden verlassene Runden (älter als 6 h)
+  gelöscht – sie zählten ohnehin für nichts.
+- **Löschen erklärt den Sync (M5).** „Lernende löschen“ und „Alle Daten löschen“ sagen bei Synchronisation, dass die
+  anderen Geräte und der Speicher (verschlüsselt) ihre Daten behalten. Automatisch auf dem Server löschen wäre falsch:
+  die anderen Geräte sollen weiterlernen können.

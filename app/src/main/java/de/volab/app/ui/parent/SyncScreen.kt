@@ -194,8 +194,19 @@ class SyncViewModel @Inject constructor(
         engine.recoveryCode(id)?.let { _step.value = SyncStep.Code(it) }
     }
 
-    fun stop() = viewModelScope.launch {
-        learnerId?.let { engine.stop(it) }
+    /** Result of the last "stop sync" that needs a word to the parents (see [SyncEngine.StopResult]). */
+    private val _stopResult = MutableStateFlow<SyncEngine.StopResult?>(null)
+    val stopResult: StateFlow<SyncEngine.StopResult?> = _stopResult
+
+    fun dismissStopResult() {
+        _stopResult.value = null
+    }
+
+    fun stop(force: Boolean = false) = viewModelScope.launch {
+        _busy.value = true
+        val result = learnerId?.let { engine.stop(it, force) }
+        _busy.value = false
+        _stopResult.value = result?.takeIf { it != SyncEngine.StopResult.STOPPED }
         _step.value = SyncStep.Main
     }
 
@@ -589,6 +600,20 @@ private fun SyncOn(vm: SyncViewModel, account: SyncAccountEntity) {
     SyncNotice()
     TextButton(onClick = { stopping = true }, modifier = Modifier.testTag("sync_stop")) {
         Text(stringResource(R.string.sync_stop), color = MaterialTheme.colorScheme.error)
+    }
+    val stopResult by vm.stopResult.collectAsStateWithLifecycle()
+    if (stopResult == SyncEngine.StopResult.NOT_SYNCED) {
+        ConfirmDialog(
+            title = stringResource(R.string.sync_stop_not_synced_title),
+            text = stringResource(R.string.sync_stop_not_synced_text),
+            confirmLabel = stringResource(R.string.sync_stop_anyway),
+            destructive = true,
+            onConfirm = {
+                vm.dismissStopResult()
+                vm.stop(force = true)
+            },
+            onDismiss = vm::dismissStopResult,
+        )
     }
     if (stopping) {
         ConfirmDialog(

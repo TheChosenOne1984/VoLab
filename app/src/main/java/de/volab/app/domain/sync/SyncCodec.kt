@@ -128,6 +128,19 @@ object SyncCodec {
         updatedAt = maxOf(base?.updatedAt ?: 0, r.latest()),
     )
 
+    /**
+     * Live records this version cannot store (a newer VoLab wrote values it does not understand). They are missing
+     * locally for that reason only and must never count as deleted (audit M7). Languages, lessons and words always
+     * fit (unknown fields fall back to defaults); unknown kinds are not live at all.
+     */
+    fun foreign(live: Map<String, Rec>): Set<String> = live.entries.filter { (uid, rec) ->
+        when (rec.k) {
+            Kind.REVIEW -> toReview(uid, rec, 0) == null
+            Kind.SESSION -> toSession(uid, rec, 0, null) == null
+            else -> false
+        }
+    }.mapTo(HashSet()) { it.key }
+
     /** Null if the record has no usable state (e.g. from a newer VoLab with other fields). */
     fun toReview(uid: String, r: Rec, vocabId: Long): ReviewStateEntity? {
         val direction = Direction.entries.firstOrNull { uid.endsWith(":${it.name}") } ?: return null
