@@ -217,6 +217,11 @@ private fun BatchListPane(
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<BatchWithCount?>(null) }
     var deleting by remember { mutableStateOf<BatchWithCount?>(null) }
+    // Deleting a list takes its words and progress (with sync: on every device): grown-ups only. Single words stay free.
+    val deleteHurdle = de.volab.app.ui.common.rememberParentHurdle(
+        R.string.hurdle_pin_text_delete,
+        numberTextRes = R.string.hurdle_number_text_delete,
+    )
     Scaffold(
         topBar = {
             VoTopBar(language.displayName, onBack = onBack) {
@@ -280,7 +285,7 @@ private fun BatchListPane(
                     onClick = { onSelect(batch.id) },
                     onRename = { renaming = batch },
                     onMove = { onMove(batch.id, it) },
-                    onDelete = { deleting = batch },
+                    onDelete = { deleteHurdle.guard { deleting = batch } },
                 )
             }
         }

@@ -99,7 +99,7 @@ fun OnboardingScreen(onFinished: () -> Unit, vm: OnboardingViewModel = hiltViewM
         )
         Step.BIOMETRIC -> BiometricStep(
             onEnable = {
-                Biometrics.prompt(context, bioTitle, bioNegative) {
+                Biometrics.enroll(context, bioTitle, bioNegative) {
                     vm.enableBiometric()
                     vm.finish(onFinished)
                 }

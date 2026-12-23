@@ -95,6 +95,7 @@
     <string name="pin_confirm">Confirm PIN</string>
     <string name="pin_use_biometric">Unlock with fingerprint</string>
     <string name="pin_use_pin">Use PIN</string>
+    <string name="pin_unreadable">The saved PIN can no longer be read on this device (rare, e.g. after a system update). No PIN will match. Use your fingerprint if it is on, or “Forgot PIN”.</string>
     <string name="pin_forgot">Forgot PIN?</string>
     <string name="pin_reset_title">Forgot your PIN?</string>
     <string name="pin_reset_text">Without the PIN there is only one way: everything is deleted – all learners, words, progress and the AI key. Then you set up VoLab again.\n\nTip: Do you have a backup? You can import it afterwards.</string>
@@ -121,7 +122,8 @@
     <string name="bio_desc">Open the settings with biometrics too. The PIN still works.</string>
     <string name="bio_offer">Do you also want to open the settings with your fingerprint or face?</string>
     <string name="bio_warning_title">Please note</string>
-    <string name="bio_warning">Every fingerprint and face saved on this device can open the settings. If a child is also set up on the device, leave this option off.</string>
+    <string name="bio_invalidated">A fingerprint or face was changed on this device, so unlocking with it is off. Enter the PIN and turn it on again under “PIN &amp; lock”.</string>
+    <string name="bio_warning">Every fingerprint and face saved on this device can open the settings. If a child is also set up on the device, leave this option off. If a fingerprint or face is added later, VoLab turns unlocking with it off.</string>
     <string name="bio_enable">Turn on</string>
     <string name="bio_unavailable">No secure biometrics are set up on this device.</string>
     <string name="onboarding_welcome">Welcome to VoLab!</string>
@@ -414,8 +416,12 @@
     <string name="handoff_pin_text">Hand data to an AI app: please enter the PIN.</string>
     <string name="handoff_prompt_label">VoLab instruction</string>
     <string name="hurdle_title">Question for grown-ups</string>
+    <string name="hurdle_pin_text_secret">The code holds the storage\'s login and key. Please enter the PIN once more to be safe.</string>
     <string name="hurdle_pin_text">This leaves VoLab: please enter the PIN.</string>
     <string name="hurdle_number_text">This leaves VoLab. Please type this number in digits:</string>
+    <string name="hurdle_pin_text_delete">Deleting is for grown-ups only: please enter the PIN.</string>
+    <string name="hurdle_number_text_delete">Deleting is for grown-ups only. Please type this number in digits:</string>
+    <string name="hurdle_number_text_secret">This shows login data. Please type this number in digits:</string>
     <string name="hurdle_number_label">Number in digits</string>
     <string name="hurdle_number_wrong">That\'s not it. Here is a new number.</string>
     <string name="hurdle_pin_tip">Better protection: set a PIN (Settings → PIN &amp; lock).</string>

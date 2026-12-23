@@ -92,6 +92,7 @@
     <string name="pin_confirm">PIN bestätigen</string>
     <string name="pin_use_biometric">Mit Fingerabdruck entsperren</string>
     <string name="pin_use_pin">PIN verwenden</string>
+    <string name="pin_unreadable">Die gespeicherte PIN lässt sich auf diesem Gerät nicht mehr lesen (selten, z. B. nach einem System-Update). Keine PIN passt mehr. Nutze den Fingerabdruck, falls eingeschaltet, oder „PIN vergessen“.</string>
     <string name="pin_forgot">PIN vergessen?</string>
     <string name="pin_reset_title">PIN vergessen?</string>
     <string name="pin_reset_text">Ohne PIN geht es nur so: Alles wird gelöscht – alle Lernenden, Vokabeln, der Lernstand und der KI-Schlüssel. Danach richtest du VoLab neu ein.\n\nTipp: Hast du ein Backup? Das kannst du danach wieder importieren.</string>
@@ -118,7 +119,8 @@
     <string name="bio_desc">Einstellungen auch mit Biometrie öffnen. Die PIN funktioniert weiter.</string>
     <string name="bio_offer">Möchtest du die Einstellungen auch mit Fingerabdruck oder Gesicht öffnen?</string>
     <string name="bio_warning_title">Bitte beachten</string>
-    <string name="bio_warning">Jeder Fingerabdruck und jedes Gesicht, das auf diesem Gerät gespeichert ist, kann die Einstellungen öffnen. Ist auch ein Kind auf dem Gerät eingerichtet, lass diese Option aus.</string>
+    <string name="bio_invalidated">Auf dem Gerät wurde ein Fingerabdruck oder Gesicht geändert. Entsperren damit ist deshalb aus. Gib die PIN ein und schalte es unter „PIN &amp; Sperre“ wieder ein.</string>
+    <string name="bio_warning">Jeder Fingerabdruck und jedes Gesicht, das auf diesem Gerät gespeichert ist, kann die Einstellungen öffnen. Ist auch ein Kind auf dem Gerät eingerichtet, lass diese Option aus. Kommt später ein Fingerabdruck oder Gesicht dazu, schaltet VoLab das Entsperren damit aus.</string>
     <string name="bio_enable">Einschalten</string>
     <string name="bio_unavailable">Auf diesem Gerät ist keine sichere Biometrie eingerichtet.</string>
     <string name="onboarding_welcome">Willkommen bei VoLab!</string>
@@ -411,8 +413,12 @@
     <string name="handoff_pin_text">Daten an eine KI-App weitergeben: bitte die PIN eingeben.</string>
     <string name="handoff_prompt_label">VoLab-Anweisung</string>
     <string name="hurdle_title">Frage für Erwachsene</string>
+    <string name="hurdle_pin_text_secret">Der Code enthält Zugangsdaten und Schlüssel des Speichers. Bitte gib zur Sicherheit noch einmal die PIN ein.</string>
     <string name="hurdle_pin_text">Das führt aus VoLab heraus: bitte die PIN eingeben.</string>
     <string name="hurdle_number_text">Das führt aus VoLab heraus. Bitte gib diese Zahl in Ziffern ein:</string>
+    <string name="hurdle_pin_text_delete">Löschen ist nur für Erwachsene: bitte die PIN eingeben.</string>
+    <string name="hurdle_number_text_delete">Löschen ist nur für Erwachsene. Bitte gib diese Zahl in Ziffern ein:</string>
+    <string name="hurdle_number_text_secret">Das zeigt Zugangsdaten. Bitte gib diese Zahl in Ziffern ein:</string>
     <string name="hurdle_number_label">Zahl in Ziffern</string>
     <string name="hurdle_number_wrong">Das passt nicht. Hier ist eine neue Zahl.</string>
     <string name="hurdle_pin_tip">Besser geschützt: eine PIN festlegen (Einstellungen → PIN &amp; Sperre).</string>

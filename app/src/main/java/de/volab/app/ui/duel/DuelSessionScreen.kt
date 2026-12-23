@@ -213,6 +213,7 @@ private fun DuelResultView(viewModel: DuelViewModel, session: DuelSession, resul
     val mine = if (session.isHost) HOST else GUEST
     val game by session.game.collectAsStateWithLifecycle()
     val peerName = peer?.deviceName.orEmpty()
+    val learner by viewModel.learner.collectAsStateWithLifecycle()
     val headline = when (DuelContent.outcome(result, mine)) {
         de.volab.app.data.settings.DuelOutcome.WON -> stringResource(R.string.duel_result_won)
         de.volab.app.data.settings.DuelOutcome.LOST -> stringResource(R.string.duel_result_lost, peerName)
@@ -279,7 +280,8 @@ private fun DuelResultView(viewModel: DuelViewModel, session: DuelSession, resul
             }
         } else if (!session.isHost) {
             if (!peerGone) item { Text(stringResource(R.string.duel_result_guest_wait, peerName), textAlign = TextAlign.Center) }
-            if (saved == null) {
+            // Saving the game's words is an import: only where the parents allow imports for this child.
+            if (saved == null && learner?.importEnabled == true) {
                 item {
                     BigButton(stringResource(R.string.duel_save_words), onClick = { saving = true }, modifier = Modifier.fillMaxWidth())
                 }

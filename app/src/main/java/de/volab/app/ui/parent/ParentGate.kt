@@ -1,6 +1,7 @@
 package de.volab.app.ui.parent
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,11 +22,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -57,12 +62,19 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-data class GateUi(val busy: Boolean = false, val attemptsLeft: Int? = null, val lockedUntil: Long? = null)
+/** [biometricInvalidated]: the device's fingerprints changed, biometric unlock was turned off (audit M3). */
+data class GateUi(
+    val busy: Boolean = false,
+    val attemptsLeft: Int? = null,
+    val lockedUntil: Long? = null,
+    val biometricInvalidated: Boolean = false,
+    val unreadable: Boolean = false,
+)
 
 @HiltViewModel
 class ParentGateViewModel @Inject constructor(
     private val pinManager: PinManager,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val wiper: DataWiper,
 ) : ViewModel() {
     val unlocked: StateFlow<Boolean> = pinManager.unlocked
@@ -89,6 +101,10 @@ class ParentGateViewModel @Inject constructor(
                 _ui.value = GateUi(lockedUntil = r.untilMillis)
                 onWrong()
             }
+            PinCheck.Unreadable -> {
+                _ui.value = GateUi(unreadable = true)
+                onWrong()
+            }
         }
     }
 
@@ -97,6 +113,12 @@ class ParentGateViewModel @Inject constructor(
     }
 
     fun biometricSuccess() = pinManager.unlockWithBiometric()
+
+    /** A fingerprint was added (or removed) on the device: off until a parent turns it on again with the PIN. */
+    fun biometricInvalidated() {
+        _ui.value = _ui.value.copy(biometricInvalidated = true)
+        viewModelScope.launch { settings.setBiometricEnabled(false) }
+    }
 
     fun resetEverything(onDone: () -> Unit) = viewModelScope.launch {
         wiper.wipeEverything()
@@ -112,14 +134,44 @@ fun ParentGate(onBack: () -> Unit, onResetDone: () -> Unit, content: @Composable
     val vm: ParentGateViewModel = hiltViewModel()
     val unlocked by vm.unlocked.collectAsStateWithLifecycle()
     val hasPin by vm.hasPin.collectAsStateWithLifecycle()
-    if (unlocked || !hasPin) content() else PinGateScreen(vm, onBack, onResetDone)
+    when {
+        !hasPin -> content()
+        unlocked -> IdleLock(onIdle = vm::lock, content = content)
+        else -> PinGateScreen(vm, onBack, onResetDone)
+    }
 }
+
+/**
+ * Locks Settings again after [IDLE_LOCK_MS] without a touch (audit L5): a parent area left open on the table does
+ * not stay open. Touches are only watched, never consumed. (In the background the app locks after a minute anyway.)
+ */
+@Composable
+private fun IdleLock(onIdle: () -> Unit, content: @Composable () -> Unit) {
+    var lastTouch by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
+    LaunchedEffect(lastTouch) {
+        delay(IDLE_LOCK_MS)
+        onIdle()
+    }
+    Box(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    awaitPointerEvent(PointerEventPass.Initial)
+                    lastTouch = android.os.SystemClock.elapsedRealtime()
+                }
+            }
+        },
+    ) { content() }
+}
+
+internal const val IDLE_LOCK_MS = 5 * 60_000L
 
 @Composable
 private fun PinGateScreen(vm: ParentGateViewModel, onBack: () -> Unit, onResetDone: () -> Unit) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val biometric by vm.biometricEnabled.collectAsStateWithLifecycle()
-    var pin by rememberSaveable { mutableStateOf("") }
+    // Not saveable: a PIN does not belong in the saved screen state (audit L6).
+    var pin by remember { mutableStateOf("") }
     var confirmReset by rememberSaveable { mutableIntStateOf(0) }
     val context = LocalContext.current
     val canUseBiometric = biometric && Biometrics.isAvailable(context)
@@ -127,7 +179,7 @@ private fun PinGateScreen(vm: ParentGateViewModel, onBack: () -> Unit, onResetDo
     val bioNegative = stringResource(R.string.pin_use_pin)
 
     LaunchedEffect(canUseBiometric) {
-        if (canUseBiometric) Biometrics.prompt(context, bioTitle, bioNegative) { vm.biometricSuccess() }
+        if (canUseBiometric) Biometrics.prompt(context, bioTitle, bioNegative, vm::biometricInvalidated) { vm.biometricSuccess() }
     }
 
     var now by androidx.compose.runtime.remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -150,6 +202,7 @@ private fun PinGateScreen(vm: ParentGateViewModel, onBack: () -> Unit, onResetDo
             Text(stringResource(R.string.pin_enter), style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             val status = when {
                 locked -> ((lockedUntil!! - now) / 1000).coerceAtLeast(1).toInt().let { pluralStringResource(R.plurals.pin_locked, it, it) }
+                ui.unreadable -> stringResource(R.string.pin_unreadable)
                 ui.attemptsLeft != null -> pluralStringResource(R.plurals.pin_wrong, ui.attemptsLeft!!, ui.attemptsLeft!!)
                 else -> null
             }
@@ -168,11 +221,21 @@ private fun PinGateScreen(vm: ParentGateViewModel, onBack: () -> Unit, onResetDo
                 enabled = !ui.busy && !locked,
             )
             if (canUseBiometric) {
-                OutlinedButton(onClick = { Biometrics.prompt(context, bioTitle, bioNegative) { vm.biometricSuccess() } }) {
+                OutlinedButton(
+                    onClick = { Biometrics.prompt(context, bioTitle, bioNegative, vm::biometricInvalidated) { vm.biometricSuccess() } },
+                ) {
                     androidx.compose.material3.Icon(Icons.Filled.Fingerprint, contentDescription = null)
                     Spacer(Modifier.size(8.dp))
                     Text(stringResource(R.string.pin_use_biometric))
                 }
+            }
+            if (ui.biometricInvalidated) {
+                Text(
+                    stringResource(R.string.bio_invalidated),
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("bio_invalidated"),
+                )
             }
             TextButton(onClick = { confirmReset = 1 }) { Text(stringResource(R.string.pin_forgot)) }
         }

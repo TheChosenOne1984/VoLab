@@ -1124,3 +1124,27 @@ freigegeben. Hier steht, was wie behoben wurde und warum.
 - **Löschen erklärt den Sync (M5).** „Lernende löschen“ und „Alle Daten löschen“ sagen bei Synchronisation, dass die
   anderen Geräte und der Speicher (verschlüsselt) ihre Daten behalten. Automatisch auf dem Server löschen wäre falsch:
   die anderen Geräte sollen weiterlernen können.
+
+### Paket 5 – Elternschutz
+
+- **Fingerabdruck an einen Schlüssel gebunden (M3).** Vorher reichte jeder auf dem Gerät gespeicherte Finger; ein
+  Kind, das die Displaysperre kennt, konnte den eigenen Finger hinzufügen. Jetzt hängt das Entsperren an einem
+  Keystore-Schlüssel, den Android beim Hinzufügen eines Fingers/Gesichts ungültig macht
+  (`setInvalidatedByBiometricEnrollment`). Dann ist das Entsperren per Fingerabdruck aus, der PIN-Bildschirm sagt
+  warum, und Eltern schalten es mit der PIN wieder ein.
+- **PIN vor Kopplungs-QR und Wiederherstellungscode (M4).** Beide zeigen Zugangsdaten und Schlüssel (oft den
+  Schul-Login). Die PIN wird auch bei offenem Elternbereich noch einmal abgefragt (`rememberParentHurdle(always =
+  true)`); ohne PIN die Zahlen-Prüfung. Die Hürde lässt einen offenen Elternbereich dabei offen.
+- **Sperrzeit unabhängig von der Uhr (L3).** Innerhalb desselben Gerätestarts zählt die Zeit seit dem Start
+  (`elapsedRealtime`), die man nicht verstellen kann. Nach einem Neustart bleibt nur die Uhrzeit – bewusst
+  hingenommen (Neustart plus Uhr verstellen ist Aufwand, und Wartezeiten sind höchstens 1 h).
+- **Unlesbare PIN (L4).** Verliert der Keystore den Schlüssel, passt keine PIN mehr. Statt „falsche PIN“ und
+  wachsender Wartezeit sagt VoLab das und verweist auf Fingerabdruck oder „PIN vergessen“.
+- **Sperre bei Inaktivität (L5).** Nach 5 Minuten ohne Berührung sperrt sich der Elternbereich (im Hintergrund wie
+  bisher nach 1 Minute).
+- **Geheimnisse nicht im gespeicherten Bildschirmzustand (L6).** PIN-Eingaben und der KI-Schlüssel stehen nur im
+  Speicher (`remember` statt `rememberSaveable`); beim Drehen sind sie neu einzugeben. Die Eingabe des
+  Wiederherstellungscodes ist gegen Bildschirmfotos gesperrt.
+- **Löschen durch Kinder** (Kai): Sprachen und Listen löschen nur nach der Eltern-Hürde – mit Sync ist das auf allen
+  Geräten endgültig. Einzelne Wörter bleiben frei löschbar (Tippfehler korrigieren gehört zum Lernen).
+- **Duellwörter speichern** (Kai) ist ein Import: Der Knopf erscheint nur, wenn der Import für das Kind erlaubt ist.

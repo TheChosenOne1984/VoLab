@@ -337,6 +337,7 @@ class DuelViewModel @Inject constructor(
 
     /** [languageId] null = new language; [batchId] null = new list named [batchName]. */
     suspend fun saveWords(languageId: Long?, batchId: Long?, batchName: String): SaveResult? {
+        if (learner.value?.importEnabled != true) return null
         val game = session.value?.game?.value ?: return null
         val langId = languageId ?: repo.addLanguage(
             learnerId,

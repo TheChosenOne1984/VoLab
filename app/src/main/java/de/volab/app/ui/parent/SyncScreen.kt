@@ -366,6 +366,8 @@ private fun SyncForm(vm: SyncViewModel, withCode: Boolean, learner: LearnerEntit
     val busy by vm.busy.collectAsStateWithLifecycle()
     var url by rememberSaveable(hint) { mutableStateOf(hint?.url ?: "https://") }
     var user by rememberSaveable(hint) { mutableStateOf(hint?.user.orEmpty()) }
+    // The recovery code is the key to all synced data: no screenshots while it is typed in (audit L6).
+    if (withCode) SecureScreen()
     // Password and code only in memory, not in the saved state.
     var password by remember { mutableStateOf("") }
     var code by remember { mutableStateOf("") }
@@ -591,10 +593,15 @@ private fun SyncOn(vm: SyncViewModel, account: SyncAccountEntity) {
             Text(stringResource(R.string.sync_now))
         }
     }
-    OutlinedButton(onClick = { vm.showQr() }, modifier = Modifier.fillMaxWidth().testTag("sync_show_qr")) {
+    val secrets = de.volab.app.ui.common.rememberParentHurdle(
+        R.string.hurdle_pin_text_secret,
+        always = true,
+        numberTextRes = R.string.hurdle_number_text_secret,
+    )
+    OutlinedButton(onClick = { secrets.guard { vm.showQr() } }, modifier = Modifier.fillMaxWidth().testTag("sync_show_qr")) {
         Text(stringResource(R.string.sync_show_qr))
     }
-    OutlinedButton(onClick = { vm.showCode() }, modifier = Modifier.fillMaxWidth().testTag("sync_show_code")) {
+    OutlinedButton(onClick = { secrets.guard { vm.showCode() } }, modifier = Modifier.fillMaxWidth().testTag("sync_show_code")) {
         Text(stringResource(R.string.sync_show_code))
     }
     SyncNotice()

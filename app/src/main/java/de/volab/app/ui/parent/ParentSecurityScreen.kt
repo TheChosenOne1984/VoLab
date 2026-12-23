@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -156,7 +157,7 @@ fun ParentSecurityScreen(onBack: () -> Unit, onLocked: () -> Unit, vm: ParentSec
             confirmLabel = stringResource(R.string.bio_enable),
             onConfirm = {
                 confirmBio = false
-                Biometrics.prompt(context, bioTitle, bioNegative) {
+                Biometrics.enroll(context, bioTitle, bioNegative) {
                     vm.setBiometric(true)
                 }
             },
@@ -168,8 +169,9 @@ fun ParentSecurityScreen(onBack: () -> Unit, onLocked: () -> Unit, vm: ParentSec
 /** Two-step PIN entry (enter + repeat) with the "forgetting = data loss" warning. */
 @Composable
 fun PinSetupFlow(title: String, onBack: (() -> Unit)?, onPinChosen: (String) -> Unit) {
-    var first by rememberSaveable { mutableStateOf<String?>(null) }
-    var pin by rememberSaveable { mutableStateOf("") }
+    // Not saveable: a PIN does not belong in the saved screen state (audit L6).
+    var first by remember { mutableStateOf<String?>(null) }
+    var pin by remember { mutableStateOf("") }
     var mismatch by rememberSaveable { mutableStateOf(false) }
     Scaffold(topBar = { VoTopBar(title, onBack = onBack) }) { padding ->
         Column(

@@ -116,6 +116,11 @@ fun LearnerScreen(
     var showAdd by rememberSaveable { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<LanguageWithCount?>(null) }
     var deleting by remember { mutableStateOf<LanguageWithCount?>(null) }
+    // Deleting a language takes all its lists and progress (with sync: on every device): grown-ups only.
+    val deleteHurdle = de.volab.app.ui.common.rememberParentHurdle(
+        R.string.hurdle_pin_text_delete,
+        numberTextRes = R.string.hurdle_number_text_delete,
+    )
 
     Scaffold(
         topBar = {
@@ -174,7 +179,7 @@ fun LearnerScreen(
                         language = lang,
                         onClick = { onLanguage(lang.id) },
                         onRename = { renaming = lang },
-                        onDelete = { deleting = lang },
+                        onDelete = { deleteHurdle.guard { deleting = lang } },
                     )
                 }
             }

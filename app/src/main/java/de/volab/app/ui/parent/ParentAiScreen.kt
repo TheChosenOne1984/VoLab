@@ -444,7 +444,8 @@ private fun KeySection(
     onDelete: () -> Unit,
     onReceive: () -> Unit,
 ) {
-    var key by rememberSaveable { mutableStateOf("") }
+    // Not saveable: the key does not belong in the saved screen state (audit L6).
+    var key by remember { mutableStateOf("") }
     var replacing by rememberSaveable { mutableStateOf(false) }
     Text(stringResource(R.string.key_title_for, profile.label()), style = MaterialTheme.typography.titleMedium)
     NoticeCard(

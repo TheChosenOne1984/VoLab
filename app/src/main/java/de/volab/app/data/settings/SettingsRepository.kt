@@ -51,6 +51,8 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
         val biometric = booleanPreferencesKey("biometric_enabled")
         val pinFailures = intPreferencesKey("pin_failures")
         val pinLockedUntil = longPreferencesKey("pin_locked_until")
+        val pinLockedUntilElapsed = longPreferencesKey("pin_locked_until_elapsed")
+        val pinLockBoot = intPreferencesKey("pin_lock_boot")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val duelHistory = stringPreferencesKey("duel_history")
         val duelSpeak = booleanPreferencesKey("duel_speak")
@@ -137,6 +139,20 @@ class SettingsRepository internal constructor(private val store: DataStore<Prefe
     suspend fun setPinFailures(count: Int, lockedUntil: Long) = store.edit {
         it[Keys.pinFailures] = count
         it[Keys.pinLockedUntil] = lockedUntil
+        it.remove(Keys.pinLockedUntilElapsed)
+        it.remove(Keys.pinLockBoot)
+    }
+
+    /** The end of the PIN wait in time since boot, with the boot it belongs to (see BootClock). */
+    suspend fun pinLockElapsed(): Pair<Long, Int>? {
+        val p = store.data.first()
+        val until = p[Keys.pinLockedUntilElapsed] ?: return null
+        return until to (p[Keys.pinLockBoot] ?: return null)
+    }
+
+    suspend fun setPinLockElapsed(untilElapsed: Long, boot: Int) = store.edit {
+        it[Keys.pinLockedUntilElapsed] = untilElapsed
+        it[Keys.pinLockBoot] = boot
     }
 
     // --- Duel (Addendum 02): local history, nothing is ever sent ----------------------------------

@@ -3,8 +3,10 @@ package de.volab.app.ui.common
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -58,10 +60,11 @@ class ParentHurdleViewModel @Inject constructor(private val pins: PinManager, pr
 
     fun nextNumber(): Int = numbers.next().coerceIn(NumberWords.MIN, NumberWords.MAX)
 
-    /** Checks the PIN for one action only: the Settings stay locked afterwards. */
+    /** Checks the PIN for one action only: locked Settings stay locked afterwards, unlocked ones stay open. */
     fun verify(pin: String, onResult: (PinCheck) -> Unit) = viewModelScope.launch {
+        val wasOpen = pins.unlocked.value
         val result = pins.verify(pin)
-        pins.lock()
+        if (!wasOpen) pins.lock()
         onResult(result)
     }
 }
@@ -74,12 +77,19 @@ class ParentHurdle internal constructor(private val start: (() -> Unit) -> Unit)
 
 /**
  * The check for one screen. [pinTextRes] says what the PIN is for (e.g. "opens your email app"); the number check
- * uses a general text.
+ * uses a general text. [always]: ask even when Settings are unlocked right now – for showing secrets (audit M4: the
+ * pairing QR code holds the WebDAV password and the key, often the school login), so a parent area left open is not
+ * enough to photograph them.
  */
 @Composable
-fun rememberParentHurdle(pinTextRes: Int = R.string.hurdle_pin_text, vm: ParentHurdleViewModel = hiltViewModel()): ParentHurdle {
+fun rememberParentHurdle(
+    pinTextRes: Int = R.string.hurdle_pin_text,
+    always: Boolean = false,
+    numberTextRes: Int = R.string.hurdle_number_text,
+    vm: ParentHurdleViewModel = hiltViewModel(),
+): ParentHurdle {
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val hurdle = remember(vm) { ParentHurdle { action -> if (vm.isOpen) action() else pending = action } }
+    val hurdle = remember(vm, always) { ParentHurdle { action -> if (vm.isOpen && !always) action() else pending = action } }
     pending?.let { action ->
         val passed = {
             pending = null
@@ -88,7 +98,7 @@ fun rememberParentHurdle(pinTextRes: Int = R.string.hurdle_pin_text, vm: ParentH
         if (vm.hasPin) {
             ParentPinDialog(onVerify = vm::verify, onUnlocked = passed, onDismiss = { pending = null }, textRes = pinTextRes)
         } else {
-            NumberCheckDialog(next = vm::nextNumber, onPassed = passed, onDismiss = { pending = null })
+            NumberCheckDialog(next = vm::nextNumber, onPassed = passed, onDismiss = { pending = null }, textRes = numberTextRes)
         }
     }
     return hurdle
@@ -107,7 +117,12 @@ fun ParentPinDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.handoff_pin_title)) },
         text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Scrolls: with large text or in landscape the keypad does not fit otherwise (audit M12).
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 when (val m = message) {
                     is PinCheck.Wrong -> Text(
                         pluralStringResource(R.plurals.pin_wrong, m.attemptsBeforeLock, m.attemptsBeforeLock),
@@ -117,6 +132,7 @@ fun ParentPinDialog(
                         val secs = ((m.untilMillis - System.currentTimeMillis()) / 1000).toInt().coerceAtLeast(1)
                         Text(pluralStringResource(R.plurals.pin_locked, secs, secs), color = MaterialTheme.colorScheme.error)
                     }
+                    PinCheck.Unreadable -> Text(stringResource(R.string.pin_unreadable), color = MaterialTheme.colorScheme.error)
                     else -> Text(stringResource(textRes))
                 }
                 PinPad(
@@ -137,7 +153,7 @@ fun ParentPinDialog(
 }
 
 @Composable
-private fun NumberCheckDialog(next: () -> Int, onPassed: () -> Unit, onDismiss: () -> Unit) {
+private fun NumberCheckDialog(next: () -> Int, onPassed: () -> Unit, onDismiss: () -> Unit, textRes: Int = R.string.hurdle_number_text) {
     var number by remember { mutableIntStateOf(next()) }
     var answer by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
@@ -157,7 +173,7 @@ private fun NumberCheckDialog(next: () -> Int, onPassed: () -> Unit, onDismiss: 
         title = { Text(stringResource(R.string.hurdle_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.hurdle_number_text))
+                Text(stringResource(textRes))
                 Text(
                     NumberWords.of(number, language),
                     style = MaterialTheme.typography.titleLarge,

@@ -24,6 +24,7 @@ class DataWiper @Inject constructor(
         db.clearAllTables()
         settings.clear()
         secrets.wipe()
+        de.volab.app.ui.common.Biometrics.deleteKey()
         context.cacheDir.listFiles()?.forEach { it.deleteRecursively() }
         context.filesDir.resolve(IMPORT_DIR).deleteRecursively()
         context.filesDir.resolve(de.volab.app.domain.sync.ShadowStore.DIR).deleteRecursively()

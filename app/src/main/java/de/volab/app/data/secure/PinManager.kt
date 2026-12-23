@@ -16,6 +16,12 @@ sealed interface PinCheck {
     data class Wrong(val attemptsBeforeLock: Int) : PinCheck
 
     data class Locked(val untilMillis: Long) : PinCheck
+
+    /**
+     * A PIN is set but cannot be read: the device's key store lost the key (rare, e.g. after a system update). No PIN
+     * can be right then; saying "wrong" would only run into the wait (audit L4).
+     */
+    data object Unreadable : PinCheck
 }
 
 /**
@@ -27,6 +33,7 @@ class PinManager @Inject constructor(
     private val secrets: SecretStore,
     private val settings: SettingsRepository,
     private val clock: Clock,
+    private val bootClock: BootClock,
 ) {
     private val hasher = PinHasher()
 
@@ -43,15 +50,25 @@ class PinManager @Inject constructor(
         _unlocked.value = true
     }
 
-    /** Returns the lock end time if currently locked, otherwise null. */
+    /**
+     * Returns the lock end time (wall clock, for the countdown) if currently locked, otherwise null. Within the same
+     * boot the time since boot decides, so moving the device clock forward does not end the wait (audit L3).
+     */
     suspend fun lockedUntil(): Long? {
         val (_, until) = settings.pinFailures()
-        return until.takeIf { it > clock.now() }
+        if (until == 0L) return null
+        val now = clock.now()
+        val sinceBoot = settings.pinLockElapsed()
+        if (sinceBoot != null && sinceBoot.second == bootClock.boot()) {
+            val left = sinceBoot.first - bootClock.elapsed()
+            return if (left > 0) now + left else null
+        }
+        return until.takeIf { it > now }
     }
 
     suspend fun verify(pin: String): PinCheck {
         lockedUntil()?.let { return PinCheck.Locked(it) }
-        val stored = secrets.pinHash() ?: return PinCheck.Wrong(FREE_ATTEMPTS)
+        val stored = secrets.pinHash() ?: return if (secrets.hasPin.value) PinCheck.Unreadable else PinCheck.Wrong(FREE_ATTEMPTS)
         val ok = withContext(Dispatchers.Default) { hasher.verify(pin, stored) }
         if (ok) {
             settings.setPinFailures(0, 0)
@@ -63,6 +80,7 @@ class PinManager @Inject constructor(
         val lockMs = lockDurationMs(count)
         val until = if (lockMs > 0) clock.now() + lockMs else 0L
         settings.setPinFailures(count, until)
+        if (lockMs > 0) settings.setPinLockElapsed(bootClock.elapsed() + lockMs, bootClock.boot())
         return if (lockMs > 0) PinCheck.Locked(until) else PinCheck.Wrong(FREE_ATTEMPTS - count)
     }
 
@@ -73,6 +91,7 @@ class PinManager @Inject constructor(
     suspend fun removePin() {
         secrets.clearPin()
         settings.setBiometricEnabled(false)
+        de.volab.app.ui.common.Biometrics.deleteKey()
         settings.setPinFailures(0, 0)
         _unlocked.value = false
     }

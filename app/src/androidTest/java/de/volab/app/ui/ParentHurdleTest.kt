@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,6 +21,7 @@ import de.volab.app.data.secure.PinManager
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.ui.common.NumberWords
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -112,5 +114,35 @@ class ParentHurdleTest : UiTestBase() {
         tapShareAsPictures()
         compose.waitUntil(15_000) { shared() }
         assertThat(grownUpCheckShown()).isFalse()
+    }
+
+    /** Kai, Dez. 2026 (audit): deleting a language (with all its lists) is for grown-ups only. */
+    @Test
+    fun deletingALanguage_needsTheGrownUpCheck() {
+        launch()
+        clickText("Ella")
+        compose.clickByDescription(str(R.string.action_more_options))
+        clickText(str(R.string.action_delete))
+        passGrownUpCheck()
+        compose.waitUntilExists(str(R.string.language_delete_title, "Englisch"))
+        clickText(str(R.string.action_delete))
+        compose.waitUntil(5_000) {
+            runBlocking { library.observeLanguages(library.observeLearners().first().single().id).first() }.isEmpty()
+        }
+    }
+
+    @Test
+    fun deletingALanguage_wrongNumber_deletesNothing() {
+        launch()
+        clickText("Ella")
+        compose.clickByDescription(str(R.string.action_more_options))
+        clickText(str(R.string.action_delete))
+        compose.waitUntil(5_000) { grownUpCheckShown() }
+        compose.onNodeWithTag("hurdle_answer").performTextReplacement("111")
+        compose.onNodeWithTag("hurdle_ok").performClick()
+        compose.waitUntilExists(str(R.string.hurdle_number_wrong))
+        clickText(str(R.string.action_cancel))
+        compose.waitForIdle()
+        assertThat(compose.onAllNodesWithText(str(R.string.language_delete_title, "Englisch")).fetchSemanticsNodes()).isEmpty()
     }
 }
