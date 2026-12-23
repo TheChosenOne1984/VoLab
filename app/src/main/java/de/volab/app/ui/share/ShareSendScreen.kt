@@ -217,6 +217,8 @@ private fun ShareAsImages(viewModel: ShareSendViewModel) {
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.share_image_button))
     }
+    val failed by viewModel.imagesFailed.collectAsStateWithLifecycle()
+    if (failed) Text(stringResource(R.string.share_image_failed), color = MaterialTheme.colorScheme.error)
     NoticeCard(
         title = stringResource(R.string.share_image_notice_title),
         short = stringResource(R.string.share_image_notice_short),

@@ -208,18 +208,26 @@ class DuelViewModel @Inject constructor(
     }
 
     /** Announces the game in the Wi-Fi (or starts the next one with the connected guest). */
-    fun createGame() = viewModelScope.launch {
+    private var createJob: Job? = null
+
+    /** Once: a double tap must not announce a second game (audit M8). */
+    fun createGame() {
+        if (createJob?.isActive == true) return
+        createJob = viewModelScope.launch { createGameOnce() }
+    }
+
+    private suspend fun createGameOnce() {
         val game = buildGame() ?: run {
             // Enough words, but not enough different ones once duplicates are removed (audit L19).
             setup.value = setup.value.let { it.copy(tooFewDistinctFor = it.choiceKey) }
-            return@launch
+            return
         }
         settings.setDuelOptions(setup.value.options)
         val current = session.value
         if (newGameWithPeer.value && current is DuelHostSession && current.state.value is SessionState.Over) {
             current.newGame(game)
         } else {
-            val learner = learner.value ?: return@launch
+            val learner = learner.value ?: return
             val host = DuelHostSession(
                 viewModelScope,
                 Peer(env.deviceName(), learner.avatar),

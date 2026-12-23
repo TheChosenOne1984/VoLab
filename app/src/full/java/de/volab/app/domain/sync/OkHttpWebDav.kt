@@ -3,6 +3,8 @@ package de.volab.app.domain.sync
 import de.volab.app.domain.ai.BaseUrlPolicy
 import de.volab.app.domain.net.CleartextGuard
 import de.volab.app.domain.net.CleartextNotLocalException
+import de.volab.app.domain.net.ResponseTooBigException
+import de.volab.app.domain.net.bytesAtMost
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.net.URLDecoder
@@ -44,7 +46,7 @@ class OkHttpWebDav internal constructor(
         val body = PROPFIND_BODY.toRequestBody(XML)
         return call(request(folderUrl).method("PROPFIND", body).header("Depth", "1")) { r ->
             when (r.code) {
-                207 -> parseEntries(r.body.bytes()).filterNot { it.isFolder }.map { RemoteFile(it.name, it.etag) }
+                207 -> parseEntries(r.body.bytesAtMost(MAX_LISTING_BYTES)).filterNot { it.isFolder }.map { RemoteFile(it.name, it.etag) }
                 else -> fail(r.code)
             }
         }
@@ -55,7 +57,7 @@ class OkHttpWebDav internal constructor(
         return call(request(baseUrl).method("PROPFIND", body).header("Depth", "1")) { r ->
             if (r.code != 207) fail(r.code)
             val basePath = runCatching { java.net.URI(baseUrl).path }.getOrNull().orEmpty().trimEnd('/')
-            parseEntries(r.body.bytes())
+            parseEntries(r.body.bytesAtMost(MAX_LISTING_BYTES))
                 .filter { it.isFolder && it.path.trimEnd('/') != basePath && !it.name.startsWith(".") && it.name.isNotBlank() }
                 .map { it.name }
                 .distinct()
@@ -65,8 +67,7 @@ class OkHttpWebDav internal constructor(
 
     override suspend fun get(name: String): ByteArray = call(request(fileUrl(name)).get()) { r ->
         if (r.code != 200) fail(r.code)
-        if (r.body.contentLength() > SyncFiles.MAX_PLAIN) throw SyncError.Format()
-        r.body.bytes()
+        r.body.bytesAtMost(SyncFiles.MAX_PLAIN.toLong())
     }
 
     override suspend fun put(name: String, bytes: ByteArray) = call(request(fileUrl(name)).put(bytes.toRequestBody(BINARY))) { r ->
@@ -102,6 +103,8 @@ class OkHttpWebDav internal constructor(
             throw e
         } catch (_: CleartextNotLocalException) {
             throw SyncError.Address()
+        } catch (_: ResponseTooBigException) {
+            throw SyncError.Format()
         } catch (_: IOException) {
             throw SyncError.Network()
         }
@@ -124,6 +127,9 @@ class OkHttpWebDav internal constructor(
             """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/><d:resourcetype/></d:prop></d:propfind>"""
 
         private const val MAX_SUGGESTIONS = 20
+
+        /** A folder listing is a few KB; a huge answer is not a WebDAV folder of ours. */
+        private const val MAX_LISTING_BYTES = 2L * 1024 * 1024
 
         internal data class Entry(val path: String, val name: String, val etag: String?, val isFolder: Boolean)
 

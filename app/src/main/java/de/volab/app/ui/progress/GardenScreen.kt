@@ -149,7 +149,11 @@ private fun PlantCell(p: GardenPlant) {
     val thirstyText = stringResource(R.string.garden_thirsty)
     val state = listOfNotNull(stageName, thirstyText.takeIf { p.thirsty }).joinToString(", ")
     Card(
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF7E8)),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFFEFF7E8),
+            // The light card stays light in dark mode, so the text must stay dark too (audit M11).
+            contentColor = Color(0xFF1B2E1B),
+        ),
         modifier = Modifier.semantics(mergeDescendants = true) { stateDescription = state },
     ) {
         Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {

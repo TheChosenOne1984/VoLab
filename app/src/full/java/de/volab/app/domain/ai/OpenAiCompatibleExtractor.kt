@@ -6,6 +6,8 @@ import de.volab.app.data.settings.ProviderConfig
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.domain.net.CleartextGuard
 import de.volab.app.domain.net.CleartextNotLocalException
+import de.volab.app.domain.net.ResponseTooBigException
+import de.volab.app.domain.net.stringAtMost
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.UnknownHostException
@@ -96,7 +98,7 @@ class OpenAiCompatibleExtractor internal constructor(
             }
         }
         call(get("${config.baseUrl}/models", key)) { resp ->
-            val body = resp.body.string()
+            val body = resp.body.stringAtMost(MAX_RESPONSE_BYTES)
             if (!resp.isSuccessful) throw mapError(resp.code, body)
             val ids = runCatching {
                 Json.parseToJsonElement(body).jsonObject["data"]?.jsonArray
@@ -119,7 +121,7 @@ class OpenAiCompatibleExtractor internal constructor(
     }
 
     private fun handleCompletion(resp: Response, input: ExtractionInput, structured: Boolean): String {
-        val body = resp.body.string()
+        val body = resp.body.stringAtMost(MAX_RESPONSE_BYTES)
         if (!resp.isSuccessful) {
             val msg = body.lowercase()
             if (structured &&
@@ -233,6 +235,8 @@ class OpenAiCompatibleExtractor internal constructor(
             client.newCall(request).execute().use(block)
         } catch (e: CleartextNotLocalException) {
             throw ExtractionError.Other(0)
+        } catch (e: ResponseTooBigException) {
+            throw ExtractionError.BadResponse()
         } catch (e: UnknownHostException) {
             throw ExtractionError.NoNetwork()
         } catch (e: InterruptedIOException) {
@@ -317,6 +321,9 @@ class OpenAiCompatibleExtractor internal constructor(
     companion object {
         private val JSON = "application/json".toMediaType()
         private const val MAX_ATTEMPTS = 3
+
+        /** An answer with a word list is a few KB; anything far bigger is not one (audit L8). */
+        internal const val MAX_RESPONSE_BYTES = 2L * 1024 * 1024
         internal const val MAX_RETRY_AFTER_MS = 20_000L
 
         /** Retry-After in seconds (the HTTP-date form is rare for APIs and ignored). */

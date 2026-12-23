@@ -465,10 +465,17 @@ class ImportViewModel @Inject constructor(
     fun onCsvPicked(uri: Uri?) {
         if (uri == null) return
         job = viewModelScope.launch {
-            val text = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } }.getOrNull()
+            // At most MAX_CSV_BYTES: a word list is small, a wrongly picked huge file must not fill the memory (audit L8).
+            val bytes = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { readAtMost(it, MAX_CSV_BYTES + 1) }
+                }.getOrNull()
             }
-            val candidates = text?.let { CsvCodec.csvToVocab(it) }.orEmpty()
+            if (bytes != null && bytes.size > MAX_CSV_BYTES) {
+                _step.value = ImportStep.Failed(de.volab.app.R.string.import_csv_too_big, canRetry = false)
+                return@launch
+            }
+            val candidates = bytes?.let { withContext(Dispatchers.Default) { CsvCodec.csvToVocab(it.toString(Charsets.UTF_8)) } }.orEmpty()
             if (candidates.isEmpty()) {
                 _step.value = ImportStep.Failed(de.volab.app.R.string.import_csv_empty, canRetry = false)
             } else {
@@ -561,9 +568,13 @@ class ImportViewModel @Inject constructor(
         _step.value = r.copy(rows = ReviewLogic.markDuplicates(r.rows, existing))
     }
 
+    private var saveJob: Job? = null
+
+    /** Once: a double tap must not create the list twice (audit M8). */
     fun save() {
         val r = _step.value as? ImportStep.Review ?: return
-        viewModelScope.launch {
+        if (saveJob?.isActive == true) return
+        saveJob = viewModelScope.launch {
             val batchId = targetBatch.value.takeIf { it != NO_ID } ?: library.addBatch(
                 route.languageId,
                 newBatchName.value.ifBlank { context.getString(de.volab.app.R.string.import_default_batch) },
@@ -577,4 +588,19 @@ class ImportViewModel @Inject constructor(
     fun cancelWork() {
         job?.cancel()
     }
+}
+
+/** Word lists are small; 5 MB is far more than any real one. */
+internal const val MAX_CSV_BYTES = 5 * 1024 * 1024
+
+/** Reads up to [limit] bytes (InputStream.readNBytes needs Android 13). */
+internal fun readAtMost(input: java.io.InputStream, limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(64 * 1024)
+    while (out.size() < limit) {
+        val n = input.read(buf, 0, minOf(buf.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
 }

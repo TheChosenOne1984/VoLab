@@ -107,7 +107,10 @@ object PiiDetector {
             val next = line.elements.getOrNull(i + 1)?.text?.trim()
             val hasColon = raw.endsWith(":") || next == ":" || next?.startsWith(":") == true
             if (!hasColon) return@forEachIndexed
-            if (!LABEL.matches(raw.trimEnd(':').trim())) return@forEachIndexed
+            val word = raw.trimEnd(':').trim()
+            // OCR gives words, so "First name:" arrives as "First" + "name:" (audit: two-word labels).
+            val twoWords = line.elements.getOrNull(i - 1)?.text?.trim()?.let { "$it $word" }
+            if (!LABEL.matches(word) && (twoWords == null || !LABEL.matches(twoWords))) return@forEachIndexed
             val valueStart = if (raw.endsWith(":")) i + 1 else i + 1
             val rest = (valueStart until line.elements.size).filter { line.elements[it].text.trim() != ":" }
             if (rest.isNotEmpty()) {

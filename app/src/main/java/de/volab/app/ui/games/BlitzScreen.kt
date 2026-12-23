@@ -75,6 +75,7 @@ fun BlitzScreen(onClose: () -> Unit, onAgain: (LearnSessionRoute) -> Unit, vm: B
     val tooFew by vm.tooFew.collectAsStateWithLifecycle()
     // Never run the clock while the app is not visible.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.pause() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { vm.onVisible() }
     if (tooFew) {
         GameScaffold(stringResource(R.string.game_blitz), SessionUi.Playing, onClose, onEnd = onClose, onPracticeAnyway = {}) {
             EmptyState(Icons.Filled.Bolt, stringResource(R.string.blitz_too_few))

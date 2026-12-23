@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -75,6 +76,7 @@ class ParentDataViewModel @Inject constructor(
     library: LibraryRepository,
     private val backup: BackupService,
     private val wiper: DataWiper,
+    private val saved: SavedStateHandle,
 ) : ViewModel() {
     val learners: StateFlow<List<LearnerEntity>> = library.observeLearners().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -85,7 +87,15 @@ class ParentDataViewModel @Inject constructor(
     private val _pending = MutableStateFlow<BackupFile?>(null)
     val pending: StateFlow<BackupFile?> = _pending
 
-    var exportLearnerId: Long? = null
+    /**
+     * Which learner the file picker exports. Kept in the saved state: Android may end the app while the picker is
+     * open, and the export must not turn into "everyone" afterwards (audit L12).
+     */
+    var exportLearnerId: Long?
+        get() = saved.get<Long>(EXPORT_KEY)
+        set(value) {
+            saved[EXPORT_KEY] = value
+        }
 
     fun export(uri: Uri?) {
         if (uri == null) return
@@ -151,6 +161,10 @@ class ParentDataViewModel @Inject constructor(
         val date = LocalDate.now()
         val who = learner?.name?.replace(Regex("[^\\p{L}\\p{Nd}]"), "") ?: context.getString(R.string.data_file_all)
         return "VoLab-$who-$date.zip"
+    }
+
+    private companion object {
+        const val EXPORT_KEY = "export_learner_id"
     }
 }
 

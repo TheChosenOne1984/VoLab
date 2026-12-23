@@ -93,6 +93,9 @@ class ShareSendViewModel @Inject constructor(
 
     val qrCodes = MutableStateFlow<List<String>>(emptyList())
 
+    /** The pictures for "share as picture" could not be written (disk full). */
+    val imagesFailed = MutableStateFlow(false)
+
     private var sender: ShareSender? = null
     val receivers = MutableStateFlow<List<ShareSender.Receiver>>(emptyList())
     val problem = MutableStateFlow<ShareSender.Problem?>(null)
@@ -121,10 +124,18 @@ class ShareSendViewModel @Inject constructor(
      * user picks the app, VoLab sends nothing itself.
      */
     fun shareImages(onReady: (Intent) -> Unit) = viewModelScope.launch {
+        imagesFailed.value = false
         val pkg = buildPackage() ?: return@launch
         val codes = runCatching { QrTransfer.encode(pkg) }.getOrNull() ?: return@launch
+        // A full disk must not crash the app (audit L13).
         val files = withContext(Dispatchers.Default) {
-            QrImages.write(context, codes) { i, n -> context.getString(R.string.share_image_caption, i, n) }
+            runCatching {
+                QrImages.write(context, codes) { i, n -> context.getString(R.string.share_image_caption, i, n) }
+            }.getOrNull()
+        }
+        if (files == null) {
+            imagesFailed.value = true
+            return@launch
         }
         val words = context.resources.getQuantityString(R.plurals.share_words, pkg.wordCount, pkg.wordCount)
         val lists = pkg.lists.joinToString(", ") { it.name }

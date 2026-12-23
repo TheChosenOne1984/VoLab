@@ -1148,3 +1148,28 @@ freigegeben. Hier steht, was wie behoben wurde und warum.
 - **Löschen durch Kinder** (Kai): Sprachen und Listen löschen nur nach der Eltern-Hürde – mit Sync ist das auf allen
   Geräten endgültig. Einzelne Wörter bleiben frei löschbar (Tippfehler korrigieren gehört zum Lernen).
 - **Duellwörter speichern** (Kai) ist ein Import: Der Knopf erscheint nur, wenn der Import für das Kind erlaubt ist.
+
+### Paket 6 – Robustheit und Kleinigkeiten
+- **Doppeltipp (M8).** Speichern (Import, Empfangen, Duellwörter), „Weiter“ in der Lernrunde und „Spiel anlegen“ im
+  Duell laufen je nur einmal, auch bei schnellem Doppeltipp. Sonst entstanden doppelte Wörter oder doppelte Runden.
+- **Garten im Dunkelmodus (M11).** Die Pflanzenkarten bleiben hell (die Pflanzen sind dafür gezeichnet), die Schrift
+  darauf ist jetzt fest dunkel statt der hellen Dunkelmodus-Schrift.
+- **Duell mit großer Schrift (M12).** Der Frage- und Antwortbereich scrollt, statt die Antworten abzuschneiden.
+- **Export nach Prozessende (L12).** Welches Kind exportiert wird, steht im gespeicherten Zustand. Beendet Android
+  die App, während die Dateiauswahl offen ist, wird sonst „alle“ exportiert.
+- **Bilder teilen bei vollem Speicher (L13)** zeigt einen Hinweis statt abzustürzen.
+- **Blitz-Countdown (L18).** Verlässt man die App während des Countdowns, wartet er und beginnt bei der Rückkehr
+  wieder bei 3. Ein Pause-Knopf im Countdown wäre nötig gewesen, wenn er einfach angehalten hätte; so bleibt der
+  Countdown-Bildschirm wie er ist.
+- **Kind löschen (L22)** entfernt auch seine Einträge in der Duell-Liste.
+- **Sprache verschwindet (L24).** Wird die offene Sprache anderswo gelöscht (z. B. durch Sync), geht die Seite
+  zurück statt leer zu bleiben; eine neue Liste in eine gelöschte Sprache stürzt nicht ab.
+- **Einrichtung nur einmal (L27).** Nach dem Kind-Schritt gilt die Einrichtung als erledigt. Beendet Android die App
+  während der (freiwilligen) PIN-Schritte, startet sie nicht noch einmal von vorn und legt das Kind nicht doppelt an.
+- **Kamerafoto (L29)** wird zuerst verkleinert und dann gedreht, beides nicht im Hauptthread (kein Ruckeln).
+- **Größengrenzen (L8).** CSV höchstens 5 MB (und Einlesen außerhalb des Hauptthreads). Antworten vom KI-Anbieter
+  höchstens 2 MB, WebDAV-Ordnerlisten 2 MB, Sync-Dateien wie bisher 32 MB – jetzt auch ohne Content-Length-Angabe.
+- **Cache aufräumen (L10).** Beim Start werden Dateien im App-Cache gelöscht, die älter als 1 Stunde sind (QR-Bilder,
+  geschwärztes Foto für die KI-App). Neuere bleiben, damit ein laufendes Teilen nicht abbricht.
+- **Schwärzen: zweiteilige Feldnamen.** „First name:“, „Last name :“ usw. werden jetzt erkannt (die Texterkennung
+  liefert einzelne Wörter).

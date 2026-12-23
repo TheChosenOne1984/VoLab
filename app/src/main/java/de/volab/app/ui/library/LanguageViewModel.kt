@@ -43,6 +43,13 @@ class LanguageViewModel @Inject constructor(
     val language: StateFlow<LanguageEntity?> =
         repo.observeLanguage(languageId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /**
+     * True once the language is no longer there (deleted elsewhere, or by a sync). The screen then goes back instead
+     * of showing an empty page (audit L24).
+     */
+    val gone: StateFlow<Boolean> =
+        repo.observeLanguage(languageId).map { it == null }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     val batches: StateFlow<List<BatchWithCount>?> =
         repo.observeBatches(languageId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -91,7 +98,10 @@ class LanguageViewModel @Inject constructor(
         selectedBatchId.value = id
     }
 
-    fun addBatch(name: String) = viewModelScope.launch { selectedBatchId.value = repo.addBatch(languageId, name) }
+    fun addBatch(name: String) = viewModelScope.launch {
+        // The language may have just been deleted: then there is nothing to add to.
+        runCatching { repo.addBatch(languageId, name) }.onSuccess { selectedBatchId.value = it }
+    }
 
     fun renameBatch(id: Long, name: String) = viewModelScope.launch { repo.renameBatch(id, name) }
 

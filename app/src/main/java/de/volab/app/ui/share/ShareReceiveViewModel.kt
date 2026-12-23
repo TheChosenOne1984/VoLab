@@ -183,10 +183,18 @@ class ShareReceiveViewModel @Inject constructor(
         preview.value = p.copy(languageId = id, plan = plan(p.pkg, p.targets.firstOrNull { it.id == id }))
     }
 
-    fun save() = viewModelScope.launch {
-        val p = preview.value ?: return@launch
+    private var saveJob: Job? = null
+
+    /** Once: a double tap must not save the words twice (audit M8). */
+    fun save() {
+        if (saveJob?.isActive == true) return
+        saveJob = viewModelScope.launch { saveOnce() }
+    }
+
+    private suspend fun saveOnce() {
+        val p = preview.value ?: return
         val langId = p.languageId ?: repo.addLanguage(learnerId, p.pkg.src, p.pkg.tgt, p.newLanguageName)
-        val language = repo.getLanguage(langId) ?: return@launch
+        val language = repo.getLanguage(langId) ?: return
         // Plan again against the database as it is now.
         val plan = plan(p.pkg, language)
         plan.lists.forEach { list ->

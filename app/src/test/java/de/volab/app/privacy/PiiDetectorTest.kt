@@ -50,6 +50,12 @@ class PiiDetectorTest {
     }
 
     @Test
+    fun `two-word labels like first name are found`() {
+        val lines = listOf(line(0, "First", "name:", "Anna"), line(30, "Last", "name", ":", "Miller"))
+        assertThat(redactedWords(lines)).containsExactly("Anna", "Miller")
+    }
+
+    @Test
     fun `labelled field with value as separate line to the right`() {
         val label = line(0, "Schule:")
         val value = line(2, "Goethe-Gymnasium", x0 = 200)

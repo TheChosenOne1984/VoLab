@@ -430,6 +430,7 @@
     <string name="import_nothing_found">The AI found no words. Try a smaller section or a sharper photo.</string>
     <string name="import_error_image">The picture could not be opened.</string>
     <string name="import_error_redact">Recognition on the device didn\'t work. Please try again.</string>
+    <string name="import_csv_too_big">This file is too big for a word list (5 MB at most).</string>
     <string name="import_csv_empty">No words were found in the file. Expected: semicolon-separated, e.g. “source;target”.</string>
     <string name="import_default_batch">New words</string>
     <string name="review_title">Check and save</string>
@@ -838,6 +839,7 @@
     <string name="share_image_caption">VoLab · code %1$d of %2$d</string>
     <string name="share_image_subject">Words for VoLab: %1$s</string>
     <string name="share_image_text">Words for VoLab: %1$s – %2$s (%3$s).\nHow to: save the pictures, then in VoLab choose “Receive words” → “Read from pictures” and select all pictures.</string>
+    <string name="share_image_failed">Could not make the pictures. Is the storage full?</string>
     <string name="share_image_chooser">Share QR codes with …</string>
     <string name="share_receive_images">Read from pictures</string>
     <string name="share_receive_images_hint">Did you get the codes as pictures, e.g. by e-mail or messenger? Save them and select them all here. They are read on the device.</string>

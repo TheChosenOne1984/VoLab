@@ -119,6 +119,8 @@ fun LanguageScreen(
     val contentKey = navigator.currentDestination?.contentKey
     LaunchedEffect(contentKey) { viewModel.selectBatch(contentKey) }
 
+    val gone by viewModel.gone.collectAsStateWithLifecycle()
+    LaunchedEffect(gone) { if (gone) onBack() }
     val lang = language ?: return
     var showImport by rememberSaveable { mutableStateOf(false) }
 

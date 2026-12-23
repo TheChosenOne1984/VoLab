@@ -352,6 +352,7 @@ private fun StatRow(label: String, mine: String, theirs: String, bold: Boolean =
 @Composable
 private fun SaveWordsDialog(viewModel: DuelViewModel, peerName: String, onDone: (SaveResult?) -> Unit) {
     val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
     var targets by remember { mutableStateOf<SaveTargets?>(null) }
     LaunchedEffect(Unit) { targets = viewModel.saveTargets() }
     val t = targets ?: return
@@ -401,7 +402,14 @@ private fun SaveWordsDialog(viewModel: DuelViewModel, peerName: String, onDone: 
             }
         },
         confirmButton = {
-            TextButton(onClick = { scope.launch { onDone(viewModel.saveWords(languageId, batchId, batchName)) } }) {
+            TextButton(
+                onClick = {
+                    saving = true
+                    scope.launch { onDone(viewModel.saveWords(languageId, batchId, batchName)) }
+                },
+                // Once: a double tap must not save the words twice (audit M8).
+                enabled = !saving,
+            ) {
                 Text(stringResource(R.string.action_save))
             }
         },

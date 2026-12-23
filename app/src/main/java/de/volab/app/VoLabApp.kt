@@ -6,6 +6,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.HiltAndroidApp
+import de.volab.app.data.repo.CacheCleanup
 import de.volab.app.data.repo.ReviewRepository
 import de.volab.app.data.secure.PinManager
 import de.volab.app.domain.sync.SyncScheduler
@@ -28,6 +29,8 @@ class VoLabApp : Application() {
         // Rounds left before the end in an earlier run of the app count for nothing: remove them (audit L21).
         ProcessLifecycleOwner.get().lifecycleScope.launch(Dispatchers.IO) {
             reviews.purgeUnfinishedSessions(System.currentTimeMillis() - UNFINISHED_AFTER_MS)
+            // Shared pictures from earlier runs (audit L10).
+            runCatching { CacheCleanup.removeOld(cacheDir, System.currentTimeMillis()) }
         }
         // Lock the parent area when the app was in the background for a while. A short grace
         // period keeps it unlocked while the system file picker (export/import) is open.

@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 class ParentLearnersViewModel @Inject constructor(
     private val repo: LibraryRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val sync: SyncEngine,
     db: VoLabDatabase,
 ) : ViewModel() {
@@ -105,6 +105,8 @@ class ParentLearnersViewModel @Inject constructor(
     fun delete(id: Long) = viewModelScope.launch {
         sync.forget(id)
         repo.deleteLearner(id)
+        // The duel list names the learner too (audit L22).
+        settings.clearDuelHistory(id)
     }
 }
 

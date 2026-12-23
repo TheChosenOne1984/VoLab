@@ -397,7 +397,20 @@ class LearnSessionViewModel @Inject constructor(
         else -> Grade.AGAIN
     }
 
+    /** Set while a grade is saved: a second tap (double tap on "Gewusst") must not grade the next card (audit M8). */
+    private var advancing = false
+
     private suspend fun advance(grade: Grade) {
+        if (advancing) return
+        advancing = true
+        try {
+            advanceOnce(grade)
+        } finally {
+            advancing = false
+        }
+    }
+
+    private suspend fun advanceOnce(grade: Grade) {
         val c = card() ?: return
         val now = clock.now()
         val state = reviews.statesFor(listOf(c.item.vocab.id)).firstOrNull { it.direction == c.item.direction }

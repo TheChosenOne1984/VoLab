@@ -427,6 +427,7 @@
     <string name="import_nothing_found">Die KI hat keine Vokabeln gefunden. Versuch einen kleineren Ausschnitt oder ein schärferes Foto.</string>
     <string name="import_error_image">Das Bild konnte nicht geöffnet werden.</string>
     <string name="import_error_redact">Die Erkennung auf dem Gerät hat nicht geklappt. Bitte nochmal versuchen.</string>
+    <string name="import_csv_too_big">Diese Datei ist zu groß für eine Wortliste (höchstens 5 MB).</string>
     <string name="import_csv_empty">In der Datei wurden keine Vokabeln gefunden. Erwartet: Semikolon-getrennt, z. B. „source;target“.</string>
     <string name="import_default_batch">Neue Vokabeln</string>
     <string name="review_title">Prüfen und speichern</string>
@@ -835,6 +836,7 @@
     <string name="share_image_caption">VoLab · Code %1$d von %2$d</string>
     <string name="share_image_subject">Vokabeln für VoLab: %1$s</string>
     <string name="share_image_text">Vokabeln für VoLab: %1$s – %2$s (%3$s).\nSo geht es: Bilder speichern, dann in VoLab „Vokabeln empfangen“ → „Aus Bildern lesen“ und alle Bilder auswählen.</string>
+    <string name="share_image_failed">Die Bilder konnten nicht erstellt werden. Ist der Speicher voll?</string>
     <string name="share_image_chooser">QR-Codes teilen mit …</string>
     <string name="share_receive_images">Aus Bildern lesen</string>
     <string name="share_receive_images_hint">Hast du die Codes als Bilder bekommen, z. B. per E-Mail oder Messenger? Speichere sie und wähle hier alle aus. Sie werden auf dem Gerät gelesen.</string>

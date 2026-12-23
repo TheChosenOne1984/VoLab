@@ -65,6 +65,9 @@ class OnboardingViewModel @Inject constructor(
 
     fun addLearner(name: String?) = viewModelScope.launch {
         if (!name.isNullOrBlank()) library.addLearner(name)
+        // From here on the app is usable: if Android ends it during the optional PIN steps, the next start must not
+        // run the setup again and add the learner a second time (audit L27).
+        settings.setOnboardingDone()
     }
 
     fun finish(onDone: () -> Unit) = viewModelScope.launch {

@@ -112,10 +112,17 @@ class BlitzViewModel @Inject constructor(
     }
 
     private suspend fun countdown() {
-        for (n in 3 downTo 0) {
+        var n = 3
+        while (n >= 0) {
             if (finished) return
             _state.value = _state.value.copy(countdown = n)
             delay(COUNTDOWN_STEP_MS)
+            n--
+            if (_state.value.paused) {
+                // Left the app during the countdown: wait, then count down from the start again (audit L18).
+                while (_state.value.paused && !finished) delay(TICK_MS)
+                n = 3
+            }
         }
         if (finished) return
         startedAt = clock.now()
@@ -170,7 +177,13 @@ class BlitzViewModel @Inject constructor(
     }
 
     fun pause() {
-        if (_state.value.countdown == null && !finished) _state.value = _state.value.copy(paused = true)
+        // Also during the countdown: the countdown waits until play resumes (audit L18).
+        if (!finished) _state.value = _state.value.copy(paused = true)
+    }
+
+    /** Back in the app: a countdown that was stopped by leaving the app goes on by itself. */
+    fun onVisible() {
+        if (_state.value.countdown != null) resume()
     }
 
     fun resume() {

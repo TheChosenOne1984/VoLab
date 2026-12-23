@@ -145,4 +145,18 @@ class ParentHurdleTest : UiTestBase() {
         compose.waitForIdle()
         assertThat(compose.onAllNodesWithText(str(R.string.language_delete_title, "Englisch")).fetchSemanticsNodes()).isEmpty()
     }
+
+    /** Audit L24: a language deleted elsewhere (e.g. by a sync) must not leave an empty page behind. */
+    @Test
+    fun languageDeletedWhileOpen_goesBackToTheList() {
+        launch()
+        clickText("Ella")
+        clickText("Englisch")
+        compose.waitUntilExists("Tiere")
+        runBlocking {
+            val learner = library.observeLearners().first().single().id
+            library.deleteLanguage(library.observeLanguages(learner).first().single().id)
+        }
+        compose.waitUntilExists(str(R.string.language_empty))
+    }
 }

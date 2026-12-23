@@ -20,10 +20,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -101,7 +103,10 @@ fun DuelGame(
                 view.board != null -> MemoryBoard(view, now, onFlip)
                 view.reveal != null -> RevealCard(view.reveal, view.me, peerName)
                 q != null && now < q.startAt -> Countdown(q.startAt - now)
-                q != null -> QuestionArea(view, q, now, clock, peerName, onAnswer, onSpeak)
+                // Scrolls with big fonts or in landscape instead of cutting off the answers (audit M12).
+                q != null -> Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    QuestionArea(view, q, now, clock, peerName, onAnswer, onSpeak)
+                }
                 view.waiting -> Text(stringResource(R.string.duel_wait_for, peerName), style = MaterialTheme.typography.titleLarge)
                 else -> Text(stringResource(R.string.duel_preparing), style = MaterialTheme.typography.titleLarge)
             }

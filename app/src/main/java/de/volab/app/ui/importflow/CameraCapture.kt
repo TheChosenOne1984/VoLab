@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +42,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import de.volab.app.R
 import de.volab.app.privacy.ImageTools
 import de.volab.app.ui.common.BigButton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** CameraX preview + capture. The photo stays in memory only; nothing is written to storage. */
 @Composable
@@ -76,6 +80,7 @@ fun CameraCapture(onPhoto: (Bitmap) -> Unit, onUnavailable: () -> Unit) {
         }
     }
     var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(controller) { controller.bindToLifecycle(lifecycleOwner) }
 
     Box(Modifier.fillMaxSize()) {
@@ -97,10 +102,20 @@ fun CameraCapture(onPhoto: (Bitmap) -> Unit, onUnavailable: () -> Unit) {
                     ContextCompat.getMainExecutor(context),
                     object : ImageCapture.OnImageCapturedCallback() {
                         override fun onCaptureSuccess(image: ImageProxy) {
-                            val bmp = ImageTools.rotate(image.toBitmap(), image.imageInfo.rotationDegrees)
-                            image.close()
-                            busy = false
-                            onPhoto(bmp)
+                            // Shrink first, then rotate, and both off the main thread: a full camera photo is big
+                            // enough to freeze the screen (audit L29).
+                            scope.launch {
+                                val bmp = withContext(Dispatchers.Default) {
+                                    try {
+                                        val small = ImageTools.bound(image.toBitmap(), ImageTools.MAX_WORK_EDGE)
+                                        ImageTools.rotate(small, image.imageInfo.rotationDegrees)
+                                    } finally {
+                                        image.close()
+                                    }
+                                }
+                                busy = false
+                                onPhoto(bmp)
+                            }
                         }
 
                         override fun onError(exception: ImageCaptureException) {
