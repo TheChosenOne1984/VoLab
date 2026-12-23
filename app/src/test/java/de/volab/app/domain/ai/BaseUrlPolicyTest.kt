@@ -20,7 +20,17 @@ class BaseUrlPolicyTest {
             "http://nas.local/v1",
         )
             .forEach { assertThat(BaseUrlPolicy.check(it)).isEqualTo(BaseUrlPolicy.Verdict.OK_LOCAL_HTTP) }
-        listOf("http://example.com/v1", "http://8.8.8.8", "http://172.32.0.1")
+        listOf("http://[::1]:11434/v1", "http://[fd12:3456::1]/v1", "http://[fe80::1]:8080")
+            .forEach { assertThat(BaseUrlPolicy.check(it)).isEqualTo(BaseUrlPolicy.Verdict.OK_LOCAL_HTTP) }
+        // Audit L1: a public name that starts like a local address is not local.
+        listOf(
+            "http://example.com/v1",
+            "http://8.8.8.8",
+            "http://172.32.0.1",
+            "http://192.168.0.1.evil.com/v1",
+            "http://10.0.0.1.example.org",
+            "http://[2001:db8::1]/v1",
+        )
             .forEach { assertThat(BaseUrlPolicy.check(it)).isEqualTo(BaseUrlPolicy.Verdict.HTTP_NOT_LOCAL) }
     }
 

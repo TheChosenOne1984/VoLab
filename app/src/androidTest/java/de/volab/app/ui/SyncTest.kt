@@ -70,7 +70,12 @@ class SyncTest : UiTestBase() {
         compose.onNodeWithTag("sync_open_$id").performScrollTo().performClick()
         compose.waitUntilExists(str(R.string.sync_notice_title))
         compose.onNodeWithTag("sync_new").performScrollTo().performClick()
+        // Plain http in the home network: allowed, with a clear warning under the field (audit S1).
+        compose.onNodeWithTag("sync_url").performTextReplacement("http://192.168.178.20/dav/")
+        compose.onNodeWithTag("sync_url_http_warning", useUnmergedTree = true).assertExists()
+        assertThat(android.security.NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted("192.168.178.20")).isTrue()
         compose.onNodeWithTag("sync_url").performTextReplacement("https://cloud.example/dav/")
+        compose.onNodeWithTag("sync_url_http_warning", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("sync_user").performTextInput("anna")
         compose.onNodeWithTag("sync_password").performTextInput(TestWebDav.PASSWORD)
         compose.onNodeWithTag("sync_connect").performScrollTo().performClick()

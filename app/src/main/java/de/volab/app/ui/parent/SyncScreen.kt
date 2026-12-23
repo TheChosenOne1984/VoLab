@@ -368,7 +368,24 @@ private fun SyncForm(vm: SyncViewModel, withCode: Boolean, learner: LearnerEntit
         onValueChange = { url = it.trim() },
         label = { Text(stringResource(R.string.sync_url)) },
         supportingText = {
-            Text(if (url.length > 8 && !BaseUrlPolicy.isAllowed(url)) syncErrorText("address") else stringResource(R.string.sync_url_hint))
+            Column {
+                Text(
+                    if (url.length > 8 &&
+                        !BaseUrlPolicy.isAllowed(url)
+                    ) {
+                        syncErrorText("address")
+                    } else {
+                        stringResource(R.string.sync_url_hint)
+                    },
+                )
+                if (BaseUrlPolicy.check(url) == BaseUrlPolicy.Verdict.OK_LOCAL_HTTP) {
+                    Text(
+                        stringResource(R.string.sync_url_local_http),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("sync_url_http_warning"),
+                    )
+                }
+            }
         },
         isError = url.length > 8 && !BaseUrlPolicy.isAllowed(url),
         singleLine = true,

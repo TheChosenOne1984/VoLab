@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Plain HTTP is allowed so that Ollama, LM Studio or a WebDAV server at home work over http:// (audit S1).
+  Android cannot limit this to private IP ranges, so the app does it itself: BaseUrlPolicy checks the address as
+  text, CleartextGuard (full flavor) checks the address the connection really goes to. Only system CAs are trusted.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -562,7 +563,11 @@ private fun AdvancedSection(profile: AiProfile, config: ProviderConfig, onSave: 
             isError = !BaseUrlPolicy.isAllowed(url),
             supportingText = {
                 when (verdict) {
-                    BaseUrlPolicy.Verdict.OK_LOCAL_HTTP -> Text(stringResource(R.string.provider_url_local_http))
+                    BaseUrlPolicy.Verdict.OK_LOCAL_HTTP -> Text(
+                        stringResource(R.string.provider_url_local_http),
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.testTag("provider_url_http_warning"),
+                    )
                     BaseUrlPolicy.Verdict.HTTP_NOT_LOCAL -> Text(stringResource(R.string.provider_url_need_https))
                     BaseUrlPolicy.Verdict.INVALID -> Text(stringResource(R.string.provider_url_invalid))
                     else -> Unit

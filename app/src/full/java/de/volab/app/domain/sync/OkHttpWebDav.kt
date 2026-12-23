@@ -1,6 +1,8 @@
 package de.volab.app.domain.sync
 
 import de.volab.app.domain.ai.BaseUrlPolicy
+import de.volab.app.domain.net.CleartextGuard
+import de.volab.app.domain.net.CleartextNotLocalException
 import java.io.ByteArrayInputStream
 import java.io.IOException
 import java.net.URLDecoder
@@ -98,6 +100,8 @@ class OkHttpWebDav internal constructor(
             client.newCall(request).execute().use(handle)
         } catch (e: SyncError) {
             throw e
+        } catch (_: CleartextNotLocalException) {
+            throw SyncError.Address()
         } catch (_: IOException) {
             throw SyncError.Network()
         }
@@ -159,6 +163,7 @@ class OkHttpWebDav internal constructor(
         private fun Element.first(local: String): Element? = getElementsByTagNameNS(DAV, local).item(0) as? Element
 
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
+            .addNetworkInterceptor(CleartextGuard)
             .followRedirects(false)
             .followSslRedirects(false)
             .connectTimeout(15, TimeUnit.SECONDS)

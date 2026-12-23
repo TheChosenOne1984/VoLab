@@ -202,7 +202,7 @@
     <string name="ai_app_installed">Auf diesem Gerät gefunden: %1$s</string>
     <string name="ai_app_none_installed">Keine passende KI-App gefunden. Möglich sind: %1$s.</string>
     <string name="provider_url">Adresse (Base-URL)</string>
-    <string name="provider_url_local_http">Unverschlüsselt – nur im eigenen Heimnetz verwenden.</string>
+    <string name="provider_url_local_http">Achtung, unverschlüsselt: Fotos, Texte und der Schlüssel gehen lesbar durchs Netz. Nur im eigenen Heimnetz verwenden.</string>
     <string name="provider_url_need_https">Bitte https:// verwenden. http:// geht nur im Heimnetz.</string>
     <string name="provider_url_invalid">Keine gültige Adresse.</string>
     <string name="provider_model">Modell</string>
@@ -854,6 +854,7 @@
     <string name="sync_with_code_desc">Wenn kein anderes Gerät zur Hand ist: Anmeldedaten und Wiederherstellungscode eingeben.</string>
     <string name="sync_merge_hint">Die Daten von %1$s auf diesem Gerät und die schon synchronisierten Daten werden zusammengeführt. Gleiche Sprachen, Listen und Wörter werden nicht doppelt angelegt.</string>
     <string name="sync_url">WebDAV-Adresse</string>
+    <string name="sync_url_local_http">Achtung, unverschlüsselt: Benutzername und Passwort gehen lesbar durchs Netz. Die Lerndaten selbst bleiben verschlüsselt. Nur im eigenen Heimnetz verwenden.</string>
     <string name="sync_url_hint">z. B. https://cloud.beispiel.de/remote.php/dav/files/NAME/ (Nextcloud) oder https://webdav.SCHULE.de/Home/ (IServ). VoLab legt darin einen Ordner „VoLab-…“ an.</string>
     <string name="sync_user">Benutzername</string>
     <string name="sync_password">Passwort oder App-Passwort</string>

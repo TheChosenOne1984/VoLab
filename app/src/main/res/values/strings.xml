@@ -205,7 +205,7 @@
     <string name="ai_app_installed">Found on this device: %1$s</string>
     <string name="ai_app_none_installed">No suitable AI app found. Supported: %1$s.</string>
     <string name="provider_url">Address (base URL)</string>
-    <string name="provider_url_local_http">Unencrypted – only use in your own home network.</string>
+    <string name="provider_url_local_http">Warning, unencrypted: photos, text and the key travel readable over the network. Only use in your own home network.</string>
     <string name="provider_url_need_https">Please use https://. http:// only works in your home network.</string>
     <string name="provider_url_invalid">Not a valid address.</string>
     <string name="provider_model">Model</string>
@@ -857,6 +857,7 @@
     <string name="sync_with_code_desc">If no other device is at hand: enter the login and the recovery code.</string>
     <string name="sync_merge_hint">The data of %1$s on this device and the data already synced are merged. Matching languages, lists and words are not added twice.</string>
     <string name="sync_url">WebDAV address</string>
+    <string name="sync_url_local_http">Warning, unencrypted: user name and password travel readable over the network. The learning data itself stays encrypted. Only use in your own home network.</string>
     <string name="sync_url_hint">e.g. https://cloud.example.com/remote.php/dav/files/NAME/ (Nextcloud) or https://webdav.SCHOOL.de/Home/ (IServ). VoLab creates a folder “VoLab-…” in it.</string>
     <string name="sync_user">User name</string>
     <string name="sync_password">Password or app password</string>

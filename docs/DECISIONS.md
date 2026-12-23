@@ -1062,3 +1062,21 @@ freigegeben. Hier steht, was wie behoben wurde und warum.
   kurzen Pause); bei mehr als 20 Sekunden gibt es gleich die Meldung „zu viele Anfragen“.
 - Abbrechen zeigt keinen Fehler mehr (L20); ein laufender Verbindungstest wird beim Wechsel von Dienst, Einstellung
   oder Schlüssel abgebrochen, sein Ergebnis erscheint nicht mehr beim falschen Dienst (L23).
+
+### Paket 2 – Lokale Server über http (S1, L1)
+
+- **Problem:** Ollama, LM Studio und WebDAV im Heimnetz über http:// waren erlaubt und beworben, aber Android blockiert
+  unverschlüsselten Verkehr ohne Freigabe im Manifest. Die Eltern sahen nur „kein Netz“.
+- **Lösung in zwei Stufen:** `network_security_config.xml` erlaubt http für die App (Android kann das nicht auf
+  private IP-Bereiche beschränken). Die Beschränkung macht VoLab selbst:
+  1. `BaseUrlPolicy` prüft die Adresse als Text. Korrigiert (L1): `192.168.0.1.evil.com` galt als lokal, weil
+     Nicht-Zahlen-Teile ignoriert wurden; jetzt müssen alle vier Teile Zahlen sein. Neu: IPv6 `::1`, `fe80::/10`,
+     `fc00::/7`.
+  2. `CleartextGuard` (OkHttp-Netzwerk-Interceptor, KI und WebDAV) prüft beim Verbinden die wirklich verwendete
+     IP-Adresse, also nach DNS. Ist sie nicht privat, wird abgebrochen, bevor etwas gesendet wird. Damit fallen auch
+     Namen wie „nas.local“, die auf einen öffentlichen Server zeigen, und DNS-Rebinding.
+- **Hinweis unter dem Adressfeld** (Kai): Bei http:// steht in Rot, dass Daten unverschlüsselt übertragen werden –
+  bei der KI Fotos, Texte und Schlüssel, bei WebDAV Benutzername und Passwort (die Lerndaten bleiben
+  Ende-zu-Ende-verschlüsselt).
+- Verworfen: http ganz streichen – Ollama und LM Studio bieten von sich aus kein HTTPS, das wäre für Eltern mit
+  eigenem Rechner das Aus der lokalen KI.

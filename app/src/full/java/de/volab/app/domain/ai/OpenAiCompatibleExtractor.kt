@@ -4,6 +4,8 @@ import de.volab.app.BuildConfig
 import de.volab.app.data.settings.AiKeyStore
 import de.volab.app.data.settings.ProviderConfig
 import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.domain.net.CleartextGuard
+import de.volab.app.domain.net.CleartextNotLocalException
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.UnknownHostException
@@ -229,6 +231,8 @@ class OpenAiCompatibleExtractor internal constructor(
     private suspend fun <T> call(request: Request, block: (Response) -> T): T = withContext(Dispatchers.IO) {
         try {
             client.newCall(request).execute().use(block)
+        } catch (e: CleartextNotLocalException) {
+            throw ExtractionError.Other(0)
         } catch (e: UnknownHostException) {
             throw ExtractionError.NoNetwork()
         } catch (e: InterruptedIOException) {
@@ -322,6 +326,7 @@ class OpenAiCompatibleExtractor internal constructor(
 
         fun defaultClient(guard: Interceptor? = null): OkHttpClient = OkHttpClient.Builder()
             .apply { guard?.let(::addInterceptor) }
+            .addNetworkInterceptor(CleartextGuard)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(90, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
