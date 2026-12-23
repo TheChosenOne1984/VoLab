@@ -35,6 +35,18 @@ jobs:
           :app:testFullDebugUnitTest :app:testOfflineDebugUnitTest
           :app:assembleFullDebug :app:assembleOfflineDebug
           :app:assembleFullRelease
+      # ML Kit creates its components by reflection from the manifest. If R8 drops their constructors, text recognition
+      # and the QR scanner break in release builds only (Dec 2026, Pixel 9a). Every registrar must keep its constructor.
+      - name: Release keeps the ML Kit registrars
+        run: |
+          set -euo pipefail
+          MANIFEST=app/build/intermediates/merged_manifests/fullRelease/processFullReleaseManifest/AndroidManifest.xml
+          SEEDS=app/build/outputs/mapping/fullRelease/seeds.txt
+          REGS=$(grep -o 'com\.google\.mlkit[a-zA-Z.]*Registrar' "$MANIFEST" | sort -u)
+          test -n "$REGS"
+          for r in $REGS; do
+            grep -qF "$r: ${r##*.}()" "$SEEDS" || { echo "R8 removed the constructor of $r"; exit 1; }
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: apks

@@ -1201,3 +1201,15 @@ freigegeben. Hier steht, was wie behoben wurde und warum.
   Vokabellisten klein (Tabellenprogramme fragen vor externen Inhalten nach).
 - **L8 – Zeichensatz.** CSV wird weiter nur als UTF-8 gelesen (so schreibt VoLab sie auch). Die Größengrenze aus
   Paket 6 gilt.
+
+## Release-Fehler: ML Kit im verkleinerten Build (Dez. 2026, 1.0.3)
+Auf einem Pixel 9a meldete die lokale Texterkennung „Das Foto konnte nicht gelesen werden“, und der QR-Scanner
+stürzte ab (Vokabeln empfangen, Kind übertragen). Ursache: ML Kit findet seine Komponenten über das Manifest und
+legt sie per Reflection an. R8 hat im Release-Build deren leere Konstruktoren entfernt; Debug-Builds werden nicht
+verkleinert, darum fiel es auf den Testgeräten (Debug) nicht auf. Betroffen waren alle bisherigen Release-Builds
+(Play und GitHub-APKs).
+- **Behebung:** Keep-Regel für alle `com.google.firebase.components.ComponentRegistrar` mit Konstruktor
+  (`proguard-rules.pro`). Geprüft mit dem signierten Release-APK auf dem Emulator: QR-Scanner öffnet, ein Testbild
+  mit vier Wortpaaren wird offline richtig erkannt.
+- **Damit es nicht wiederkommt:** Die CI prüft nach dem Release-Build, dass jeder ML-Kit-Registrar aus dem Manifest
+  in `seeds.txt` mit Konstruktor steht.

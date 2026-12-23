@@ -28,3 +28,7 @@
     public static int d(...);
     public static int i(...);
 }
+
+# ML Kit finds its components through the manifest and creates them by reflection (no-arg constructor). Without this
+# rule R8 removes the constructors: text recognition fails and the QR scanner crashes in release builds only.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { public <init>(); }
