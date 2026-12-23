@@ -28,7 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,8 +57,9 @@ internal fun ScrambleAnswer(card: CardUi, vm: LearnSessionViewModel) {
     }
     val answer = card.item.answer
     val tiles = card.tiles
-    var placed by remember(card.index) { mutableStateOf(listOf<Int>()) }
-    var usedHint by remember(card.index) { mutableStateOf(false) }
+    // Saveable: turning the device keeps the letters already placed (audit L25).
+    var placed by rememberSaveable(card.index) { mutableStateOf(listOf<Int>()) }
+    var usedHint by rememberSaveable(card.index) { mutableStateOf(false) }
     val letterCount = tiles.size
     val slot: Dp = if (letterCount > 12) 30.dp else 40.dp
 

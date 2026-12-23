@@ -1080,3 +1080,25 @@ freigegeben. Hier steht, was wie behoben wurde und warum.
   Ende-zu-Ende-verschlüsselt).
 - Verworfen: http ganz streichen – Ollama und LM Studio bieten von sich aus kein HTTPS, das wäre für Eltern mit
   eigenem Rechner das Aus der lokalen KI.
+
+### Paket 3 – Duell und Teilen
+
+- **Ergebnis und Ansicht vom Host werden geprüft (M1).** Das Spiel-Setup wurde schon geprüft, Spielansicht und Ergebnis
+  nicht: Ein Ergebnis ohne Spieler ließ die App des Gastes abstürzen. `SetupValidator.validResult/validView` verlangen
+  genau zwei Spieler, halten Zahlen und Listen in Grenzen und bereinigen Texte; was nicht darstellbar ist, beendet das
+  Spiel sauber mit „Protokollfehler“.
+- **Kein Speicher-Fluten aus dem WLAN (M2).** Pro Verbindung höchstens 256 wartende Nachrichten, sonst wird getrennt.
+  Wer sich mit einem Host (Duell, Teilen) verbindet, darf nur Nachrichten bis 16 KB schicken – Gäste senden nur kurze
+  Nachrichten. 1 MB gilt weiter in die andere Richtung, also nur von einem Host, den das Kind selbst gewählt hat.
+- **Ergebnis bleibt, wenn die Gegenseite geht (M9).** Punktestand und „Vokabeln speichern“ bleiben stehen, darüber
+  „X hat das Spiel beendet“; Revanche und neues Spiel verschwinden.
+- **Abgebrochene Anfragen (M10).** Bricht der Gast während der Anfrage ab, wird die Verbindung jetzt geschlossen (sie war
+  noch nicht als Spielverbindung gespeichert). Verlässt der Host das Spiel während einer offenen Anfrage, verabschiedet
+  er sich; der Gast sieht „hat das Spiel beendet“ statt endlos zu warten.
+- **Abschied beim Schließen (L14, L15).** Beim Schließen des Bildschirms war die Coroutine zum Senden schon beendet;
+  die Gegenseite wartete bis zu 30 s. Jetzt schickt die Verbindung ein letztes „Tschüss“ aus einem eigenen Scope
+  (höchstens 1 s). Beim Teilen wird ein Empfänger, der ohne Antwort geht, auch nach dem Senden als „gegangen“
+  angezeigt.
+- Zu große Auswahl fürs WLAN wird vorher gemeldet (L16); „zu wenige verschiedene Wörter“ statt eines Start-Knopfs ohne
+  Wirkung (L19); Eingaben überstehen das Drehen (L25); das Display bleibt im Duell und während der QR-Codes an (L26);
+  TalkBack-Texte im Duell übersetzt, die Zahlwörter der Eltern-Hürde in der App-Sprache (L28).

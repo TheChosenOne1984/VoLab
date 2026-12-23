@@ -4,6 +4,7 @@ import de.volab.app.duel.game.DuelAnswerType
 import de.volab.app.duel.game.DuelModeKind
 import de.volab.app.duel.game.DuelOptions
 import de.volab.app.duel.game.DuelPhase
+import de.volab.app.duel.game.DuelResult
 import de.volab.app.duel.game.DuelView
 import de.volab.app.duel.game.DuelVocab
 import de.volab.app.duel.game.GUEST
@@ -16,6 +17,7 @@ import de.volab.app.duel.net.MonoClock
 import de.volab.app.duel.protocol.DuelMessage
 import de.volab.app.duel.protocol.ErrorMsg
 import de.volab.app.duel.protocol.FrameCodec
+import de.volab.app.duel.protocol.GameOver
 import de.volab.app.duel.protocol.GameSetup
 import de.volab.app.duel.protocol.Hello
 import de.volab.app.duel.protocol.JoinAccepted
@@ -339,5 +341,72 @@ class LoopbackDuelTest {
         assertEquals(SessionState.Ended(EndReason.PROTOCOL), g.state.await { it is SessionState.Ended })
         assertEquals(ErrorMsg("setup"), reported.await { it != null })
         assertNull(g.game.value)
+    }
+
+    // --- Audit fixes (M1, M2, M9, M10) ---------------------------------------------------------
+
+    @Test
+    fun aResultWithoutPlayers_endsCleanlyInsteadOfCrashing() = runBlocking<Unit> {
+        val target = rawHost { read, send ->
+            read()
+            read()
+            send(JoinAccepted("t"))
+            send(GameSetup(3, DuelOptions(mode = DuelModeKind.QUICK), vocab, "de", "en"))
+            var m = read()
+            while (m !is Ready) m = read()
+            send(GameOver(3, DuelResult(DuelModeKind.QUICK, winner = null, players = emptyList())))
+        }
+        val g = guest()
+        g.join(target)
+        assertEquals(SessionState.Ended(EndReason.PROTOCOL), g.state.await { it is SessionState.Ended })
+    }
+
+    @Test
+    fun theResultStays_whenTheOtherSideLeavesAfterTheGame() = runBlocking<Unit> {
+        val (h, g) = connected(DuelOptions(mode = DuelModeKind.QUICK, rounds = 1))
+        answerRight(g)
+        g.state.await { it is SessionState.Over }
+        h.leave()
+        val over = g.state.await { (it as? SessionState.Over)?.peerGone == true } as SessionState.Over
+        assertEquals(GUEST, over.result.winner)
+    }
+
+    @Test
+    fun guestCancelsTheRequest_hostIsFreeAgain() = runBlocking<Unit> {
+        val h = host(DuelOptions(mode = DuelModeKind.QUICK, rounds = 1))
+        val g = guest()
+        g.join(advertised())
+        h.state.await { it is SessionState.JoinRequest }
+        g.leave()
+        h.state.await { it == SessionState.Waiting }
+    }
+
+    @Test
+    fun hostLeavesDuringTheRequest_guestIsTold() = runBlocking<Unit> {
+        val h = host(DuelOptions(mode = DuelModeKind.QUICK, rounds = 1))
+        val g = guest()
+        g.join(advertised())
+        h.state.await { it is SessionState.JoinRequest }
+        h.leave()
+        assertEquals(SessionState.Ended(EndReason.PEER_LEFT), g.state.await { it is SessionState.Ended })
+    }
+
+    @Test
+    fun aHugeFrameBeforeAcceptance_isTurnedAway() = runBlocking<Unit> {
+        val h = host(DuelOptions(mode = DuelModeKind.QUICK, rounds = 1))
+        val target = advertised()
+        val closed = kotlinx.coroutines.withContext(Dispatchers.IO) {
+            Socket(target.address, target.port).use { s ->
+                s.soTimeout = 5_000
+                val out = DataOutputStream(s.getOutputStream())
+                out.writeInt(Protocol.MAX_PEER_FRAME_BYTES + 1)
+                out.flush()
+                val input = DataInputStream(BufferedInputStream(s.getInputStream()))
+                runCatching { FrameCodec.read(input) } // the host's hello
+                runCatching { while (true) FrameCodec.read(input) }.isFailure
+            }
+        }
+        assertTrue(closed)
+        assertEquals(SessionState.Waiting, h.state.value)
     }
 }

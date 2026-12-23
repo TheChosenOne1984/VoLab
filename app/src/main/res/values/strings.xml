@@ -627,6 +627,7 @@
     <string name="duel_setup_all_lists">All lists</string>
     <string name="duel_setup_cap">How many words?</string>
     <string name="duel_setup_cap_all">All</string>
+    <string name="duel_setup_too_few_distinct">Many of these words are duplicates. Without them fewer than %1$d are left – choose more lists.</string>
     <string name="duel_setup_min_words">At least %1$d words needed.</string>
     <string name="duel_setup_mode">Game</string>
     <string name="duel_setup_options">Settings</string>
@@ -671,6 +672,8 @@
     <string name="duel_leave_title">Quit the game?</string>
     <string name="duel_leave_text">The game then also ends for the other device.</string>
     <string name="duel_end_self">You quit the game.</string>
+    <string name="duel_a11y_score">Score: you %1$d, %2$s %3$d</string>
+    <string name="duel_a11y_rope_middle">The rope is in the middle.</string>
     <string name="duel_end_peer_left">%1$s quit the game.</string>
     <string name="duel_end_lost">The connection was lost.</string>
     <string name="duel_end_version">The app versions do not match. Please update VoLab on both devices.</string>
@@ -772,6 +775,7 @@
     <string name="share_send_notes">Include notes</string>
     <string name="share_send_notes_hint">Notes are often personal. That is why they stay off until you switch them on.</string>
     <string name="share_send_nothing">These lists have no words yet.</string>
+    <string name="share_send_too_big_wifi">This selection is too big for Wi-Fi (probably because of long notes). Choose fewer lists or leave out the notes.</string>
     <string name="share_send_too_many">That is too many words at once (2000 at most). Choose fewer lists.</string>
     <string name="share_send_qr">Show QR code</string>
     <string name="share_qr_too_many">Too many words for QR codes. Choose fewer lists or send over the Wi-Fi.</string>
@@ -907,6 +911,14 @@
     <string name="sync_err_found_webdav">There is no WebDAV storage at this address, but VoLab found one nearby. Tap a suggestion, then tap “Connect”:</string>
     <string name="sync_use_address">Use %1$s</string>
     <string name="sync_err_busy">Learning was going on. The next sync catches up.</string>
+    <plurals name="duel_a11y_rope_mine">
+        <item quantity="one">The rope is %d step on your side.</item>
+        <item quantity="other">The rope is %d steps on your side.</item>
+    </plurals>
+    <plurals name="duel_a11y_rope_theirs">
+        <item quantity="one">The rope is %d step on the other side.</item>
+        <item quantity="other">The rope is %d steps on the other side.</item>
+    </plurals>
     <plurals name="suggest_blocked">
         <item quantity="one">%d suggestion was removed by the word filter.</item>
         <item quantity="other">%d suggestions were removed by the word filter.</item>

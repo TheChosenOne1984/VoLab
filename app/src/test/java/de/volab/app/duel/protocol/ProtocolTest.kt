@@ -160,4 +160,42 @@ class ProtocolTest {
         assertEquals("?", SetupValidator.deviceName("\u0007"))
         assertTrue(SetupValidator.deviceName("Tab\tA7").none { it.isISOControl() })
     }
+
+    @Test
+    fun resultFromTheHostIsCheckedBeforeShowing() {
+        val ok = DuelResult(DuelModeKind.QUICK, 1, listOf(PlayerStats(correct = 2, missed = listOf(0, 7, -1)), PlayerStats(score = 3)))
+        val clean = SetupValidator.validResult(ok, vocabSize = 2)!!
+        assertEquals(listOf(0), clean.players[0].missed)
+        assertNull(SetupValidator.validResult(ok.copy(players = emptyList()), 2))
+        assertNull(SetupValidator.validResult(ok.copy(players = ok.players + PlayerStats()), 2))
+        assertNull(SetupValidator.validResult(ok.copy(winner = 5), 2))
+    }
+
+    @Test
+    fun viewFromTheHostIsKeptInBounds() {
+        val v = DuelView(
+            DuelModeKind.TUG,
+            me = 1,
+            scores = listOf(1),
+            rope = 99,
+            ropeSteps = 0,
+            question = QuestionView(1, "Hund\u0000", "de", "en", choices = List(20) { "c$it" }, startAt = 0),
+        )
+        val clean = SetupValidator.validView(v)!!
+        assertEquals(listOf(1, 0), clean.scores)
+        assertEquals(1, clean.ropeSteps)
+        assertEquals(1, clean.rope)
+        assertEquals("Hund", clean.question!!.prompt)
+        assertEquals(6, clean.question!!.choices!!.size)
+        assertNull(SetupValidator.validView(v.copy(me = 3)))
+    }
+
+    @Test
+    fun peerFramesHaveASmallerLimit() {
+        val bytes = ByteArrayOutputStream().also { DataOutputStream(it).writeInt(Protocol.MAX_PEER_FRAME_BYTES + 1) }.toByteArray()
+        val e = runCatching {
+            FrameCodec.read(DataInputStream(ByteArrayInputStream(bytes)), Protocol.MAX_PEER_FRAME_BYTES)
+        }.exceptionOrNull()
+        assertTrue(e is ProtocolException)
+    }
 }

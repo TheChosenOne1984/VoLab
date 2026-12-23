@@ -91,7 +91,7 @@ class ShareSender(
                     } catch (e: IOException) {
                         return@launch
                     }
-                    scope.launch { handshake(DuelConnection(socket, scope, timing)) }
+                    scope.launch { handshake(DuelConnection(socket, scope, timing, Protocol.MAX_PEER_FRAME_BYTES)) }
                 }
             } catch (e: DiscoveryException) {
                 problem.value = if (e.error == DiscoveryError.PERMISSION) Problem.PERMISSION else Problem.NETWORK
@@ -127,7 +127,18 @@ class ShareSender(
         scope.launch {
             c.ended.await()
             connections.remove(id)
-            receivers.update { list -> list.map { if (it.id == id && it.status == Status.WAITING) it.copy(status = Status.GONE) else it } }
+            // Ended without thanks (left, or the app closed): gone, also when the words were already sent (audit L15).
+            receivers.update { list ->
+                list.map {
+                    if (it.id == id &&
+                        (it.status == Status.WAITING || it.status == Status.SENT)
+                    ) {
+                        it.copy(status = Status.GONE)
+                    } else {
+                        it
+                    }
+                }
+            }
         }
     }
 

@@ -28,7 +28,8 @@ sealed interface SessionState {
     /** Times in [view] are in this device's [DuelSession.clock]. */
     data class Playing(val view: DuelView) : SessionState
 
-    data class Over(val result: DuelResult) : SessionState
+    /** [peerGone]: the other side left after the game; the result (and saving the words) stays (audit M9). */
+    data class Over(val result: DuelResult, val peerGone: Boolean = false) : SessionState
 
     data class Ended(val reason: EndReason) : SessionState
 }

@@ -36,10 +36,12 @@ import java.io.Closeable
 import java.io.IOException
 import java.util.UUID
 import kotlin.random.Random
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -47,6 +49,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -137,7 +140,7 @@ class DuelHostSession(
                 } catch (e: IOException) {
                     return@launch
                 }
-                scope.launch { handshake(DuelConnection(socket, scope, timing)) }
+                scope.launch { handshake(DuelConnection(socket, scope, timing, Protocol.MAX_PEER_FRAME_BYTES)) }
             }
         }
     }
@@ -177,9 +180,15 @@ class DuelHostSession(
         val decision = CompletableDeferred<Boolean>()
         pendingDecision = decision
         state.value = SessionState.JoinRequest(who)
-        val accepted = select {
-            decision.onAwait { it }
-            c.ended.onAwait { null }
+        val accepted: Boolean? = try {
+            select<Boolean?> {
+                decision.onAwait { it }
+                c.ended.onAwait { null }
+            }
+        } catch (e: CancellationException) {
+            // The host left while the request was open: tell the guest instead of leaving it waiting (audit M10).
+            withContext(NonCancellable) { withTimeoutOrNull(DuelConnection.LEAVE_TIMEOUT_MS) { c.leave() } ?: c.close(ConnectionEnd.LEFT) }
+            throw e
         }
         pendingDecision = null
         when (accepted) {
@@ -381,7 +390,8 @@ class DuelHostSession(
         gameJob?.cancel()
         pendingDecision?.cancel()
         reconnectUntil.value = null
-        state.value = SessionState.Ended(reason)
+        val over = state.value as? SessionState.Over
+        state.value = if (over != null && reason != EndReason.SELF_LEFT) over.copy(peerGone = true) else SessionState.Ended(reason)
         closeSockets()
     }
 

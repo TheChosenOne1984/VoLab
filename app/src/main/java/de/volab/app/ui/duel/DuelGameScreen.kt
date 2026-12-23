@@ -38,11 +38,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -80,6 +82,8 @@ fun DuelGame(
     onFlip: (Int) -> Unit,
     onSpeak: (text: String, locale: String) -> Unit,
 ) {
+    // Nobody touches the screen while waiting for the other player or listening (audit L26).
+    de.volab.app.ui.learn.KeepScreenOn(true)
     var now by remember { mutableLongStateOf(clock.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -109,11 +113,12 @@ fun DuelGame(
 private fun ScoreHeader(view: DuelView, me: Peer, peer: Peer?) {
     val mine = view.scores.getOrElse(view.me) { 0 }
     val theirs = view.scores.getOrElse(1 - view.me) { 0 }
+    val scoreText = stringResource(R.string.duel_a11y_score, mine, peer?.deviceName.orEmpty(), theirs)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         PlayerBadge(me.deviceName, me.avatarId, stringResource(R.string.duel_you), active = view.turn == view.me, color = MineColor)
         Text(
             if (view.mode == DuelModeKind.COOP) "" else "$mine : $theirs",
-            Modifier.weight(1f).semantics { contentDescription = "score $mine $theirs" },
+            Modifier.weight(1f).semantics { contentDescription = scoreText },
             style = MaterialTheme.typography.displaySmall,
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Bold,
@@ -197,7 +202,12 @@ private fun Rope(view: DuelView) {
     val steps = view.ropeSteps ?: 1
     val towardsMe = (view.rope ?: 0) * if (view.me == HOST) -1 else 1
     val fraction by animateFloatAsState((0.5f - towardsMe / (2f * steps)).coerceIn(0f, 1f), label = "rope")
-    BoxWithConstraints(Modifier.fillMaxWidth().height(40.dp).semantics { contentDescription = "rope $towardsMe" }) {
+    val ropeText = when {
+        towardsMe > 0 -> pluralStringResource(R.plurals.duel_a11y_rope_mine, towardsMe, towardsMe)
+        towardsMe < 0 -> pluralStringResource(R.plurals.duel_a11y_rope_theirs, -towardsMe, -towardsMe)
+        else -> stringResource(R.string.duel_a11y_rope_middle)
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth().height(40.dp).semantics { contentDescription = ropeText }) {
         Box(Modifier.align(Alignment.CenterStart).fillMaxWidth().height(8.dp).background(Color(0xFFB08968), RoundedCornerShape(4.dp)))
         Box(Modifier.align(Alignment.CenterStart).size(8.dp, 40.dp).background(MineColor))
         Box(Modifier.align(Alignment.CenterEnd).size(8.dp, 40.dp).background(TheirsColor))
@@ -236,8 +246,8 @@ private fun QuestionArea(
     LaunchedEffect(q.id) { onSpeak(q.prompt, q.promptLocale) }
     val watching = view.turn != null && view.turn != view.me
     val locked = (view.lockedUntil ?: 0) > now
-    var tried by remember(q.id) { mutableStateOf(setOf<String>()) }
-    var text by remember(q.id) { mutableStateOf("") }
+    var tried by rememberSaveable(q.id) { mutableStateOf(setOf<String>()) }
+    var text by rememberSaveable(q.id) { mutableStateOf("") }
 
     fun submit(answer: String) {
         if (answer.isBlank()) return

@@ -37,7 +37,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The guest side: connects to a host in the local network, waits for the host's OK, then shows what the host sends
- * and sends answers back. Everything it gets is validated ([SetupValidator]); the words stay in memory only, unless
+ * and sends answers back. Setup, views and result are validated ([SetupValidator]); the words stay in memory only, unless
  * the user saves them after the game.
  */
 class DuelGuestSession(
@@ -61,6 +61,9 @@ class DuelGuestSession(
 
     private var host: DuelHost? = null
     private var conn: DuelConnection? = null
+
+    /** The connection while the join request is open (before [attach]); leaving must close it too (audit M10). */
+    private var pending: DuelConnection? = null
     private var token: String? = null
     private var gameId = -1
     private var ended = false
@@ -81,7 +84,11 @@ class DuelGuestSession(
             } catch (e: IOException) {
                 return@launch finish(EndReason.NETWORK)
             }
-            when (val reply = handshake(c, null)) {
+            pending = c
+            val reply = handshake(c, null)
+            pending = null
+            if (ended) return@launch c.close(ConnectionEnd.LEFT)
+            when (reply) {
                 is JoinAccepted -> {
                     token = reply.resumeToken
                     state.value = SessionState.Preparing
@@ -99,8 +106,18 @@ class DuelGuestSession(
                 }
                 else -> {
                     val versionMismatch = reply is Hello
+                    // No reply: the connection ended. A goodbye from the host means it left, not that the network broke.
+                    val hostLeft = reply == null && c.ended.await() == ConnectionEnd.LEFT
                     c.close(ConnectionEnd.LEFT)
-                    if (!ended) finish(if (versionMismatch) EndReason.VERSION else EndReason.LOST)
+                    if (!ended) {
+                        finish(
+                            when {
+                                versionMismatch -> EndReason.VERSION
+                                hostLeft -> EndReason.PEER_LEFT
+                                else -> EndReason.LOST
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -154,11 +171,24 @@ class DuelGuestSession(
                 c.send(Ready(gameId))
             }
             // Views and results of another (older) game, or before the setup, are dropped.
-            is ViewUpdate -> if (m.gameId == gameId && state.value !is SessionState.Over) state.value = SessionState.Playing(m.view)
-            is GameOver -> if (m.gameId == gameId) state.value = SessionState.Over(m.result)
+            is ViewUpdate -> if (m.gameId == gameId && state.value !is SessionState.Over) {
+                val view = SetupValidator.validView(m.view) ?: return protocolError(c)
+                state.value = SessionState.Playing(view)
+            }
+            is GameOver -> if (m.gameId == gameId) {
+                val result = SetupValidator.validResult(m.result, game.value?.vocab?.size ?: 0) ?: return protocolError(c)
+                state.value = SessionState.Over(result)
+            }
             is ErrorMsg -> finish(EndReason.PROTOCOL)
             else -> Unit
         }
+    }
+
+    /** The host sent something that cannot be shown: end cleanly instead of crashing (audit M1). */
+    private suspend fun protocolError(c: DuelConnection) {
+        c.send(ErrorMsg("data"))
+        c.leave()
+        finish(EndReason.PROTOCOL)
     }
 
     private fun onConnectionEnd(end: ConnectionEnd) {
@@ -215,6 +245,7 @@ class DuelGuestSession(
     override fun leave() {
         scope.launch {
             ended = true
+            pending?.leave()
             conn?.leave()
             finish(EndReason.SELF_LEFT)
         }
@@ -223,7 +254,8 @@ class DuelGuestSession(
     private fun finish(reason: EndReason) {
         ended = true
         reconnectUntil.value = null
-        state.value = SessionState.Ended(reason)
+        val over = state.value as? SessionState.Over
+        state.value = if (over != null && reason != EndReason.SELF_LEFT) over.copy(peerGone = true) else SessionState.Ended(reason)
         conn?.close(ConnectionEnd.LEFT)
         conn = null
     }

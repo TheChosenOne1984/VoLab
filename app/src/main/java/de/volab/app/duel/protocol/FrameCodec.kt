@@ -33,9 +33,9 @@ object FrameCodec {
     }
 
     /** Blocks until a whole frame is read. Throws [EOFException] when the peer closed the connection. */
-    fun read(input: DataInputStream): DuelMessage {
+    fun read(input: DataInputStream, maxBytes: Int = Protocol.MAX_FRAME_BYTES): DuelMessage {
         val size = input.readInt()
-        if (size <= 0 || size > Protocol.MAX_FRAME_BYTES) throw ProtocolException("bad frame size $size")
+        if (size <= 0 || size > maxBytes) throw ProtocolException("bad frame size $size")
         val bytes = ByteArray(size)
         input.readFully(bytes)
         return decode(bytes)

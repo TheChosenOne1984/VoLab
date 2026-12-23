@@ -19,7 +19,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -142,7 +141,8 @@ private fun NumberCheckDialog(next: () -> Int, onPassed: () -> Unit, onDismiss: 
     var number by remember { mutableIntStateOf(next()) }
     var answer by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
-    val language = LocalConfiguration.current.locales[0].language
+    // The language the app shows (resolved resources), not the first system locale: they can differ (audit L28).
+    val language = java.util.Locale.forLanguageTag(stringResource(R.string.app_language_tag)).language
     val submit = {
         if (answer.filter { it.isDigit() }.toIntOrNull() == number) {
             onPassed()

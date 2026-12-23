@@ -109,6 +109,21 @@ class LoopbackShareTest {
     }
 
     @Test
+    fun receiverScreenClosedAfterReceiving_isNotLeftAsSent() = runBlocking<Unit> {
+        val sender = ShareSender(scope, Peer("Lehrer", 4), "1.0", discovery, pkg, timing)
+        sender.start()
+        val receiverScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val a = ShareReceiver(receiverScope, Peer("A", 1), "1.0", timing = timing)
+        a.join(hosts.await { it.isNotEmpty() }.first())
+        sender.receivers.await { it.size == 1 }
+        sender.sendAll()
+        a.state.await { it is ShareReceiver.State.Received }
+        sender.receivers.await { l -> l.single().status == ShareSender.Status.SENT }
+        receiverScope.cancel() // the screen is closed without saving (audit L15)
+        sender.receivers.await { l -> l.single().status == ShareSender.Status.GONE }
+    }
+
+    @Test
     fun senderLeavingIsReported() = runBlocking<Unit> {
         val sender = ShareSender(scope, Peer("Lehrer", 4), "1.0", discovery, pkg, timing)
         sender.start()

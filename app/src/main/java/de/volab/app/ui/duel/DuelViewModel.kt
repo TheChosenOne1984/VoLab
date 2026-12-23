@@ -60,7 +60,11 @@ data class DuelSetupUi(
     val options: DuelOptions = DuelOptions(),
     /** Words available with the current choice (before the cap). */
     val available: Int = 0,
+    /** The choice for which starting failed because too few different words were left (duplicates removed). */
+    val tooFewDistinctFor: Any? = null,
 ) {
+    val choiceKey: Any get() = Triple(languageId, batchIds, cap)
+    val tooFewDistinct: Boolean get() = tooFewDistinctFor == choiceKey
     val wordCount: Int get() = cap?.let { minOf(it, available) } ?: available
     val canStart: Boolean get() = languageId != null && wordCount >= DuelContent.MIN_WORDS
 }
@@ -205,7 +209,11 @@ class DuelViewModel @Inject constructor(
 
     /** Announces the game in the Wi-Fi (or starts the next one with the connected guest). */
     fun createGame() = viewModelScope.launch {
-        val game = buildGame() ?: return@launch
+        val game = buildGame() ?: run {
+            // Enough words, but not enough different ones once duplicates are removed (audit L19).
+            setup.value = setup.value.let { it.copy(tooFewDistinctFor = it.choiceKey) }
+            return@launch
+        }
         settings.setDuelOptions(setup.value.options)
         val current = session.value
         if (newGameWithPeer.value && current is DuelHostSession && current.state.value is SessionState.Over) {

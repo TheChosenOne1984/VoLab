@@ -12,6 +12,9 @@ import de.volab.app.R
 import de.volab.app.data.db.BatchWithCount
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.duel.android.DuelEnvironment
+import de.volab.app.duel.protocol.FrameCodec
+import de.volab.app.duel.protocol.Protocol
+import de.volab.app.duel.protocol.ShareData
 import de.volab.app.duel.session.Peer
 import de.volab.app.share.QrImages
 import de.volab.app.share.QrTransfer
@@ -38,7 +41,8 @@ import kotlinx.coroutines.withContext
 enum class SendStep { CHOOSE, QR, WIFI }
 
 /** What the current choice would send. [qrCodes] 0 = too much for QR codes. */
-data class SendSummary(val words: Int, val lists: Int, val qrCodes: Int, val tooMany: Boolean) {
+/** [tooBigForWifi]: fits the word limit but not one Wi-Fi message (very long notes; audit L16). */
+data class SendSummary(val words: Int, val lists: Int, val qrCodes: Int, val tooMany: Boolean, val tooBigForWifi: Boolean = false) {
     val canSend: Boolean get() = words > 0 && !tooMany
 }
 
@@ -76,7 +80,13 @@ class ShareSendViewModel @Inject constructor(
             when {
                 pkg == null -> SendSummary(0, 0, 0, false)
                 pkg.wordCount > SharePackage.MAX_WORDS -> SendSummary(pkg.wordCount, pkg.lists.size, 0, true)
-                else -> SendSummary(pkg.wordCount, pkg.lists.size, QrTransfer.partsNeeded(pkg), false)
+                else -> SendSummary(
+                    pkg.wordCount,
+                    pkg.lists.size,
+                    QrTransfer.partsNeeded(pkg),
+                    false,
+                    tooBigForWifi = FrameCodec.encode(ShareData(pkg)).size > Protocol.MAX_FRAME_BYTES,
+                )
             }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)

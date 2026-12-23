@@ -808,6 +808,8 @@ STRINGS = [
     ("duel_setup_all_lists", "Alle Listen", "All lists"),
     ("duel_setup_cap", "Wie viele Wörter?", "How many words?"),
     ("duel_setup_cap_all", "Alle", "All"),
+    ("duel_setup_too_few_distinct", "Viele dieser Wörter sind doppelt. Ohne Doppelte bleiben weniger als %1$d – wähle mehr Listen.",
+     "Many of these words are duplicates. Without them fewer than %1$d are left – choose more lists."),
     ("duel_setup_min_words", "Mindestens %1$d Wörter nötig.", "At least %1$d words needed."),
     ("duel_setup_mode", "Spielart", "Game"),
     ("duel_setup_options", "Einstellungen", "Settings"),
@@ -856,6 +858,8 @@ STRINGS = [
     ("duel_leave_title", "Spiel beenden?", "Quit the game?"),
     ("duel_leave_text", "Das Spiel endet dann auch für das andere Gerät.", "The game then also ends for the other device."),
     ("duel_end_self", "Du hast das Spiel beendet.", "You quit the game."),
+    ("duel_a11y_score", "Spielstand: du %1$d, %2$s %3$d", "Score: you %1$d, %2$s %3$d"),
+    ("duel_a11y_rope_middle", "Das Seil ist in der Mitte.", "The rope is in the middle."),
     ("duel_end_peer_left", "%1$s hat das Spiel beendet.", "%1$s quit the game."),
     ("duel_end_lost", "Die Verbindung ist abgebrochen.", "The connection was lost."),
     ("duel_end_version", "Die App-Versionen passen nicht zusammen. Bitte VoLab auf beiden Geräten aktualisieren.",
@@ -970,6 +974,8 @@ STRINGS = [
     ("share_send_notes_hint", "Notizen sind oft persönlich. Darum sind sie aus, bis du sie anschaltest.",
      "Notes are often personal. That is why they stay off until you switch them on."),
     ("share_send_nothing", "In diesen Listen sind noch keine Wörter.", "These lists have no words yet."),
+    ("share_send_too_big_wifi", "Diese Auswahl ist zu groß für das WLAN (wohl wegen langer Notizen). Wähle weniger Listen oder lass die Notizen weg.",
+     "This selection is too big for Wi-Fi (probably because of long notes). Choose fewer lists or leave out the notes."),
     ("share_send_too_many", "Das sind zu viele Wörter auf einmal (höchstens 2000). Wähle weniger Listen.",
      "That is too many words at once (2000 at most). Choose fewer lists."),
     ("share_send_qr", "QR-Code zeigen", "Show QR code"),
@@ -1149,6 +1155,10 @@ STRINGS = [
 ]
 
 PLURALS = [
+    ("duel_a11y_rope_mine", {"one": "Das Seil ist %d Schritt auf deiner Seite.", "other": "Das Seil ist %d Schritte auf deiner Seite."},
+     {"one": "The rope is %d step on your side.", "other": "The rope is %d steps on your side."}),
+    ("duel_a11y_rope_theirs", {"one": "Das Seil ist %d Schritt auf der anderen Seite.", "other": "Das Seil ist %d Schritte auf der anderen Seite."},
+     {"one": "The rope is %d step on the other side.", "other": "The rope is %d steps on the other side."}),
     ("suggest_blocked", {"one": "%d Vorschlag wurde vom Wortfilter aussortiert.", "other": "%d Vorschläge wurden vom Wortfilter aussortiert."},
      {"one": "%d suggestion was removed by the word filter.", "other": "%d suggestions were removed by the word filter."}),
     ("sticker_goal_rounds", {"one": "Schaffe deine erste Runde.", "other": "Schaffe %d Runden."}, {"one": "Finish your first round.", "other": "Finish %d rounds."}),

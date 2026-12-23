@@ -179,7 +179,7 @@ private fun SendChoose(viewModel: ShareSendViewModel) {
                     onClick = {
                         if (localNetworkGranted(context)) viewModel.startWifi() else launcher.launch(LOCAL_NETWORK_PERMISSION)
                     },
-                    enabled = s.canSend,
+                    enabled = s.canSend && !s.tooBigForWifi,
                     modifier = Modifier.fillMaxWidth().heightIn(min = KidTouchTarget),
                 ) {
                     Icon(Icons.Filled.Wifi, contentDescription = null)
@@ -187,6 +187,9 @@ private fun SendChoose(viewModel: ShareSendViewModel) {
                     Text(stringResource(R.string.share_send_wifi))
                 }
                 Text(stringResource(R.string.share_send_wifi_hint), style = MaterialTheme.typography.bodyMedium)
+                if (s.canSend && s.tooBigForWifi) {
+                    Text(stringResource(R.string.share_send_too_big_wifi), color = MaterialTheme.colorScheme.error)
+                }
                 if (denied) {
                     Text(stringResource(R.string.duel_permission_denied), color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = {
@@ -261,6 +264,8 @@ fun QrCodeImage(bitmap: ImageBitmap, description: String, modifier: Modifier = M
 private fun SendQr(viewModel: ShareSendViewModel) {
     val codes by viewModel.qrCodes.collectAsStateWithLifecycle()
     if (codes.isEmpty()) return
+    // The other device needs time to scan every code: the display must not go dark meanwhile (audit L26).
+    de.volab.app.ui.learn.KeepScreenOn(true)
     var index by rememberSaveable { mutableIntStateOf(0) }
     var auto by rememberSaveable { mutableStateOf(codes.size > 1) }
     LaunchedEffect(auto, index, codes) {

@@ -25,6 +25,16 @@ object Protocol {
     /** Largest frame accepted (a game with 2,000 words fits easily). */
     const val MAX_FRAME_BYTES = 1_000_000
 
+    /**
+     * Largest frame a host (duel host, share sender) accepts from a device that connected to it (audit M2). Guests
+     * and receivers only send short messages (hello, answers, flips, thanks), so anyone in the Wi-Fi gets at most
+     * this much in before being turned away.
+     */
+    const val MAX_PEER_FRAME_BYTES = 16_000
+
+    /** Messages waiting to be handled per connection; more means the other side floods: the connection ends. */
+    const val MAX_QUEUED = 256
+
     const val MAX_VOCAB = 2_000
     const val MAX_TEXT = 200
     const val MAX_DEVICE_NAME = 40

@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -99,7 +100,7 @@ fun DuelSessionScreen(viewModel: DuelViewModel) {
                     onFlip = viewModel::flip,
                     onSpeak = viewModel::speakIfOn,
                 )
-                is SessionState.Over -> DuelResultView(viewModel, s, st.result, me, peer)
+                is SessionState.Over -> DuelResultView(viewModel, s, st.result, me, peer, st.peerGone)
                 is SessionState.Ended -> Ended(st.reason, peer, viewModel::close)
             }
             reconnectUntil?.let { until -> ReconnectOverlay(s, until, peer, viewModel) }
@@ -208,7 +209,7 @@ private fun ReconnectOverlay(session: DuelSession, until: Long, peer: Peer?, vie
 }
 
 @Composable
-private fun DuelResultView(viewModel: DuelViewModel, session: DuelSession, result: DuelResult, me: Peer, peer: Peer?) {
+private fun DuelResultView(viewModel: DuelViewModel, session: DuelSession, result: DuelResult, me: Peer, peer: Peer?, peerGone: Boolean) {
     val mine = if (session.isHost) HOST else GUEST
     val game by session.game.collectAsStateWithLifecycle()
     val peerName = peer?.deviceName.orEmpty()
@@ -260,15 +261,24 @@ private fun DuelResultView(viewModel: DuelViewModel, session: DuelSession, resul
                 )
             }
         }
-        if (session.isHost) {
+        if (peerGone) {
+            item {
+                Text(
+                    stringResource(R.string.duel_end_peer_left, peerName),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.testTag("duel_peer_gone"),
+                )
+            }
+        }
+        if (session.isHost && !peerGone) {
             item { BigButton(stringResource(R.string.duel_rematch), onClick = viewModel::rematch, modifier = Modifier.fillMaxWidth()) }
             item {
                 OutlinedButton(onClick = viewModel::newGame, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.duel_new_game))
                 }
             }
-        } else {
-            item { Text(stringResource(R.string.duel_result_guest_wait, peerName), textAlign = TextAlign.Center) }
+        } else if (!session.isHost) {
+            if (!peerGone) item { Text(stringResource(R.string.duel_result_guest_wait, peerName), textAlign = TextAlign.Center) }
             if (saved == null) {
                 item {
                     BigButton(stringResource(R.string.duel_save_words), onClick = { saving = true }, modifier = Modifier.fillMaxWidth())

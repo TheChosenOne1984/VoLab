@@ -4,6 +4,7 @@ import de.volab.app.duel.protocol.DuelMessage
 import de.volab.app.duel.protocol.FrameCodec
 import de.volab.app.duel.protocol.Heartbeat
 import de.volab.app.duel.protocol.Leave
+import de.volab.app.duel.protocol.Protocol
 import de.volab.app.duel.protocol.ProtocolException
 import java.io.BufferedInputStream
 import java.io.BufferedOutputStream
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Timings of the duel connection; tests use shorter ones. */
 data class DuelTiming(
@@ -46,8 +48,15 @@ enum class ConnectionEnd { LEFT, LOST, PROTOCOL }
  * and a watchdog that ends the connection when nothing arrived for [DuelTiming.timeoutMs]. Messages (without
  * heartbeats) arrive in [incoming]; [ended] completes once with the reason. Payloads are never logged.
  */
-class DuelConnection(private val socket: Socket, parent: CoroutineScope, private val timing: DuelTiming) {
-    val incoming = Channel<DuelMessage>(Channel.UNLIMITED)
+class DuelConnection(
+    private val socket: Socket,
+    parent: CoroutineScope,
+    private val timing: DuelTiming,
+    /** [Protocol.MAX_PEER_FRAME_BYTES] on the accepting side: the device that connected only sends short messages. */
+    private val maxFrameBytes: Int = Protocol.MAX_FRAME_BYTES,
+) {
+    /** Bounded (audit M2): a peer that floods is disconnected instead of filling the memory. */
+    val incoming = Channel<DuelMessage>(Protocol.MAX_QUEUED)
     val ended = CompletableDeferred<ConnectionEnd>()
 
     private val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[Job]) + Dispatchers.IO)
@@ -60,8 +69,8 @@ class DuelConnection(private val socket: Socket, parent: CoroutineScope, private
     val remoteAddress get() = socket.inetAddress
 
     init {
-        // Ending the parent (screen closed) closes the socket, which also ends the blocking read.
-        scope.coroutineContext[Job]?.invokeOnCompletion { close(ConnectionEnd.LEFT) }
+        // Ending the parent (screen closed) says goodbye and closes the socket, which also ends the blocking read.
+        scope.coroutineContext[Job]?.invokeOnCompletion { goodbyeAndClose() }
         socket.tcpNoDelay = true
         scope.launch { readLoop() }
         scope.launch {
@@ -80,7 +89,7 @@ class DuelConnection(private val socket: Socket, parent: CoroutineScope, private
         val input = DataInputStream(BufferedInputStream(socket.getInputStream()))
         try {
             while (true) {
-                val message = FrameCodec.read(input)
+                val message = FrameCodec.read(input, maxFrameBytes)
                 lastSeen = System.nanoTime()
                 when (message) {
                     Heartbeat -> Unit
@@ -88,7 +97,10 @@ class DuelConnection(private val socket: Socket, parent: CoroutineScope, private
                         close(ConnectionEnd.LEFT)
                         return
                     }
-                    else -> incoming.trySend(message)
+                    else -> if (incoming.trySend(message).isFailure) {
+                        close(ConnectionEnd.PROTOCOL)
+                        return
+                    }
                 }
             }
         } catch (e: ProtocolException) {
@@ -112,6 +124,20 @@ class DuelConnection(private val socket: Socket, parent: CoroutineScope, private
         }
     }
 
+    /**
+     * The screen (and with it every coroutine of the session) is gone: a last [Leave] from a scope of its own, so the
+     * other side knows at once instead of waiting for the reconnect grace period (audit L14).
+     */
+    private fun goodbyeAndClose() {
+        if (ended.isCompleted) return
+        GOODBYE.launch {
+            withTimeoutOrNull(LEAVE_TIMEOUT_MS) {
+                runCatching { sendLock.withLock { FrameCodec.write(output, Leave) } }
+            }
+            close(ConnectionEnd.LEFT)
+        }
+    }
+
     /** Says goodbye to the other side, then closes. */
     suspend fun leave() {
         send(Leave)
@@ -127,4 +153,11 @@ class DuelConnection(private val socket: Socket, parent: CoroutineScope, private
 
     /** Test hook: the network vanishes (no goodbye). */
     internal fun dropForTest() = runCatching { socket.close() }
+
+    companion object {
+        /** How long a goodbye may take before the socket is closed anyway. */
+        const val LEAVE_TIMEOUT_MS = 1_000L
+
+        private val GOODBYE = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    }
 }
