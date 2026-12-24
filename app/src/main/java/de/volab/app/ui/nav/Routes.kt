@@ -81,6 +81,9 @@ object ParentDataRoute
 object ParentAboutRoute
 
 @Serializable
+object ParentManualRoute
+
+@Serializable
 object ParentSecurityRoute
 
 const val NO_ID = -1L

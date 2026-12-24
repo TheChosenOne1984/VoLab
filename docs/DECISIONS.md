@@ -1213,3 +1213,18 @@ verkleinert, darum fiel es auf den Testgeräten (Debug) nicht auf. Betroffen war
   mit vier Wortpaaren wird offline richtig erkannt.
 - **Damit es nicht wiederkommt:** Die CI prüft nach dem Release-Build, dass jeder ML-Kit-Registrar aus dem Manifest
   in `seeds.txt` mit Konstruktor steht.
+
+## Anleitung im Elternbereich (Dez. 2026)
+Kai wollte eine vollständige Hilfe für Eltern, die keine Technik-Erfahrung haben, als letzten Eintrag im Elternbereich.
+- **In der App, ohne Internet**, Deutsch und Englisch wie alle Texte (`manual_*` in `tools/strings_src.py`). Eltern
+  werden mit „Sie“ angesprochen (die Kinder-Oberfläche bleibt beim „du“). Keine Fachwörter; wo sie nötig sind
+  (API-Schlüssel, WLAN, WebDAV), erklärt ein Halbsatz sie.
+- **Kapitel zum Aufklappen**, immer nur eines offen: So bleibt die Seite kurz, und man findet das Thema über die
+  Überschriften. Jedes Kapitel beginnt mit dem Zweck, dann folgen Schritte („So geht's“).
+- **Passend zur Variante:** Ohne Sync fehlt das Sync-Kapitel, ohne Duell das Duell-Kapitel; in der Offline-Variante
+  erklärt das KI-Kapitel nur den Weg über eine KI-App (dort gibt es keinen API-Schlüssel).
+- **Fragen für Erwachsene** hat ein eigenes Kapitel (Kai): wann PIN, Fingerabdruck oder Zahl abgefragt werden und
+  warum – Kinder sollen allein lernen können, ohne versehentlich Daten zu senden, Geld auszugeben, zu löschen oder
+  die App zu verlassen; Letzteres verlangt auch Google Play für Kinder-Apps.
+- **Bezeichnungen stimmen mit der App überein:** Beim Schreiben wurde jede Bezeichnung in Anführungszeichen gegen die
+  echten App-Texte geprüft.

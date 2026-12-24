@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
@@ -30,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import de.volab.app.R
 import de.volab.app.ui.common.VoTopBar
 
-enum class ParentSection { LEARNERS, AI, PRIVACY, LEARNING, LANGUAGE, DATA, SECURITY, ABOUT }
+enum class ParentSection { LEARNERS, AI, PRIVACY, LEARNING, LANGUAGE, DATA, SECURITY, ABOUT, MANUAL }
 
 @Composable
 fun ParentHomeScreen(onClose: () -> Unit, onSection: (ParentSection) -> Unit) {
@@ -53,6 +54,11 @@ fun ParentHomeScreen(onClose: () -> Unit, onSection: (ParentSection) -> Unit) {
             item { Entry(Icons.Filled.Storage, R.string.parent_data, R.string.parent_data_sub) { onSection(ParentSection.DATA) } }
             item { Entry(Icons.Filled.Lock, R.string.parent_security, R.string.parent_security_sub) { onSection(ParentSection.SECURITY) } }
             item { Entry(Icons.Filled.Info, R.string.parent_about, R.string.parent_about_sub) { onSection(ParentSection.ABOUT) } }
+            item {
+                Entry(Icons.AutoMirrored.Filled.MenuBook, R.string.parent_manual, R.string.parent_manual_sub) {
+                    onSection(ParentSection.MANUAL)
+                }
+            }
         }
     }
 }
