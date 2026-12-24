@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Card
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,13 +33,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.volab.app.Features
 import de.volab.app.R
 import de.volab.app.ui.common.VoTopBar
 
 /** One chapter of the manual: a title and plain text (paragraphs separated by blank lines, "•" for lists). */
-data class ManualChapter(val key: String, @param:StringRes val title: Int, @param:StringRes val body: List<Int>)
+data class ManualChapter(
+    val key: String,
+    @param:StringRes val title: Int,
+    @param:StringRes val body: List<Int>,
+    /** Question and answer string pairs, shown with the question in bold. */
+    val faq: List<Pair<Int, Int>> = emptyList(),
+)
 
 /**
  * The manual's chapters for this build. Chapters about features that are not built in (online AI, sync, duel, Wi-Fi
@@ -83,7 +91,20 @@ object Manual {
         add(ManualChapter("protect", R.string.manual_protect_title, listOf(R.string.manual_protect_text)))
         add(ManualChapter("data", R.string.manual_data_title, listOf(R.string.manual_data_text)))
         add(ManualChapter("privacy", R.string.manual_privacy_title, listOf(R.string.manual_privacy_text)))
-        add(ManualChapter("faq", R.string.manual_faq_title, listOf(R.string.manual_faq_text)))
+        add(
+            ManualChapter(
+                "faq",
+                R.string.manual_faq_title,
+                emptyList(),
+                listOf(
+                    R.string.manual_faq_q1 to R.string.manual_faq_a1,
+                    R.string.manual_faq_q2 to R.string.manual_faq_a2,
+                    R.string.manual_faq_q3 to R.string.manual_faq_a3,
+                    R.string.manual_faq_q4 to R.string.manual_faq_a4,
+                    R.string.manual_faq_q5 to R.string.manual_faq_a5,
+                ),
+            ),
+        )
     }
 }
 
@@ -139,6 +160,18 @@ private fun Chapter(number: Int, chapter: ManualChapter, expanded: Boolean, onTo
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 chapter.body.forEach { Text(stringResource(it), style = MaterialTheme.typography.bodyLarge) }
+                chapter.faq.forEachIndexed { i, (question, answer) ->
+                    if (i > 0) HorizontalDivider()
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            stringResource(question),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.semantics { heading() },
+                        )
+                        Text(stringResource(answer), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
             }
         }
     }

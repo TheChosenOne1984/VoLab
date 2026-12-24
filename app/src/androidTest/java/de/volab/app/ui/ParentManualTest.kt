@@ -2,6 +2,8 @@ package de.volab.app.ui
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -55,6 +57,13 @@ class ParentManualTest : UiTestBase() {
         compose.onNodeWithTag("manual_protect").performClick()
         compose.waitUntilExists(str(R.string.manual_protect_text))
         assertThat(compose.onAllNodesWithTag("manual_checks_text").fetchSemanticsNodes()).isEmpty()
+
+        // FAQ: every question is its own heading, its answer below.
+        compose.onNodeWithTag("manual_list").performScrollToNode(hasTestTag("manual_faq"))
+        compose.onNodeWithTag("manual_faq").performClick()
+        compose.onNodeWithTag("manual_list").performScrollToNode(hasText(str(R.string.manual_faq_q5)))
+        compose.onNode(hasText(str(R.string.manual_faq_q5)) and isHeading()).assertIsDisplayed()
+        compose.waitUntilExists(str(R.string.manual_faq_a5))
     }
 
     @Test
