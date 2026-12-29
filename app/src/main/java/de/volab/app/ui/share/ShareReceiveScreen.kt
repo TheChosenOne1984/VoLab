@@ -195,6 +195,9 @@ private fun ReceiveScan(viewModel: ShareReceiveViewModel) {
 private fun ReceiveWifiList(viewModel: ShareReceiveViewModel) {
     val browse by viewModel.browse.collectAsStateWithLifecycle()
     val showHint = elapsedAtLeast(viewModel.clock, browse.since, ISOLATION_HINT_MS) && browse.hosts.isEmpty()
+    // Like the duel search: no frozen app, no stale list after the screen was off.
+    de.volab.app.ui.learn.KeepScreenOn(true)
+    de.volab.app.ui.learn.OnReturnToForeground { viewModel.startBrowse() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -228,6 +231,7 @@ private fun ReceiveWifiList(viewModel: ShareReceiveViewModel) {
 
 @Composable
 private fun ReceiveWifiWait(viewModel: ShareReceiveViewModel) {
+    de.volab.app.ui.learn.KeepScreenOn(true)
     val state by viewModel.waiting.collectAsStateWithLifecycle()
     val sender by viewModel.sender.collectAsStateWithLifecycle()
     Column(

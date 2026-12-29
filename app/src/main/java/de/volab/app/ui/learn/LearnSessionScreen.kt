@@ -530,12 +530,52 @@ internal fun SummaryContent(s: SessionUi.Summary, onRepeat: () -> Unit, onDone: 
     }
 }
 
-/** Keeps the display on while [enabled] and this composable is shown. Uses View.keepScreenOn: no permission needed. */
+/**
+ * Keeps the display on while [enabled] and this composable is shown. Uses View.keepScreenOn: no permission needed.
+ * Counted, so nested screens (the duel game inside the duel session) do not switch each other's hold off.
+ */
 @Composable
 internal fun KeepScreenOn(enabled: Boolean) {
     val view = androidx.compose.ui.platform.LocalView.current
     androidx.compose.runtime.DisposableEffect(view, enabled) {
-        view.keepScreenOn = enabled
-        onDispose { view.keepScreenOn = false }
+        if (enabled) ScreenOnHolds.acquire(view)
+        onDispose { if (enabled) ScreenOnHolds.release(view) }
+    }
+}
+
+/** Open holds per window view (main thread only). */
+private object ScreenOnHolds {
+    private val counts = java.util.WeakHashMap<android.view.View, Int>()
+
+    fun acquire(view: android.view.View) {
+        counts[view] = (counts[view] ?: 0) + 1
+        view.keepScreenOn = true
+    }
+
+    fun release(view: android.view.View) {
+        val left = (counts[view] ?: 1) - 1
+        if (left > 0) {
+            counts[view] = left
+        } else {
+            counts.remove(view)
+            view.keepScreenOn = false
+        }
+    }
+}
+
+/**
+ * Runs [action] when the app comes back to the foreground after it was in the background (screen off, other app).
+ * Meanwhile the system may have frozen the app (Samsung freezes it about a minute after the screen goes off) and
+ * discovery results are stale: searches restart with this.
+ */
+@Composable
+internal fun OnReturnToForeground(action: () -> Unit) {
+    var stopped by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_STOP) { stopped = true }
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_START) {
+        if (stopped) {
+            stopped = false
+            action()
+        }
     }
 }

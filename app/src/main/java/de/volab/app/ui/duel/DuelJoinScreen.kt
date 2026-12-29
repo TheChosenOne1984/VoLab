@@ -69,6 +69,9 @@ fun IsolationHint() {
 fun DuelJoinScreen(viewModel: DuelViewModel) {
     val browse by viewModel.browse.collectAsStateWithLifecycle()
     val showHint = elapsedAtLeast(viewModel.clock, browse.since, DuelViewModel.ISOLATION_HINT_MS) && browse.hosts.isEmpty()
+    // A frozen app sees no new games, and games that ended meanwhile would stay in the list (Kai, Dez. 2026).
+    de.volab.app.ui.learn.KeepScreenOn(true)
+    de.volab.app.ui.learn.OnReturnToForeground { viewModel.startBrowsing() }
     Scaffold(topBar = { VoTopBar(title = stringResource(R.string.duel_join), onBack = { viewModel.back() }) }) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),

@@ -35,6 +35,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -103,6 +104,8 @@ class DuelTest : UiTestBase() {
         scrollClick(str(R.string.duel_setup_start))
         compose.waitUntilExists(str(R.string.duel_waiting_guest))
         compose.waitUntilExists(str(R.string.duel_waiting_name, TestDuel.DEVICE_NAME))
+        // Waiting must not let the display go dark: the system would freeze the app (Kai, Dez. 2026).
+        assertTrue(screenKeptOn())
 
         val guest = DuelGuestSession(other, Peer("Gast-Tablet", 3), "test", clock)
         guest.join(runBlocking { withTimeout(5_000) { TestDuel.hosts.first { it.isNotEmpty() } }.first() })
@@ -116,6 +119,8 @@ class DuelTest : UiTestBase() {
             compose.waitUntil(10_000) { compose.onAllNodes(hasText(str(R.string.duel_fb_correct))).fetchSemanticsNodes().isNotEmpty() }
         }
         compose.waitUntilExists(str(R.string.duel_result_won))
+        // The game screen is gone, the result (waiting for a rematch) still keeps the display on.
+        assertTrue(screenKeptOn())
         val guestResult = runBlocking { withTimeout(5_000) { guest.state.first { it is SessionState.Over } } } as SessionState.Over
         assertEquals(0, guestResult.result.winner)
         assertEquals(5, guestResult.result.players[0].score)
@@ -129,6 +134,7 @@ class DuelTest : UiTestBase() {
         runBlocking { withTimeout(5_000) { guest.state.first { it is SessionState.Ended } } }
         compose.waitUntilExists(str(R.string.duel_history))
         compose.waitUntilExists(str(R.string.duel_history_line, str(R.string.duel_mode_quick), "Gast-Tablet"))
+        assertFalse(screenKeptOn())
     }
 
     @Test
@@ -138,6 +144,8 @@ class DuelTest : UiTestBase() {
         host.start(DuelGame(DuelOptions(mode = DuelModeKind.QUICK, rounds = 2), spanish, "de", "es"))
         openLobby()
         clickText(str(R.string.duel_join))
+        compose.waitUntilExists("Host-Handy")
+        assertTrue(screenKeptOn())
         clickText("Host-Handy")
         compose.waitUntilExists(str(R.string.duel_asking, "Host-Handy"))
         runBlocking { withTimeout(5_000) { host.state.first { it is SessionState.JoinRequest } } }

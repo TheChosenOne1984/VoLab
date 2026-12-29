@@ -316,6 +316,8 @@ private fun SendQr(viewModel: ShareSendViewModel) {
 
 @Composable
 private fun SendWifi(viewModel: ShareSendViewModel) {
+    // Children join one after another; a frozen sender could not answer them.
+    de.volab.app.ui.learn.KeepScreenOn(true)
     val receivers by viewModel.receivers.collectAsStateWithLifecycle()
     val problem by viewModel.problem.collectAsStateWithLifecycle()
     val waiting = receivers.count { it.status == ShareSender.Status.WAITING }

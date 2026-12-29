@@ -1257,3 +1257,22 @@ Kai: Ein Kind soll eine seiner Auszeichnungen als Abzeichen auf seinen Avatar se
 - **Tests:** MigrationTest 4→5, BackupRoundTripTest, SyncEngineTest (Setzen und Abnehmen), ProtocolTest (alte Hello ohne
   Abzeichen, unbekannter Name), LoopbackDuelTest (Gast sieht das Abzeichen des Hosts), GamesTest (Auswählen, gesperrter
   Sticker, Anzeige am Avatar, Abnehmen).
+
+## Duell: Spiel nicht gefunden, wenn der Bildschirm ausgeht (Dez. 2026)
+
+Kai: Ein Galaxy S25 findet immer mal wieder kein Spiel oder wird nicht gefunden. Test mit Pixel 10 Pro und S25 im
+selben WLAN: Mit eingeschalteten Bildschirmen wurde das Spiel in 15 von 15 Runden gefunden (beide Richtungen, meist in
+1–3 s). Die Logs zeigten die Ursache: Beide Geräte haben 30 s Bildschirm-Zeitsperre, und VoLab ließ den Bildschirm nur
+im laufenden Spiel an. Etwa eine Minute nach dem Ausgehen friert Samsungs „Freecess“ die App ein (`FZ … reason: LEV`,
+beim Einschalten `UFZ … TopApp-ScreenOn`). Das System kündigt das Spiel weiter an, aber die eingefrorene App nimmt
+niemanden an („Die Verbindung ist abgebrochen.“); eine suchende, eingefrorene App bekommt keine neuen Spiele mit und
+zeigt danach veraltete Einträge.
+
+- **Bildschirm an**, solange Kinder aufeinander warten: Duell (Warten auf Mitspieler, Beitrittsanfrage, Frage an den
+  Gastgeber, Ergebnis mit Revanche) und Suche; beim Teilen im WLAN Senden, Suche und Warten. View.keepScreenOn, keine
+  Berechtigung. Gezählt, damit der Spielbildschirm beim Verlassen den Halt des umgebenden Bildschirms nicht aufhebt.
+- **Suche neu starten**, wenn die App aus dem Hintergrund zurückkommt (Taste, anderes Programm): alte Einträge weg,
+  neue Spiele werden gefunden.
+- Nicht gemacht: eine Ausnahme von der Akku-Optimierung (bräuchte eine Berechtigung und Einstellungen beim Nutzer) und
+  ein Vordergrund-Dienst (zu viel für das Warten auf einen Mitspieler).
+- Test: DuelTest prüft, dass der Bildschirm beim Warten, in der Suche und im Ergebnis an bleibt und danach wieder frei ist.

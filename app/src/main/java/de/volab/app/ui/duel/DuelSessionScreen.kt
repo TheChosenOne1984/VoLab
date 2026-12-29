@@ -71,6 +71,9 @@ fun DuelSessionScreen(viewModel: DuelViewModel) {
     val me = Peer(viewModel.deviceName, learner?.avatar ?: 0, Sticker.fromName(learner?.badge))
     var confirmLeave by remember { mutableStateOf(false) }
     val inGame = state is SessionState.Playing || state is SessionState.Preparing
+    // Waiting for a player, for the host's answer, for a rematch: if the display goes dark, the system freezes the
+    // app after a while (Samsung after about a minute) and the other device can no longer reach it (Kai, Dez. 2026).
+    de.volab.app.ui.learn.KeepScreenOn(true)
     BackHandler { if (inGame) confirmLeave = true else viewModel.close() }
 
     Scaffold(
