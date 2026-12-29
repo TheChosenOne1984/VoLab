@@ -15,6 +15,7 @@ import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.settings.DuelHistoryEntry
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.domain.LanguageSupport
+import de.volab.app.domain.game.Sticker
 import de.volab.app.duel.DuelContent
 import de.volab.app.duel.android.DuelEnvironment
 import de.volab.app.duel.game.DuelOptions
@@ -230,7 +231,7 @@ class DuelViewModel @Inject constructor(
             val learner = learner.value ?: return
             val host = DuelHostSession(
                 viewModelScope,
-                Peer(env.deviceName(), learner.avatar),
+                Peer(env.deviceName(), learner.avatar, Sticker.fromName(learner.badge)),
                 env.appVersion,
                 env.discovery,
                 env.clock,
@@ -273,7 +274,14 @@ class DuelViewModel @Inject constructor(
         val learner = learner.value ?: return
         stopBrowsing()
         val guest =
-            DuelGuestSession(viewModelScope, Peer(env.deviceName(), learner.avatar), env.appVersion, env.clock, env.connector, env.timing)
+            DuelGuestSession(
+                viewModelScope,
+                Peer(env.deviceName(), learner.avatar, Sticker.fromName(learner.badge)),
+                env.appVersion,
+                env.clock,
+                env.connector,
+                env.timing,
+            )
         session.value = guest
         guest.join(host)
         screen.value = DuelScreen.SESSION

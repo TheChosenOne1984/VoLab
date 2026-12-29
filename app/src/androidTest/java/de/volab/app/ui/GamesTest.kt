@@ -1,9 +1,12 @@
 package de.volab.app.ui
 
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.volab.app.R
 import de.volab.app.data.db.Direction
@@ -126,6 +129,42 @@ class GamesTest : UiTestBase() {
         compose.waitUntilExists(str(R.string.garden_title))
         compose.waitUntilExists(str(R.string.garden_stage_flower))
         compose.waitUntilExists("Katze")
+    }
+
+    /** Kai, Dez. 2026: a sticker the child has can be worn on the avatar; locked ones cannot. */
+    @Test
+    fun stickerAlbum_wearAStickerOnTheAvatar_andTakeItOff() {
+        val learner = seed(AnswerType.FLASHCARD, "Hund" to "dog")
+        runBlocking {
+            val id = reviews.startSession(learner, AnswerType.TYPED.name, 1_000)
+            reviews.finishSession(id, learner, AnswerType.TYPED.name, 1_000, 2_000, 3, 1)
+        }
+        launch()
+        clickText("Ella")
+        compose.clickByDescription(str(R.string.stickers_open))
+        compose.waitUntilExists(str(R.string.sticker_wear_hint))
+
+        // Locked: nothing happens.
+        compose.onNodeWithTag("sticker_${Sticker.STARS_25.name}").performScrollTo().performClick()
+        assertThat(exists(str(R.string.sticker_wear_question))).isFalse()
+
+        compose.onNodeWithTag("sticker_${Sticker.FIRST_ROUND.name}").performScrollTo().performClick()
+        compose.waitUntilExists(str(R.string.sticker_wear_question))
+        compose.onNodeWithTag("sticker_wear_confirm").performClick()
+        compose.waitUntilExists(str(R.string.sticker_worn))
+        assertThat(runBlocking { library.getLearner(learner)!!.badge }).isEqualTo(Sticker.FIRST_ROUND.name)
+
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("avatar_badge_${Sticker.FIRST_ROUND.name}").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        compose.clickByDescription(str(R.string.stickers_open))
+        compose.onNodeWithTag("sticker_${Sticker.FIRST_ROUND.name}").performScrollTo().performClick()
+        compose.waitUntilExists(str(R.string.sticker_worn_text))
+        compose.onNodeWithTag("sticker_wear_confirm").performClick()
+        compose.waitUntil(5_000) { !exists(str(R.string.sticker_worn)) }
+        assertThat(runBlocking { library.getLearner(learner)!!.badge }).isNull()
     }
 
     @Test

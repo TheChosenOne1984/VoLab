@@ -1,5 +1,6 @@
 package de.volab.app.duel.session
 
+import de.volab.app.domain.game.Sticker
 import de.volab.app.duel.game.DuelAnswerType
 import de.volab.app.duel.game.DuelModeKind
 import de.volab.app.duel.game.DuelOptions
@@ -109,7 +110,7 @@ class LoopbackDuelTest {
     }
 
     private fun host(options: DuelOptions) =
-        DuelHostSession(hostScope, Peer("Tablet", 7), "1.0", discovery, clock, timing, Random(5)).also {
+        DuelHostSession(hostScope, Peer("Tablet", 7, Sticker.STARS_25), "1.0", discovery, clock, timing, Random(5)).also {
             it.start(DuelGame(options, vocab, "de", "en"))
         }
 
@@ -163,13 +164,13 @@ class LoopbackDuelTest {
         h1.leave()
         h1.state.await { it is SessionState.Ended }
         val (_, g2) = connected(DuelOptions(mode = DuelModeKind.QUICK, rounds = 1))
-        assertEquals(Peer("Tablet", 7), g2.peer.await { it?.avatarId == 7 })
+        assertEquals(Peer("Tablet", 7, Sticker.STARS_25), g2.peer.await { it?.avatarId == 7 })
     }
 
     @Test
     fun wholeQuickDuelOverLoopback() = runBlocking<Unit> {
         val (h, g) = connected(DuelOptions(mode = DuelModeKind.QUICK, rounds = 1, answerType = DuelAnswerType.CHOICE))
-        assertEquals(Peer("Tablet", 7), g.peer.await { it?.avatarId == 7 })
+        assertEquals(Peer("Tablet", 7, Sticker.STARS_25), g.peer.await { it?.avatarId == 7 })
         // Announcement stops once the guest is accepted.
         discovery.hosts.await { it.isEmpty() }
         assertEquals(vocab, g.game.await { it != null }!!.vocab)

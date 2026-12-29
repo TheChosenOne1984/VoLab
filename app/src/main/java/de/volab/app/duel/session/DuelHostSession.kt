@@ -1,5 +1,6 @@
 package de.volab.app.duel.session
 
+import de.volab.app.domain.game.Sticker
 import de.volab.app.duel.game.DuelContext
 import de.volab.app.duel.game.DuelMode
 import de.volab.app.duel.game.DuelView
@@ -153,7 +154,7 @@ class DuelHostSession(
     }
 
     private suspend fun handshake(c: DuelConnection) {
-        c.send(Hello(Protocol.VERSION, appVersion, me.deviceName, me.avatarId))
+        c.send(Hello(Protocol.VERSION, appVersion, me.deviceName, me.avatarId, me.badge?.name))
         val hello = withTimeoutOrNull(timing.handshakeMs) { c.incoming.receiveCatching().getOrNull() } as? Hello
         if (hello == null) return c.close(ConnectionEnd.PROTOCOL)
         if (hello.proto != Protocol.VERSION) {
@@ -163,7 +164,7 @@ class DuelHostSession(
         val join = withTimeoutOrNull(timing.handshakeMs) { c.incoming.receiveCatching().getOrNull() } as? JoinRequest
             ?: return c.close(ConnectionEnd.PROTOCOL)
         if (ended) return c.close(ConnectionEnd.LEFT)
-        val who = Peer(SetupValidator.deviceName(hello.deviceName), hello.avatarId)
+        val who = Peer(SetupValidator.deviceName(hello.deviceName), hello.avatarId, Sticker.fromName(hello.badge))
         if (join.resumeToken != null) {
             if (join.resumeToken == token && reconnectUntil.value != null && who.deviceName == peer.value?.deviceName) {
                 resume(c)

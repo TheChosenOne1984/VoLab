@@ -1,5 +1,6 @@
 package de.volab.app.duel.session
 
+import de.volab.app.domain.game.Sticker
 import de.volab.app.duel.game.DuelOptions
 import de.volab.app.duel.game.DuelResult
 import de.volab.app.duel.game.DuelView
@@ -7,8 +8,11 @@ import de.volab.app.duel.game.DuelVocab
 import de.volab.app.duel.net.MonoClock
 import kotlinx.coroutines.flow.StateFlow
 
-/** The other player as shown in the UI: device name and avatar, nothing else (no accounts, no free text). */
-data class Peer(val deviceName: String, val avatarId: Int)
+/**
+ * The other player as shown in the UI: device name, avatar and the sticker worn on it, nothing else (no accounts, no
+ * free text).
+ */
+data class Peer(val deviceName: String, val avatarId: Int, val badge: Sticker? = null)
 
 /** A game prepared by the host: word texts and options only (no database ids, no learning state). */
 data class DuelGame(val options: DuelOptions, val vocab: List<DuelVocab>, val sourceLocale: String, val targetLocale: String)

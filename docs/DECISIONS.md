@@ -1228,3 +1228,32 @@ Kai wollte eine vollständige Hilfe für Eltern, die keine Technik-Erfahrung hab
   die App zu verlassen; Letzteres verlangt auch Google Play für Kinder-Apps.
 - **Bezeichnungen stimmen mit der App überein:** Beim Schreiben wurde jede Bezeichnung in Anführungszeichen gegen die
   echten App-Texte geprüft.
+
+## Sticker als Abzeichen auf dem Avatar (Dez. 2026)
+
+Kai: Ein Kind soll eine seiner Auszeichnungen als Abzeichen auf seinen Avatar setzen können, auch im Duell sichtbar.
+
+- **Bedienung:** Im Sticker-Album auf einen eigenen Sticker tippen → Dialog mit Vorschau des Avatars → „Auf meinen
+  Avatar“ bzw. „Vom Avatar nehmen“. Gesperrte Sticker lassen sich nicht antippen. Immer nur ein Abzeichen. Keine Frage
+  für Erwachsene: Es verlässt nichts das Gerät (außer im Duell, s. u.) und kostet nichts.
+- **Anzeige:** Kleiner Kreis unten rechts am Avatar (40 % der Avatargröße, weißer Ring, Farbe und Symbol des Stickers),
+  überall, wo der Avatar des Kindes erscheint. Rein dekorativ wie der Avatar selbst (keine Ansage für Bildschirmleser);
+  im Album sagt die Zelle „Auf deinem Avatar“.
+- **Speicher:** Neue Spalte `learner.badge` (Name des Stickers, NULL = keins), Datenbank-Version 5, MIGRATION_4_5 fügt nur
+  die Spalte hinzu. Gespeichert wird der Name, nicht die Position im Enum, damit neue Sticker die Zuordnung nicht verschieben.
+- **Sicherung und Sync:** Das Abzeichen reist mit (optionales Feld `badge`, ältere Versionen ignorieren es, kein
+  Schema-Wechsel). Im Sync wird auch „kein Abzeichen“ übertragen, damit das Abnehmen ankommt. Ein Name, den diese
+  Version nicht kennt (von einer neueren VoLab), wird unverändert gespeichert und nur nicht gezeichnet – würde er
+  verworfen, schickte der Sync die Änderung zurück und überschriebe die Wahl auf dem neueren Gerät.
+- **Duell und Teilen im WLAN:** `Hello` hat das optionale Feld `badge` (nur der Sticker-Name, kein Text, nichts
+  Persönliches). Ältere Versionen senden und lesen es nicht, daher keine Protokollversion. Empfangene Namen werden nur
+  angezeigt, wenn diese Version den Sticker kennt.
+- **Nicht mehr erreicht:** Sticker für Blumen können verschwinden, wenn Wörter gelöscht werden. Öffnet das Kind das
+  Album und das getragene Abzeichen ist nicht mehr erreicht, wird es abgenommen.
+- **Bekannte Kleinigkeit:** Beim allerersten Sync nach dem Update meldet ein Gerät „kein Abzeichen“ mit der Zeit seiner
+  letzten Änderung am Kind. Hat ein anderes Gerät früher ein Abzeichen gesetzt, aber dieses Gerät das Kind danach
+  geändert (z. B. umbenannt), gewinnt „kein Abzeichen“. Sehr selten und mit einem Tippen behoben; dafür bleibt der
+  Sync ohne Sonderfall.
+- **Tests:** MigrationTest 4→5, BackupRoundTripTest, SyncEngineTest (Setzen und Abnehmen), ProtocolTest (alte Hello ohne
+  Abzeichen, unbekannter Name), LoopbackDuelTest (Gast sieht das Abzeichen des Hosts), GamesTest (Auswählen, gesperrter
+  Sticker, Anzeige am Avatar, Abnehmen).

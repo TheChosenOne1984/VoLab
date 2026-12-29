@@ -120,7 +120,7 @@ private fun ScoreHeader(view: DuelView, me: Peer, peer: Peer?) {
     val theirs = view.scores.getOrElse(1 - view.me) { 0 }
     val scoreText = stringResource(R.string.duel_a11y_score, mine, peer?.deviceName.orEmpty(), theirs)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        PlayerBadge(me.deviceName, me.avatarId, stringResource(R.string.duel_you), active = view.turn == view.me, color = MineColor)
+        PlayerBadge(me, stringResource(R.string.duel_you), active = view.turn == view.me, color = MineColor)
         Text(
             if (view.mode == DuelModeKind.COOP) "" else "$mine : $theirs",
             Modifier.weight(1f).semantics { contentDescription = scoreText },
@@ -129,8 +129,7 @@ private fun ScoreHeader(view: DuelView, me: Peer, peer: Peer?) {
             fontWeight = FontWeight.Bold,
         )
         PlayerBadge(
-            peer?.deviceName.orEmpty(),
-            peer?.avatarId ?: 0,
+            peer ?: Peer("", 0),
             peer?.deviceName.orEmpty(),
             active = view.turn == 1 - view.me,
             color = TheirsColor,
@@ -139,14 +138,14 @@ private fun ScoreHeader(view: DuelView, me: Peer, peer: Peer?) {
 }
 
 @Composable
-private fun PlayerBadge(name: String, avatar: Int, label: String, active: Boolean, color: Color) {
+private fun PlayerBadge(player: Peer, label: String, active: Boolean, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.size(width = 96.dp, height = 88.dp)) {
         Box(
             Modifier
                 .size(60.dp)
                 .background(if (active) color else Color.Transparent, CircleShape)
                 .padding(4.dp),
-        ) { Avatar(name, avatar, size = 52.dp) }
+        ) { Avatar(player.deviceName, player.avatarId, size = 52.dp, badge = player.badge) }
         Text(
             label,
             maxLines = 1,

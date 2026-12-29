@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.volab.app.R
 import de.volab.app.data.settings.DuelHistoryEntry
 import de.volab.app.data.settings.DuelOutcome
+import de.volab.app.domain.game.Sticker
 import de.volab.app.ui.common.Avatar
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.ConfirmDialog
@@ -119,7 +120,7 @@ private fun DuelLobby(viewModel: DuelViewModel, onClose: () -> Unit) {
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    learner?.let { Avatar(it.name, it.avatar, size = 56.dp) }
+                    learner?.let { Avatar(it.name, it.avatar, size = 56.dp, badge = Sticker.fromName(it.badge)) }
                     Spacer(Modifier.width(16.dp))
                     Text(stringResource(R.string.duel_lobby_intro), style = MaterialTheme.typography.titleMedium)
                 }

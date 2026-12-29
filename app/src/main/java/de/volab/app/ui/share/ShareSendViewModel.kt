@@ -11,6 +11,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import de.volab.app.R
 import de.volab.app.data.db.BatchWithCount
 import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.domain.game.Sticker
 import de.volab.app.duel.android.DuelEnvironment
 import de.volab.app.duel.protocol.FrameCodec
 import de.volab.app.duel.protocol.Protocol
@@ -154,7 +155,14 @@ class ShareSendViewModel @Inject constructor(
         val pkg = buildPackage()?.takeIf { it.wordCount <= SharePackage.MAX_WORDS } ?: return@launch
         stopWifi()
         val s =
-            ShareSender(viewModelScope, Peer(env.deviceName(), learner.value?.avatar ?: 0), env.appVersion, env.discovery, pkg, env.timing)
+            ShareSender(
+                viewModelScope,
+                Peer(env.deviceName(), learner.value?.avatar ?: 0, Sticker.fromName(learner.value?.badge)),
+                env.appVersion,
+                env.discovery,
+                pkg,
+                env.timing,
+            )
         sender = s
         launch { s.receivers.collect { receivers.value = it } }
         launch { s.problem.collect { problem.value = it } }

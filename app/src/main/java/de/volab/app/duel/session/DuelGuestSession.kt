@@ -1,5 +1,6 @@
 package de.volab.app.duel.session
 
+import de.volab.app.domain.game.Sticker
 import de.volab.app.duel.net.ConnectionEnd
 import de.volab.app.duel.net.DuelConnection
 import de.volab.app.duel.net.DuelConnector
@@ -131,13 +132,13 @@ class DuelGuestSession(
      * [Hello] when its protocol differs, or null when the connection ended.
      */
     private suspend fun handshake(c: DuelConnection, resumeToken: String?): DuelMessage? {
-        c.send(Hello(Protocol.VERSION, appVersion, me.deviceName, me.avatarId))
+        c.send(Hello(Protocol.VERSION, appVersion, me.deviceName, me.avatarId, me.badge?.name))
         c.send(JoinRequest(resumeToken))
         for (m in c.incoming) {
             when (m) {
                 is Hello -> {
                     if (m.proto != Protocol.VERSION) return m
-                    peer.value = Peer(SetupValidator.deviceName(m.deviceName), m.avatarId)
+                    peer.value = Peer(SetupValidator.deviceName(m.deviceName), m.avatarId, Sticker.fromName(m.badge))
                 }
                 is JoinAccepted, is JoinRejected -> return m
                 else -> Unit

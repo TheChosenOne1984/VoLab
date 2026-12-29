@@ -37,14 +37,14 @@ abstract class VoLabDatabase : RoomDatabase() {
     abstract fun syncDao(): SyncDao
 
     companion object {
-        const val VERSION = 4
+        const val VERSION = 5
         const val NAME = "volab.db"
 
         /**
          * All manual migrations. Add one per schema bump (and a test in MigrationTest).
          * Destructive fallback is intentionally NOT enabled: user data must never be dropped silently.
          */
-        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
     }
 }
 
@@ -102,5 +102,12 @@ val MIGRATION_3_4 = object : Migration(3, 4) {
                 "`folder` TEXT NOT NULL, PRIMARY KEY(`learnerId`), FOREIGN KEY(`learnerId`) REFERENCES `learner`(`id`) " +
                 "ON UPDATE NO ACTION ON DELETE CASCADE )",
         )
+    }
+}
+
+/** The sticker a child wears on the avatar (Kai, Dez. 2026). One new column, empty for everyone; nothing is rebuilt. */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `learner` ADD COLUMN `badge` TEXT")
     }
 }

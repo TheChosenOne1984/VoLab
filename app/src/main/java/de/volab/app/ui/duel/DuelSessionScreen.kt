@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.volab.app.R
+import de.volab.app.domain.game.Sticker
 import de.volab.app.duel.DuelContent
 import de.volab.app.duel.game.DuelModeKind
 import de.volab.app.duel.game.DuelResult
@@ -67,7 +68,7 @@ fun DuelSessionScreen(viewModel: DuelViewModel) {
     val peer by s.peer.collectAsStateWithLifecycle()
     val reconnectUntil by s.reconnectUntil.collectAsStateWithLifecycle()
     val learner by viewModel.learner.collectAsStateWithLifecycle()
-    val me = Peer(viewModel.deviceName, learner?.avatar ?: 0)
+    val me = Peer(viewModel.deviceName, learner?.avatar ?: 0, Sticker.fromName(learner?.badge))
     var confirmLeave by remember { mutableStateOf(false) }
     val inGame = state is SessionState.Playing || state is SessionState.Preparing
     BackHandler { if (inGame) confirmLeave = true else viewModel.close() }
@@ -110,7 +111,7 @@ fun DuelSessionScreen(viewModel: DuelViewModel) {
     (state as? SessionState.JoinRequest)?.let { req ->
         AlertDialog(
             onDismissRequest = {},
-            icon = { Avatar(req.peer.deviceName, req.peer.avatarId, size = 64.dp) },
+            icon = { Avatar(req.peer.deviceName, req.peer.avatarId, size = 64.dp, badge = req.peer.badge) },
             title = { Text(stringResource(R.string.duel_request_title, req.peer.deviceName)) },
             text = { Text(stringResource(R.string.duel_request_text)) },
             confirmButton = { TextButton(onClick = { viewModel.accept() }) { Text(stringResource(R.string.duel_request_accept)) } },
@@ -233,12 +234,12 @@ private fun DuelResultView(viewModel: DuelViewModel, session: DuelSession, resul
         item { Text(headline, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Avatar(me.deviceName, me.avatarId, size = 56.dp)
+                Avatar(me.deviceName, me.avatarId, size = 56.dp, badge = me.badge)
                 Text(
                     "${result.players[mine].score} : ${result.players[1 - mine].score}",
                     style = MaterialTheme.typography.displaySmall,
                 )
-                peer?.let { Avatar(it.deviceName, it.avatarId, size = 56.dp) }
+                peer?.let { Avatar(it.deviceName, it.avatarId, size = 56.dp, badge = it.badge) }
             }
         }
         item { StatsCard(result, mine, peerName) }

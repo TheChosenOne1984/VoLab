@@ -366,7 +366,7 @@ private fun SendWifi(viewModel: ShareSendViewModel) {
         items(receivers, key = { it.id }) { r ->
             Card(Modifier.fillMaxWidth()) {
                 ListItem(
-                    leadingContent = { Avatar(r.peer.deviceName, r.peer.avatarId, size = 40.dp) },
+                    leadingContent = { Avatar(r.peer.deviceName, r.peer.avatarId, size = 40.dp, badge = r.peer.badge) },
                     headlineContent = { Text(r.peer.deviceName) },
                     supportingContent = {
                         Text(

@@ -29,6 +29,8 @@ data class BackupLearner(
     val languages: List<BackupLanguage> = emptyList(),
     val sessions: List<BackupSession> = emptyList(),
     val sync: BackupSync? = null,
+    /** Sticker on the avatar (optional field, older versions ignore it, so no schema bump). */
+    val badge: String? = null,
 )
 
 /** Where the learner's data was synced: WebDAV address, user name and folder. No password, no key. */

@@ -10,6 +10,7 @@ import de.volab.app.data.db.ReviewStateEntity
 import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.data.repo.Clock
 import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.domain.game.Sticker
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.util.zip.ZipInputStream
@@ -48,6 +49,7 @@ class BackupRoundTripTest {
         val repo = LibraryRepository(source, clock)
         val anna = repo.addLearner("Anna", avatar = 42)
         repo.setOnlineImportAllowed(anna, true)
+        repo.setBadge(anna, Sticker.STARS_100)
         val en = repo.addLanguage(anna, "de", "en", "Deutsch → Englisch")
         val unit1 = repo.addBatch(en, "Unit 1")
         val unit2 = repo.addBatch(en, "Unit; \"2\"")
@@ -78,6 +80,7 @@ class BackupRoundTripTest {
         val dog = again.learners.first().languages.first().batches.first().vocab.first()
         assertThat(dog.reviews.single().ease).isEqualTo(2.36)
         assertThat(dog.alternatives).containsExactly("hound")
+        assertThat(target.learnerDao().getAll().first { it.name == "Anna" }.badge).isEqualTo("STARS_100")
     }
 
     @Test

@@ -190,4 +190,12 @@ enum class Sticker(val kind: StickerKind, val goal: Int) {
     fun progress(stats: LearnerStats): Int = kind.value(stats).coerceAtMost(goal)
 
     fun reached(stats: LearnerStats): Boolean = kind.value(stats) >= goal
+
+    companion object {
+        /** Longest sticker name stored from outside (backup, sync, duel); real names are far shorter. */
+        const val MAX_NAME = 40
+
+        /** The sticker stored or received under [name]; null for none or a name this version does not know. */
+        fun fromName(name: String?): Sticker? = name?.let { n -> entries.firstOrNull { it.name == n } }
+    }
 }

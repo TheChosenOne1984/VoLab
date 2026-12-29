@@ -52,7 +52,14 @@ sealed interface DuelMessage
 
 @Serializable
 @SerialName("hello")
-data class Hello(val proto: Int, val appVersion: String, val deviceName: String, val avatarId: Int) : DuelMessage
+data class Hello(
+    val proto: Int,
+    val appVersion: String,
+    val deviceName: String,
+    val avatarId: Int,
+    /** Sticker on the avatar (name). Optional: older versions neither send nor read it, so no protocol bump. */
+    val badge: String? = null,
+) : DuelMessage
 
 /** [resumeToken]: set when a guest comes back after a lost connection (no new confirmation needed). */
 @Serializable

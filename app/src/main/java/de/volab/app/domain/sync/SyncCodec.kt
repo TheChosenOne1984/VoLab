@@ -7,6 +7,7 @@ import de.volab.app.data.db.LearnerEntity
 import de.volab.app.data.db.ReviewStateEntity
 import de.volab.app.data.db.SessionEntity
 import de.volab.app.data.db.VocabEntity
+import de.volab.app.domain.game.Sticker
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -28,7 +29,13 @@ object SyncCodec {
 
     fun learner(e: LearnerEntity) = LocalRow(
         Kind.LEARNER,
-        mapOf("name" to str(e.name), "avatar" to JsonPrimitive(e.avatar), "created" to JsonPrimitive(e.createdAt)),
+        mapOf(
+            "name" to str(e.name),
+            "avatar" to JsonPrimitive(e.avatar),
+            "created" to JsonPrimitive(e.createdAt),
+            // Null (no badge) is sent too, so taking the badge off reaches the other devices.
+            "badge" to (e.badge?.let(::str) ?: JsonNull),
+        ),
         e.updatedAt,
     )
 
@@ -94,6 +101,9 @@ object SyncCodec {
         name = r.str("name") ?: base.name,
         avatar = r.int("avatar") ?: base.avatar,
         createdAt = r.long("created") ?: base.createdAt,
+        // Kept as written, even a sticker only a newer VoLab knows (it is just not drawn here, see Sticker.fromName):
+        // replacing it would send a change back. Missing field (older VoLab): the local value stays.
+        badge = if ("badge" in r.f) r.str("badge")?.take(Sticker.MAX_NAME) else base.badge,
     )
 
     fun toLanguage(uid: String, r: Rec, learnerId: Long, base: LanguageEntity?) = LanguageEntity(

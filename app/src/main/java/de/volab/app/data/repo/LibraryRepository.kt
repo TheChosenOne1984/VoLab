@@ -8,6 +8,7 @@ import de.volab.app.data.db.LanguageWithCount
 import de.volab.app.data.db.LearnerEntity
 import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.data.db.VocabEntity
+import de.volab.app.domain.game.Sticker
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.random.Random
@@ -52,6 +53,13 @@ class LibraryRepository @Inject constructor(private val db: VoLabDatabase, priva
 
     suspend fun newAvatar(id: Long) {
         learners.get(id)?.let { learners.update(it.copy(avatar = Random.nextInt(0, Int.MAX_VALUE), updatedAt = clock.now())) }
+    }
+
+    /** The sticker the child wears on the avatar, or null to take it off. Synced like the avatar. */
+    suspend fun setBadge(id: Long, sticker: Sticker?) {
+        learners.get(id)?.takeIf { it.badge != sticker?.name }?.let {
+            learners.update(it.copy(badge = sticker?.name, updatedAt = clock.now()))
+        }
     }
 
     suspend fun deleteLearner(id: Long) = learners.delete(id)

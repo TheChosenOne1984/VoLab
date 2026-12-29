@@ -59,6 +59,7 @@ import de.volab.app.R
 import de.volab.app.data.db.LanguageWithCount
 import de.volab.app.data.db.LearnerEntity
 import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.domain.game.Sticker
 import de.volab.app.ui.common.Avatar
 import de.volab.app.ui.common.ConfirmDialog
 import de.volab.app.ui.common.EmptyState
@@ -168,7 +169,7 @@ fun LearnerScreen(
                 learner?.let { l ->
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Avatar(l.name, l.avatar, size = 56.dp)
+                            Avatar(l.name, l.avatar, size = 56.dp, badge = Sticker.fromName(l.badge))
                             Spacer(Modifier.width(16.dp))
                             Text(stringResource(R.string.language_pick), style = MaterialTheme.typography.titleLarge)
                         }

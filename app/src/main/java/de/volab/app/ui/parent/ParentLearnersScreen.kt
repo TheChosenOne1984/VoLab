@@ -52,6 +52,7 @@ import de.volab.app.data.db.VoLabDatabase
 import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.settings.PrivacyMode
 import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.domain.game.Sticker
 import de.volab.app.domain.sync.SyncEngine
 import de.volab.app.ui.common.Avatar
 import de.volab.app.ui.common.ConfirmDialog
@@ -234,6 +235,7 @@ private fun LearnerCard(
                     learner.name,
                     learner.avatar,
                     size = 56.dp,
+                    badge = Sticker.fromName(learner.badge),
                     modifier = Modifier.clickable(role = Role.Button, onClickLabel = changeAvatar, onClick = onAvatar),
                 )
                 Spacer(Modifier.width(16.dp))

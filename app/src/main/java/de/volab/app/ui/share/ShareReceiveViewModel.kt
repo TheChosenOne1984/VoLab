@@ -8,6 +8,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.data.db.LanguageEntity
 import de.volab.app.data.db.VocabEntity
 import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.domain.game.Sticker
 import de.volab.app.duel.android.DuelEnvironment
 import de.volab.app.duel.net.DiscoveryError
 import de.volab.app.duel.net.DiscoveryException
@@ -146,7 +147,14 @@ class ShareReceiveViewModel @Inject constructor(
 
     fun join(host: DuelHost) {
         browseJob?.cancel()
-        val r = ShareReceiver(viewModelScope, Peer(env.deviceName(), learner.value?.avatar ?: 0), env.appVersion, env.connector, env.timing)
+        val r =
+            ShareReceiver(
+                viewModelScope,
+                Peer(env.deviceName(), learner.value?.avatar ?: 0, Sticker.fromName(learner.value?.badge)),
+                env.appVersion,
+                env.connector,
+                env.timing,
+            )
         receiver = r
         step.value = ReceiveStep.WIFI_WAIT
         viewModelScope.launch { r.sender.collect { sender.value = it } }

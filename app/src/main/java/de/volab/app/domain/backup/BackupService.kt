@@ -15,6 +15,7 @@ import de.volab.app.data.repo.Clock
 import de.volab.app.domain.ai.BaseUrlPolicy
 import de.volab.app.domain.ai.VocabCandidate
 import de.volab.app.domain.csv.CsvCodec
+import de.volab.app.domain.game.Sticker
 import de.volab.app.domain.match.AnswerMatcher
 import de.volab.app.domain.sync.RecoveryCode
 import de.volab.app.domain.sync.SyncFiles
@@ -48,6 +49,7 @@ class BackupService @Inject constructor(private val db: VoLabDatabase, private v
                 BackupLearner(
                     name = l.name,
                     avatar = l.avatar,
+                    badge = l.badge,
                     createdAt = l.createdAt,
                     importEnabled = l.importEnabled,
                     onlineImportAllowed = l.onlineImportAllowed,
@@ -149,6 +151,7 @@ class BackupService @Inject constructor(private val db: VoLabDatabase, private v
                 LearnerEntity(
                     name = bl.name.trim(),
                     avatar = bl.avatar,
+                    badge = bl.badge?.take(Sticker.MAX_NAME),
                     createdAt = bl.createdAt.takeIf { it > 0 } ?: clock.now(),
                     importEnabled = bl.importEnabled,
                     onlineImportAllowed = bl.onlineImportAllowed,

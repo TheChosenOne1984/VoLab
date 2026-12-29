@@ -1,5 +1,6 @@
 package de.volab.app.duel.protocol
 
+import de.volab.app.domain.game.Sticker
 import de.volab.app.duel.game.DuelModeKind
 import de.volab.app.duel.game.DuelOptions
 import de.volab.app.duel.game.DuelResult
@@ -25,6 +26,7 @@ class ProtocolTest {
 
     private val all: List<DuelMessage> = listOf(
         Hello(Protocol.VERSION, "1.0", "Pixel", 42),
+        Hello(Protocol.VERSION, "1.0.5", "Pixel", 42, "STARS_100"),
         JoinRequest(),
         JoinRequest("token"),
         JoinAccepted("token"),
@@ -45,6 +47,18 @@ class ProtocolTest {
     private fun frame(m: DuelMessage): ByteArray = ByteArrayOutputStream().also { FrameCodec.write(DataOutputStream(it), m) }.toByteArray()
 
     private fun read(bytes: ByteArray) = FrameCodec.read(DataInputStream(ByteArrayInputStream(bytes)))
+
+    /** Older VoLab versions send no badge, newer ones may send stickers this version does not know. */
+    @Test
+    fun helloWithoutOrWithUnknownBadge_isRead() {
+        val old = Protocol.json.decodeFromString<DuelMessage>(
+            "{\"t\":\"hello\",\"proto\":1,\"appVersion\":\"1.0.3\",\"deviceName\":\"Tab\",\"avatarId\":3}",
+        )
+        assertEquals(Hello(1, "1.0.3", "Tab", 3), old)
+        assertNull((old as Hello).badge)
+        assertNull(Sticker.fromName("FUTURE_STICKER"))
+        assertEquals(Sticker.STARS_100, Sticker.fromName("STARS_100"))
+    }
 
     @Test
     fun everyMessageRoundTrips() {

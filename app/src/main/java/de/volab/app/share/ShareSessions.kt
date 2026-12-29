@@ -1,5 +1,6 @@
 package de.volab.app.share
 
+import de.volab.app.domain.game.Sticker
 import de.volab.app.duel.net.ConnectionEnd
 import de.volab.app.duel.net.DiscoveryError
 import de.volab.app.duel.net.DiscoveryException
@@ -102,7 +103,7 @@ class ShareSender(
     }
 
     private suspend fun handshake(c: DuelConnection) {
-        c.send(Hello(Protocol.VERSION, appVersion, me.deviceName, me.avatarId))
+        c.send(Hello(Protocol.VERSION, appVersion, me.deviceName, me.avatarId, me.badge?.name))
         val hello = withTimeoutOrNull(timing.handshakeMs) { c.incoming.receiveCatching().getOrNull() } as? Hello
             ?: return c.close(ConnectionEnd.PROTOCOL)
         if (hello.proto != Protocol.VERSION) {
@@ -120,7 +121,8 @@ class ShareSender(
         }
         val id = nextId++
         connections[id] = c
-        receivers.update { it + Receiver(id, Peer(SetupValidator.deviceName(hello.deviceName), hello.avatarId), Status.WAITING) }
+        val who = Peer(SetupValidator.deviceName(hello.deviceName), hello.avatarId, Sticker.fromName(hello.badge))
+        receivers.update { it + Receiver(id, who, Status.WAITING) }
         scope.launch {
             for (m in c.incoming) if (m is ShareThanks) set(id, if (m.saved) Status.SAVED else Status.GONE)
         }
@@ -220,7 +222,7 @@ class ShareReceiver(
                 return@launch fail(Reason.NETWORK)
             }
             conn = c
-            c.send(Hello(Protocol.VERSION, appVersion, me.deviceName, me.avatarId))
+            c.send(Hello(Protocol.VERSION, appVersion, me.deviceName, me.avatarId, me.badge?.name))
             c.send(ShareAsk)
             state.value = State.Waiting
             for (m in c.incoming) {
@@ -231,7 +233,7 @@ class ShareReceiver(
                         return@launch fail(Reason.VERSION)
                     } else {
                         sender.value =
-                            Peer(SetupValidator.deviceName(m.deviceName), m.avatarId)
+                            Peer(SetupValidator.deviceName(m.deviceName), m.avatarId, Sticker.fromName(m.badge))
                     }
                     is JoinRejected -> return@launch fail(if (m.reason == RejectReason.VERSION) Reason.VERSION else Reason.BUSY)
                     is ShareData -> {

@@ -38,6 +38,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.R
 import de.volab.app.data.db.LearnerEntity
 import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.domain.game.Sticker
 import de.volab.app.ui.common.Avatar
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.EmptyState
@@ -112,7 +113,7 @@ private fun LearnerTile(learner: LearnerEntity, onClick: () -> Unit) {
             Modifier.fillMaxWidth().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Avatar(learner.name, learner.avatar, size = 96.dp)
+            Avatar(learner.name, learner.avatar, size = 96.dp, badge = Sticker.fromName(learner.badge))
             Spacer(Modifier.size(12.dp))
             Text(
                 learner.name,

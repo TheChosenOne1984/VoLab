@@ -32,6 +32,8 @@ data class LearnerEntity(
     val lastImportOnline: Boolean = false,
     @ColumnInfo(defaultValue = "") val uid: String = Uids.new(),
     @ColumnInfo(defaultValue = "0") val updatedAt: Long = 0,
+    /** Sticker the child wears on the avatar ([de.volab.app.domain.game.Sticker] name), or null. Kai, Dez. 2026. */
+    val badge: String? = null,
 )
 
 @Entity(

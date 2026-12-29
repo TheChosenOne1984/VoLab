@@ -13,6 +13,7 @@ import de.volab.app.data.repo.LibraryRepository
 import de.volab.app.data.repo.ReviewRepository
 import de.volab.app.data.secure.SecretCipher
 import de.volab.app.data.secure.SecretStore
+import de.volab.app.domain.game.Sticker
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -184,6 +185,21 @@ class SyncEngineTest {
         assertThat(a.words()).containsExactly("Hund=dog", "Katze=cat", "Maus=mouse")
         assertThat(a.learner().name).isEqualTo("Anna B.")
         assertThat(a.learner().onlineImportAllowed).isTrue()
+    }
+
+    @Test
+    fun `the badge on the avatar travels, and taking it off too`() = runBlocking {
+        val (a, _) = setUpA()
+        val b = join(a, "B")
+        assertThat(b.learner().badge).isNull()
+        a.lib.setBadge(a.learner().id, Sticker.STREAK_3)
+        a.sync()
+        b.sync()
+        assertThat(b.learner().badge).isEqualTo("STREAK_3")
+        b.lib.setBadge(b.learner().id, null)
+        b.sync()
+        a.sync()
+        assertThat(a.learner().badge).isNull()
     }
 
     @Test

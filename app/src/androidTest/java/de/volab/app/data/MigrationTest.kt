@@ -124,7 +124,27 @@ class MigrationTest {
         }
     }
 
+    /** The sticker on the avatar: a new empty column, the learner stays as it was. */
+    @Test
+    fun migrate4To5_addsAnEmptyBadge() {
+        helper.createDatabase(DB5, 4).apply {
+            execSQL(
+                "INSERT INTO learner (id, name, avatar, createdAt, importEnabled, onlineImportAllowed, lastImportOnline, uid, updatedAt) VALUES (1, 'Anna', 3, 0, 1, 0, 0, 'u1', 7)",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(DB5, 5, true, VoLabDatabase.MIGRATIONS[3])
+        db.query("SELECT name, avatar, updatedAt, badge FROM learner").use {
+            it.moveToFirst()
+            assertThat(it.getString(0)).isEqualTo("Anna")
+            assertThat(it.getInt(1)).isEqualTo(3)
+            assertThat(it.getLong(2)).isEqualTo(7)
+            assertThat(it.isNull(3)).isTrue()
+        }
+    }
+
     private companion object {
+        const val DB5 = "migration-test-5"
         const val DB4 = "migration-test-4"
         const val DB = "migration-test"
         const val DB2 = "migration-test-2"
