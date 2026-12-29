@@ -32,8 +32,8 @@ android {
         applicationId = "de.volab.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.0.4"
+        versionCode = 7
+        versionName = "1.0.5"
         testInstrumentationRunner = "de.volab.app.HiltTestRunner"
         // Address for "Wort melden" (reports of unsuitable AI suggestions); set volab.contactEmail in gradle.properties.
         val contactEmail = (findProperty("volab.contactEmail") as String?).orEmpty().trim()
