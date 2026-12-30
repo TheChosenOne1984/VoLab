@@ -1276,3 +1276,11 @@ zeigt danach veraltete Einträge.
 - Nicht gemacht: eine Ausnahme von der Akku-Optimierung (bräuchte eine Berechtigung und Einstellungen beim Nutzer) und
   ein Vordergrund-Dienst (zu viel für das Warten auf einen Mitspieler).
 - Test: DuelTest prüft, dass der Bildschirm beim Warten, in der Suche und im Ergebnis an bleibt und danach wieder frei ist.
+
+## Sprachpaket fehlt: Knopf direkt im Hinweis (Dez. 2026)
+
+Ein Tester mit englischem Gerät kam bei „Sprechen“ und „Hören & sprechen“ nicht weiter: Das Offline-Sprachpaket für die Antwortsprache fehlte, und der Hinweis sagte nur „in den Einstellungen laden“. Kinder kommen dort nicht hin, und der Weg war auch für Erwachsene unklar.
+
+Entscheidung: Der Hinweis zeigt jetzt den Knopf „Sprachpaket laden (Erwachsene)“ mit Schloss-Symbol. Er öffnet die Seite Datenschutz hinter der normalen Elternabfrage (PIN, Fingerabdruck oder Rechenaufgabe). Nach der Abfrage startet der Download der fehlenden Sprache sofort, und die Seite springt zum Abschnitt Spracherkennung. „Zurück“ (Pfeil oder System-Zurück) führt in die Übung zurück und sperrt den Elternbereich wieder, damit er nicht offen hinter der Übung bleibt.
+
+Begründung: Die Elternabfrage bleibt der einzige Weg zu Einstellungen. Das Laden eines Sprachpakets lädt Daten vom System (meist Google) herunter, das soll ein Erwachsener auslösen. Die Online-Erkennung bleibt bewusst ein eigener Schalter auf derselben Seite und wird nicht automatisch erlaubt.

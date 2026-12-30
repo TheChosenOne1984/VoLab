@@ -1,5 +1,8 @@
 package de.volab.app.ui
 
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.HiltAndroidTest
 import de.volab.app.FakeVoice
@@ -10,6 +13,7 @@ import de.volab.app.data.settings.AnswerType
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.data.settings.StudyDirection
 import de.volab.app.data.settings.StudyOrder
+import de.volab.app.speech.OnDeviceStatus
 import de.volab.app.speech.RecognizerKind
 import de.volab.app.speech.SpeechResult
 import javax.inject.Inject
@@ -108,5 +112,24 @@ class HandsFreeSessionTest : UiTestBase() {
         FakeVoice.answers += SpeechResult.LanguagePackMissing
         startSession()
         compose.waitUntilExists(str(R.string.speech_pack_missing))
+    }
+
+    @Test
+    fun missingLanguagePack_aGrownUpGetsItFromTheHint_andBackLocksAgain() {
+        FakeVoice.status["en"] = OnDeviceStatus.DOWNLOADABLE
+        FakeVoice.answers += SpeechResult.LanguagePackMissing
+        startSession()
+        compose.waitUntilExists(str(R.string.speech_pack_missing))
+
+        compose.onNodeWithTag("speech_get_pack").performScrollTo().performClick()
+        enterPin("2580")
+        compose.clickByDescription(str(R.string.pin_confirm))
+        compose.waitUntil(5_000) { FakeVoice.downloads.contains("en") }
+        compose.waitUntilExists(str(R.string.speech_local_downloading))
+
+        // Back to the child's word, and the parent area is locked again.
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitUntilExists(str(R.string.speech_pack_missing))
+        assertThat(pins.unlocked.value).isFalse()
     }
 }

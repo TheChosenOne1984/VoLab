@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -46,12 +47,15 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -79,7 +83,20 @@ import de.volab.app.ui.nav.LearnSessionRoute
 import de.volab.app.ui.progress.RewardBlock
 
 @Composable
-fun LearnSessionScreen(onClose: () -> Unit, onRepeat: (LearnSessionRoute) -> Unit, vm: LearnSessionViewModel = hiltViewModel()) {
+fun LearnSessionScreen(
+    onClose: () -> Unit,
+    onRepeat: (LearnSessionRoute) -> Unit,
+    onGetLanguagePack: (String) -> Unit = {},
+    vm: LearnSessionViewModel = hiltViewModel(),
+) {
+    CompositionLocalProvider(LocalGetLanguagePack provides onGetLanguagePack) { LearnSessionContent(onClose, onRepeat, vm) }
+}
+
+/** Opens the parent area (behind its gate) to download the missing language pack. */
+private val LocalGetLanguagePack = staticCompositionLocalOf<(String) -> Unit> { {} }
+
+@Composable
+private fun LearnSessionContent(onClose: () -> Unit, onRepeat: (LearnSessionRoute) -> Unit, vm: LearnSessionViewModel) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val inSession = ui is SessionUi.Card
     Scaffold(
@@ -199,7 +216,7 @@ private fun Typed(card: CardUi, vm: LearnSessionViewModel) {
     var text by rememberSaveable(card.index) { mutableStateOf("") }
     if (card.speech == SpeechUi.LocalUnavailable ||
         card.speech == SpeechUi.NoRecognizer ||
-        card.speech == SpeechUi.LanguagePackMissing
+        card.speech is SpeechUi.LanguagePackMissing
     ) {
         SpeechMessage(card.speech)
     }
@@ -418,7 +435,7 @@ private fun SpeechMessage(speech: SpeechUi) {
     val res = when (speech) {
         SpeechUi.NothingHeard -> R.string.speech_nothing_heard
         SpeechUi.LocalUnavailable -> R.string.speech_local_unavailable
-        SpeechUi.LanguagePackMissing -> R.string.speech_pack_missing
+        is SpeechUi.LanguagePackMissing -> R.string.speech_pack_missing
         SpeechUi.NoRecognizer -> R.string.speech_no_recognizer
         is SpeechUi.Failed -> R.string.speech_failed
         else -> null
@@ -429,6 +446,17 @@ private fun SpeechMessage(speech: SpeechUi) {
         textAlign = TextAlign.Center,
         modifier = Modifier.padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
     )
+    if (speech is SpeechUi.LanguagePackMissing) {
+        val getPack = LocalGetLanguagePack.current
+        OutlinedButton(
+            onClick = { getPack(speech.tag) },
+            modifier = Modifier.heightIn(min = KidTouchTarget).testTag("speech_get_pack"),
+        ) {
+            Icon(Icons.Filled.Lock, contentDescription = null)
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.speech_pack_get))
+        }
+    }
     if (speech is SpeechUi.Failed) {
         Text(
             stringResource(R.string.speech_failed_code, speech.code, speechErrorName(speech.code)),

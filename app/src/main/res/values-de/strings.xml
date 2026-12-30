@@ -354,7 +354,8 @@
     <string name="tts_not_for_language">%1$s wird nicht vorgelesen: Android hat dafür keine echte Stimme, und eine falsche Aussprache wäre schlechter als keine.</string>
     <string name="speech_not_for_language">Für %1$s gibt es keine Spracherkennung. Sprechen geht, wenn du auf %2$s antwortest.</string>
     <string name="speech_failed_code">Fehlercode %1$d (%2$s)</string>
-    <string name="speech_pack_missing">Das Sprachpaket für diese Sprache fehlt noch. Es lässt sich in den Einstellungen laden. Jetzt einfach tippen.</string>
+    <string name="speech_pack_missing">Das Sprachpaket für diese Sprache fehlt noch. Ein Erwachsener kann es laden. Jetzt einfach tippen.</string>
+    <string name="speech_pack_get">Sprachpaket laden (Erwachsene)</string>
     <string name="summary_title">Geschafft!</string>
     <string name="summary_repeat">Fehler wiederholen</string>
     <string name="import_waiting">Wähle eine Datei …</string>

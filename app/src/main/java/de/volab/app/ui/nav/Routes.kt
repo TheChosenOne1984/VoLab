@@ -71,8 +71,12 @@ object ParentLearnersRoute
 @Serializable
 object ParentProviderRoute
 
+/**
+ * Privacy and speech recognition. [packTag]: start downloading this language pack right away,
+ * [fromLearning]: opened from the hint in a session – going back locks the parent area again.
+ */
 @Serializable
-object ParentPrivacyRoute
+data class ParentPrivacyRoute(val packTag: String = "", val fromLearning: Boolean = false)
 
 @Serializable
 object ParentDataRoute

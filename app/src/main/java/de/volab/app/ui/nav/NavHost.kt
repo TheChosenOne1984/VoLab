@@ -6,6 +6,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -111,7 +112,11 @@ fun VoLabNavHost() {
             when (entry.toRoute<LearnSessionRoute>().answerType) {
                 AnswerType.MATCH.name -> MatchScreen(onClose = close, onRepeat = replaceWith)
                 AnswerType.BLITZ.name -> BlitzScreen(onClose = close, onAgain = replaceWith)
-                else -> LearnSessionScreen(onClose = close, onRepeat = replaceWith)
+                else -> LearnSessionScreen(
+                    onClose = close,
+                    onRepeat = replaceWith,
+                    onGetLanguagePack = { nav.navigate(ParentPrivacyRoute(packTag = it, fromLearning = true)) },
+                )
             }
         }
         composable<GardenRoute> {
@@ -154,8 +159,17 @@ fun VoLabNavHost() {
         parentDestination<ParentKeyReceiveRoute>(nav, ::closeParent) {
             KeyReceiveScreen(onBack = { nav.popBackStack() })
         }
-        parentDestination<ParentPrivacyRoute>(nav, ::closeParent) {
-            ParentPrivacyScreen(onBack = { nav.popBackStack() })
+        parentDestination<ParentPrivacyRoute>(nav, ::closeParent) { entry ->
+            val route = entry.toRoute<ParentPrivacyRoute>()
+            ParentPrivacyScreen(
+                onBack = {
+                    // Back into the child's session: the parent area must not stay open behind it.
+                    if (route.fromLearning) root.pinManager.lock()
+                    nav.popBackStack()
+                },
+                packTag = route.packTag.ifEmpty { null },
+                backLocks = route.fromLearning,
+            )
         }
         parentDestination<ParentLearningRoute>(nav, ::closeParent) {
             ParentLearningScreen(onBack = { nav.popBackStack() })
@@ -183,13 +197,13 @@ private fun toOnboarding(nav: NavHostController) = nav.navigate(OnboardingRoute)
 private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.parentDestination(
     nav: NavHostController,
     noinline onClose: () -> Unit,
-    noinline content: @Composable () -> Unit,
+    noinline content: @Composable (NavBackStackEntry) -> Unit,
 ) {
-    composable<T> {
+    composable<T> { entry ->
         ParentGate(
             onBack = { if (!nav.popBackStack()) onClose() },
             onResetDone = { toOnboarding(nav) },
-            content = content,
+            content = { content(entry) },
         )
     }
 }
@@ -197,7 +211,7 @@ private inline fun <reified T : Any> androidx.navigation.NavGraphBuilder.parentD
 private fun ParentSection.route(): Any = when (this) {
     ParentSection.LEARNERS -> ParentLearnersRoute
     ParentSection.AI -> ParentProviderRoute
-    ParentSection.PRIVACY -> ParentPrivacyRoute
+    ParentSection.PRIVACY -> ParentPrivacyRoute()
     ParentSection.LEARNING -> ParentLearningRoute
     ParentSection.LANGUAGE -> ParentLanguageRoute
     ParentSection.DATA -> ParentDataRoute

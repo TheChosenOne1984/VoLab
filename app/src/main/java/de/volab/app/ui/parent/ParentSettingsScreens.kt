@@ -1,11 +1,14 @@
 package de.volab.app.ui.parent
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -17,9 +20,11 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -104,11 +109,30 @@ class ParentSettingsViewModel @Inject constructor(
 }
 
 @Composable
-fun ParentPrivacyScreen(onBack: () -> Unit, vm: ParentSettingsViewModel = hiltViewModel()) {
+fun ParentPrivacyScreen(
+    onBack: () -> Unit,
+    packTag: String? = null,
+    backLocks: Boolean = false,
+    vm: ParentSettingsViewModel = hiltViewModel(),
+) {
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val s = settings ?: return
     val speechStatus by vm.speechStatus.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshSpeechStatus() }
+    // From a session's hint the system back must lock again too, not only the arrow.
+    BackHandler(enabled = backLocks, onBack = onBack)
+    // Opened from the hint "language pack missing": a grown-up passed the gate, so start the download once.
+    val wanted = packTag?.substringBefore('-')?.lowercase()
+    var started by rememberSaveable { mutableStateOf(false) }
+    val speechSection = remember { BringIntoViewRequester() }
+    LaunchedEffect(wanted, speechStatus) {
+        val st = speechStatus.firstOrNull { it.first == wanted }?.second ?: return@LaunchedEffect
+        if (!started) {
+            started = true
+            if (st == OnDeviceStatus.DOWNLOADABLE) vm.downloadLanguagePack(wanted!!)
+            speechSection.bringIntoView()
+        }
+    }
+    val s = settings ?: return
     var confirmCloud by rememberSaveable { mutableStateOf(false) }
     Scaffold(topBar = { VoTopBar(stringResource(R.string.parent_privacy), onBack = onBack) }) { padding ->
         Column(
@@ -139,7 +163,7 @@ fun ParentPrivacyScreen(onBack: () -> Unit, vm: ParentSettingsViewModel = hiltVi
                 checked = s.cloudSpeechAllowed,
                 onChange = { on -> if (on) confirmCloud = true else vm.setCloudSpeech(false) },
             )
-            OnDeviceSpeechSection(speechStatus, vm::downloadLanguagePack)
+            OnDeviceSpeechSection(speechStatus, vm::downloadLanguagePack, Modifier.bringIntoViewRequester(speechSection))
             HorizontalDivider()
             NoticeCard(
                 title = stringResource(R.string.mlkit_title),
@@ -163,10 +187,14 @@ fun ParentPrivacyScreen(onBack: () -> Unit, vm: ParentSettingsViewModel = hiltVi
 }
 
 @Composable
-private fun OnDeviceSpeechSection(status: List<Pair<String, OnDeviceStatus>>, onDownload: (String) -> Unit) {
+private fun OnDeviceSpeechSection(
+    status: List<Pair<String, OnDeviceStatus>>,
+    onDownload: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     if (status.isEmpty()) return
     val uiLocale = LocalConfiguration.current.locales[0]
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.speech_local_title), style = MaterialTheme.typography.titleSmall)
         Text(stringResource(R.string.speech_local_desc), style = MaterialTheme.typography.bodySmall)
         status.forEach { (tag, st) ->

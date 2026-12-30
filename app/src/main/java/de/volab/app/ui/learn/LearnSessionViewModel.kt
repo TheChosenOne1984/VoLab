@@ -60,7 +60,8 @@ sealed interface SpeechUi {
 
     data object LocalUnavailable : SpeechUi
 
-    data object LanguagePackMissing : SpeechUi
+    /** [tag]: the language whose on-device pack is missing, for the "get it" button. */
+    data class LanguagePackMissing(val tag: String) : SpeechUi
 
     data object NoRecognizer : SpeechUi
 
@@ -228,7 +229,7 @@ class LearnSessionViewModel @Inject constructor(
                     speechBroken = true
                     val ui = when (r) {
                         SpeechResult.NoRecognizer -> SpeechUi.NoRecognizer
-                        SpeechResult.LanguagePackMissing -> SpeechUi.LanguagePackMissing
+                        SpeechResult.LanguagePackMissing -> SpeechUi.LanguagePackMissing(answerLocale(c.item))
                         else -> SpeechUi.LocalUnavailable
                     }
                     update { it.copy(auto = null, speech = ui, typedFallback = true) }
@@ -357,7 +358,8 @@ class LearnSessionViewModel @Inject constructor(
                 }
                 SpeechResult.NothingHeard -> update { it.copy(speech = SpeechUi.NothingHeard) }
                 SpeechResult.LocalUnavailable -> update { it.copy(speech = SpeechUi.LocalUnavailable, typedFallback = true) }
-                SpeechResult.LanguagePackMissing -> update { it.copy(speech = SpeechUi.LanguagePackMissing, typedFallback = true) }
+                SpeechResult.LanguagePackMissing ->
+                    update { it.copy(speech = SpeechUi.LanguagePackMissing(answerLocale(c.item)), typedFallback = true) }
                 SpeechResult.NoRecognizer -> update { it.copy(speech = SpeechUi.NoRecognizer, typedFallback = true) }
                 SpeechResult.NoPermission -> update { it.copy(speech = SpeechUi.NeedsPermission) }
                 is SpeechResult.Failed -> update { it.copy(speech = SpeechUi.Failed(r.code)) }

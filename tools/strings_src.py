@@ -465,8 +465,9 @@ STRINGS = [
     ("speech_not_for_language", "Für %1$s gibt es keine Spracherkennung. Sprechen geht, wenn du auf %2$s antwortest.",
      "There is no speech recognition for %1$s. Speaking works when you answer in %2$s."),
     ("speech_failed_code", "Fehlercode %1$d (%2$s)", "Error code %1$d (%2$s)"),
-    ("speech_pack_missing", "Das Sprachpaket für diese Sprache fehlt noch. Es lässt sich in den Einstellungen laden. Jetzt einfach tippen.",
-     "The language pack for this language is missing. It can be loaded in the settings. Just type for now."),
+    ("speech_pack_missing", "Das Sprachpaket für diese Sprache fehlt noch. Ein Erwachsener kann es laden. Jetzt einfach tippen.",
+     "The language pack for this language is missing. A grown-up can download it. Just type for now."),
+    ("speech_pack_get", "Sprachpaket laden (Erwachsene)", "Get language pack (grown-ups)"),
     ("summary_title", "Geschafft!", "Done!"),
     ("summary_repeat", "Fehler wiederholen", "Repeat mistakes"),
     # --- import flow
