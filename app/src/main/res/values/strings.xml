@@ -324,6 +324,7 @@
     <string name="learn_session_title">Learning</string>
     <string name="learn_end">End</string>
     <string name="learn_empty">There are no words here.</string>
+    <string name="learn_switch_direction">Switch to %1$s</string>
     <string name="learn_nothing_due">Great! Nothing to review right now.</string>
     <string name="learn_practice_anyway">Practise anyway</string>
     <string name="learn_progress">Card %1$d/%2$d</string>
@@ -533,7 +534,7 @@
     <string name="help_open">How does this work?</string>
     <string name="help_garden_title">How your garden grows</string>
     <string name="help_garden_kid">Every word is a plant. When it is thirsty (drop) and you know the word, it grows a bit: sprout, seedling, bud, flower.\n\nPractising a word earlier is good for you – but the plant only grows once it is thirsty again. If you don\'t know a word, it becomes a sprout again. No plant can die.</string>
-    <string name="help_garden_more">The garden shows the review plan (SM-2 method):\n• Correct when the word is due: the plant grows. The word comes back after 1 day, then after 6 days, then after about 15 and 38 days (depending on how easy it is).\n• The stage follows this gap: up to 1 day sprout, up to 6 days seedling, up to 20 days bud, more is a flower.\n• Correct, but early: counts for stars and the streak, the plant does not grow. So nothing blooms just because a lesson is practised three times in a row.\n• Almost right or with a hint: the plant grows, but the word comes back a little sooner.\n• Wrong: back to a sprout, due again tomorrow.\n• Learning rounds count (Flashcard, Typing, Choosing, Speaking, Listen &amp; speak, Letter jumble). “Find pairs”, “Lightning round” and the duel do not change the garden.\n• Every word is practised in both directions. The plant shows the direction that has grown further; it is thirsty as soon as one direction is due.</string>
+    <string name="help_garden_more">The garden shows the review plan (SM-2 method):\n• Correct when the word is due: the plant grows. The word comes back after 1 day, then after 6 days, then after about 15 and 38 days (depending on how easy it is).\n• The stage follows this gap: up to 1 day sprout, up to 6 days seedling, up to 20 days bud, more is a flower.\n• Correct, but early: counts for stars and the streak, the plant does not grow. So nothing blooms just because a lesson is practised three times in a row.\n• Almost right or with a hint: the plant grows, but the word comes back a little sooner.\n• Wrong: back to a sprout, due again tomorrow.\n• Learning rounds count (Flashcard, Typing, Choosing, Speaking, Listen &amp; speak, Letter jumble). “Find pairs”, “Lightning round” and the duel do not change the garden.\n• Every word is practised in both directions. The plant shows the direction that has grown further; it is thirsty as soon as one direction is due. “Water now” practises exactly the thirsty words, each in the direction that is due.</string>
     <string name="help_stickers_title">How stars and stickers work</string>
     <string name="help_stickers_kid">Every round gives up to 3 stars: the more you get right, the more stars. Very short rounds give fewer stars.\n\nYou get stickers for goals – for example many rounds, many stars or learning several days in a row. A sticker stays forever, even if you skip a day.</string>
     <string name="help_stickers_more">Stars are given for every finished round, also after “End” in the middle. Just leaving a round gives nothing.\n• At least 90 %% correct: 3 stars, at least 70 %%: 2, otherwise 1.\n• Under %1$d answers at most 1 star, under %2$d answers at most 2.\n• Lightning round: 1 star from 5 correct, 2 from 10, 3 from 15.\n\nLearning day: a day with at least one round (learning rounds and games, not the duel). The streak counts learning days in a row up to today or yesterday – so it is not gone in the morning. A missed day only ends the current streak; the best streak counts for the stickers.\n\n“Flawless”: a round of at least %3$d answers without a mistake (not the lightning round). Flowers: words that bloom in the vocabulary garden.\n\nThere are no waiting times and nothing gets lost. Everything is worked out from the saved rounds.</string>
@@ -1100,6 +1101,10 @@
     <plurals name="review_save">
         <item quantity="one">Save %d word</item>
         <item quantity="other">Save %d words</item>
+    </plurals>
+    <plurals name="learn_other_direction_due">
+        <item quantity="one">Nothing is due in this direction right now – but %1$d word is in %2$s.</item>
+        <item quantity="other">Nothing is due in this direction right now – but %1$d words are in %2$s.</item>
     </plurals>
     <plurals name="summary_correct">
         <item quantity="one">%d correct</item>

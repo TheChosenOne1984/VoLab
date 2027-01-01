@@ -109,6 +109,48 @@ class GamesTest : UiTestBase() {
         compose.waitUntilExists(str(R.string.blitz_new_record))
     }
 
+    /** "Hund" is thirsty only in the direction English → German; "Katze" is not due at all. */
+    private fun seedDueOnlyBackwards() {
+        seed(AnswerType.FLASHCARD, "Hund" to "dog", "Katze" to "cat")
+        runBlocking {
+            settings.rememberStudyChoice(StudyOrder.SPACED, StudyDirection.SRC_TO_TGT, AnswerType.FLASHCARD)
+            val far = Long.MAX_VALUE
+            reviews.save(ReviewStateEntity(words.getValue("Hund"), Direction.SRC_TO_TGT, 2.5, 10, far, 3, 0, 4))
+            reviews.save(ReviewStateEntity(words.getValue("Hund"), Direction.TGT_TO_SRC, 2.5, 10, 0, 3, 0, 4))
+            reviews.save(ReviewStateEntity(words.getValue("Katze"), Direction.SRC_TO_TGT, 2.5, 10, far, 3, 0, 4))
+            reviews.save(ReviewStateEntity(words.getValue("Katze"), Direction.TGT_TO_SRC, 2.5, 10, far, 3, 0, 4))
+        }
+    }
+
+    @Test
+    fun garden_waterStartsTheThirstyWords_inTheDirectionThatIsDue() {
+        seedDueOnlyBackwards()
+        launch()
+        clickText("Ella")
+        clickText("Englisch")
+        compose.clickByDescription(str(R.string.garden_open))
+        clickText("${str(R.string.garden_water)} (1)")
+        // The card asks "dog" (English → German), not "Hund", and it is the only one.
+        compose.waitUntilExists("dog")
+        assertThat(exists("Katze")).isFalse()
+        assertThat(exists(str(R.string.learn_nothing_due))).isFalse()
+    }
+
+    @Test
+    fun smartReview_nothingDueHere_offersTheOtherDirection() {
+        seedDueOnlyBackwards()
+        launch()
+        clickText("Ella")
+        clickText("Englisch")
+        clickText(str(R.string.learn_all))
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("learn_switch_direction").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("learn_switch_direction").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("learn_switch_direction").fetchSemanticsNodes().isEmpty() }
+        clickText(str(R.string.learn_start))
+        compose.waitUntilExists("dog")
+        assertThat(exists(str(R.string.learn_nothing_due))).isFalse()
+    }
+
     @Test
     fun garden_showsAFlowerForAWellKnownWord_andStickerAlbumCounts() {
         val learner = seed(AnswerType.FLASHCARD, "Hund" to "dog", "Katze" to "cat")

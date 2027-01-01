@@ -30,6 +30,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -41,10 +42,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -58,13 +62,17 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.R
 import de.volab.app.data.db.BatchWithCount
+import de.volab.app.data.db.Direction
 import de.volab.app.data.db.LanguageEntity
+import de.volab.app.data.repo.Clock
 import de.volab.app.data.repo.LibraryRepository
+import de.volab.app.data.repo.ReviewRepository
 import de.volab.app.data.settings.AnswerType
 import de.volab.app.data.settings.SettingsRepository
 import de.volab.app.data.settings.StudyDirection
 import de.volab.app.data.settings.StudyOrder
 import de.volab.app.domain.LanguageSupport
+import de.volab.app.domain.learn.SessionPlanner
 import de.volab.app.speech.AnswerListener
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.KidTouchTarget
@@ -75,6 +83,7 @@ import de.volab.app.ui.nav.LearnSetupRoute
 import de.volab.app.ui.nav.NO_ID
 import de.volab.app.ui.nav.toIdString
 import javax.inject.Inject
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -89,7 +98,26 @@ data class SetupUi(
     val direction: StudyDirection = StudyDirection.SRC_TO_TGT,
     val answerType: AnswerType = AnswerType.FLASHCARD,
     val speechAvailable: Boolean = false,
+    /** "Schlau wiederholen": words due or new per direction in the chosen lessons (null while counting). */
+    val openByDirection: Map<Direction, Int>? = null,
 ) {
+    /**
+     * Nothing to review in the chosen direction, but in the other one (e.g. the garden shows thirsty plants):
+     * the direction to offer and its count, or null.
+     */
+    val otherDirectionDue: Pair<StudyDirection, Int>?
+        get() {
+            val open = openByDirection ?: return null
+            if (order != StudyOrder.SPACED || answerType == AnswerType.MATCH || answerType == AnswerType.BLITZ) return null
+            val (mine, other) = when (direction) {
+                StudyDirection.SRC_TO_TGT -> Direction.SRC_TO_TGT to StudyDirection.TGT_TO_SRC
+                StudyDirection.TGT_TO_SRC -> Direction.TGT_TO_SRC to StudyDirection.SRC_TO_TGT
+                StudyDirection.MIXED -> return null
+            }
+            val otherCount = open[if (mine == Direction.SRC_TO_TGT) Direction.TGT_TO_SRC else Direction.SRC_TO_TGT] ?: 0
+            return if (open[mine] == 0 && otherCount > 0) other to otherCount else null
+        }
+
     val selectedCount: Int get() = batches.filter { it.id in selected }.sumOf { it.vocabCount }
 
     /** Language of the answers that no recogniser understands (Latin), or null if speaking works. */
@@ -128,6 +156,8 @@ class LearnSetupViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val repo: LibraryRepository,
     private val settings: SettingsRepository,
+    private val reviews: ReviewRepository,
+    private val clock: Clock,
     speech: AnswerListener,
 ) : ViewModel() {
     private val route = savedStateHandle.toRoute<LearnSetupRoute>()
@@ -153,16 +183,34 @@ class LearnSetupViewModel @Inject constructor(
                 direction = s.lastDirection,
                 answerType = s.lastAnswerType,
             ).withValidAnswerType(fallback = AnswerType.FLASHCARD)
+            countOpen()
+        }
+    }
+
+    private var countJob: Job? = null
+
+    /** Counts per direction what "Schlau wiederholen" would offer, for the hint "the other direction has words". */
+    private fun countOpen() {
+        countJob?.cancel()
+        val selected = _ui.value.selected.toList()
+        countJob = viewModelScope.launch {
+            val vocab = repo.getVocabForBatches(selected)
+            val states = reviews.statesFor(vocab.map { it.id }).associateBy { it.vocabId to it.direction }
+            val now = clock.now()
+            val open = Direction.entries.associateWith { SessionPlanner.openCount(vocab, states, it, now) }
+            _ui.value = _ui.value.copy(openByDirection = open)
         }
     }
 
     fun toggle(id: Long) {
         val sel = _ui.value.selected
         _ui.value = _ui.value.copy(selected = if (id in sel) sel - id else sel + id)
+        countOpen()
     }
 
     fun selectAll(all: Boolean) {
         _ui.value = _ui.value.copy(selected = if (all) _ui.value.batches.map { it.id }.toSet() else emptySet())
+        countOpen()
     }
 
     fun setOrder(o: StudyOrder) {
@@ -245,6 +293,18 @@ fun LearnSetupScreen(onBack: () -> Unit, onStart: (LearnSessionRoute) -> Unit, v
                         ui.direction,
                         vm::setDirection,
                     )
+                    ui.otherDirectionDue?.let { (dir, n) ->
+                        val name = if (dir == StudyDirection.SRC_TO_TGT) "$src → $tgt" else "$tgt → $src"
+                        Text(
+                            pluralStringResource(R.plurals.learn_other_direction_due, n, n, name),
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                        OutlinedButton(
+                            onClick = { vm.setDirection(dir) },
+                            modifier = Modifier.heightIn(min = KidTouchTarget).testTag("learn_switch_direction"),
+                        ) { Text(stringResource(R.string.learn_switch_direction, name)) }
+                    }
                 }
 
                 SetupLabel(stringResource(R.string.learn_answer))

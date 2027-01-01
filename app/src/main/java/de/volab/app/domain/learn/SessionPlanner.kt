@@ -33,6 +33,10 @@ object SessionPlanner {
         }
     }
 
+    /** How many of [vocab] "Schlau wiederholen" would offer in [direction]: due or new (before the session size). */
+    fun openCount(vocab: List<VocabEntity>, states: Map<Pair<Long, Direction>, ReviewStateEntity>, direction: Direction, now: Long): Int =
+        vocab.count { v -> states[v.id to direction].let { it == null || it.dueAt <= now } }
+
     private fun spaced(
         items: List<StudyItem>,
         states: Map<Pair<Long, Direction>, ReviewStateEntity>,
@@ -60,10 +64,12 @@ object SessionPlanner {
         StudyDirection.MIXED -> {
             val a = states[vocabId to Direction.SRC_TO_TGT]
             val b = states[vocabId to Direction.TGT_TO_SRC]
+            val aDue = a != null && a.dueAt <= now
+            val bDue = b != null && b.dueAt <= now
             when {
-                // Prefer the direction that is due (or new); otherwise pick randomly.
-                a != null && b != null && (a.dueAt <= now) != (b.dueAt <= now) ->
-                    if (a.dueAt <= now) Direction.SRC_TO_TGT else Direction.TGT_TO_SRC
+                // Prefer the direction that is due, then one that is new; otherwise pick randomly. Due before new,
+                // so "water the garden" really reviews the thirsty direction and not a new one of the same word.
+                aDue != bDue -> if (aDue) Direction.SRC_TO_TGT else Direction.TGT_TO_SRC
                 (a == null) != (b == null) -> if (a == null) Direction.SRC_TO_TGT else Direction.TGT_TO_SRC
                 else -> if (random.nextBoolean()) Direction.SRC_TO_TGT else Direction.TGT_TO_SRC
             }

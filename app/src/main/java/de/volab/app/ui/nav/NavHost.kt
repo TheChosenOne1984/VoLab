@@ -120,7 +120,7 @@ fun VoLabNavHost() {
             }
         }
         composable<GardenRoute> {
-            GardenScreen(onBack = { nav.popBackStack() }, onWater = { nav.navigate(LearnSetupRoute(it)) })
+            GardenScreen(onBack = { nav.popBackStack() }, onWater = { nav.navigate(it) })
         }
         composable<StickersRoute> { StickerAlbumScreen(onBack = { nav.popBackStack() }) }
         composable<ShareSendRoute> { ShareSendScreen(onClose = { nav.popBackStack() }) }

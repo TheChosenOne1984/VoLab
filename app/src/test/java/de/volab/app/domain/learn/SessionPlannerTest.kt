@@ -71,6 +71,32 @@ class SessionPlannerTest {
     }
 
     @Test
+    fun `mixed direction prefers a due direction over a new one`() {
+        val states = mapOf((1L to Direction.TGT_TO_SRC) to state(1, now - 1, Direction.TGT_TO_SRC))
+        val plan = SessionPlanner.plan(vocab.take(1), states, StudyOrder.SPACED, StudyDirection.MIXED, 5, now)
+        assertThat(plan.single().direction).isEqualTo(Direction.TGT_TO_SRC)
+    }
+
+    @Test
+    fun `mixed direction still takes the new direction when the other is not due`() {
+        val states = mapOf((1L to Direction.TGT_TO_SRC) to state(1, now + 1000, Direction.TGT_TO_SRC))
+        val plan = SessionPlanner.plan(vocab.take(1), states, StudyOrder.SPACED, StudyDirection.MIXED, 5, now)
+        assertThat(plan.single().direction).isEqualTo(Direction.SRC_TO_TGT)
+    }
+
+    @Test
+    fun `open count per direction is due plus new`() {
+        val states = vocab.flatMap { v ->
+            listOf(
+                (v.id to Direction.SRC_TO_TGT) to state(v.id, now + 1000),
+                (v.id to Direction.TGT_TO_SRC) to state(v.id, if (v.id <= 3) now - 1 else now + 1000, Direction.TGT_TO_SRC),
+            )
+        }.toMap() - (10L to Direction.SRC_TO_TGT)
+        assertThat(SessionPlanner.openCount(vocab, states, Direction.SRC_TO_TGT, now)).isEqualTo(1) // word 10 is new
+        assertThat(SessionPlanner.openCount(vocab, states, Direction.TGT_TO_SRC, now)).isEqualTo(3)
+    }
+
+    @Test
     fun `study item exposes prompt and accepted answers per direction`() {
         val v = VocabEntity(id = 1, batchId = 1, sourceText = "groß", targetText = "big", altTargets = listOf("large"), createdAt = 0)
         assertThat(StudyItem(v, Direction.SRC_TO_TGT).acceptedAnswers).containsExactly("big", "large")

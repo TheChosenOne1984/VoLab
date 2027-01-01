@@ -1284,3 +1284,14 @@ Ein Tester mit englischem Gerät kam bei „Sprechen“ und „Hören & sprechen
 Entscheidung: Der Hinweis zeigt jetzt den Knopf „Sprachpaket laden (Erwachsene)“ mit Schloss-Symbol. Er öffnet die Seite Datenschutz hinter der normalen Elternabfrage (PIN, Fingerabdruck oder Rechenaufgabe). Nach der Abfrage startet der Download der fehlenden Sprache sofort, und die Seite springt zum Abschnitt Spracherkennung. „Zurück“ (Pfeil oder System-Zurück) führt in die Übung zurück und sperrt den Elternbereich wieder, damit er nicht offen hinter der Übung bleibt.
 
 Begründung: Die Elternabfrage bleibt der einzige Weg zu Einstellungen. Das Laden eines Sprachpakets lädt Daten vom System (meist Google) herunter, das soll ein Erwachsener auslösen. Die Online-Erkennung bleibt bewusst ein eigener Schalter auf derselben Seite und wird nicht automatisch erlaubt.
+
+## Garten durstig, aber „nichts zu wiederholen“ (Jan. 2027)
+
+Beobachtet bei Finn (Latein): Der Garten zeigte 135 durstige Pflanzen, „Schlau wiederholen“ meldete aber „Gerade ist nichts zu wiederholen“. Grund: Der Garten gibt einen Tropfen, sobald eine der beiden Richtungen fällig ist. „Schlau wiederholen“ schaut nur auf die gewählte Richtung, hier „Deutsch → Latein“. Fällig war aber „Latein → Deutsch“. „Jetzt gießen“ öffnete bisher nur den Lernen-Bildschirm mit der zuletzt gewählten Richtung und führte damit genau in dieselbe Sackgasse.
+
+Entscheidungen:
+- „Jetzt gießen“ startet direkt eine Runde mit genau den durstigen Wörtern, in der Richtung „Gemischt“ und mit „Schlau wiederholen“. Die zuletzt gewählte Antwortart wird übernommen. Sprechen, „Hören & sprechen“ und Spiele werden zur Karteikarte, weil sie nicht für jede Sprache und Richtung passen (z. B. Latein) und der Garten ums Wiederholen geht.
+- „Gemischt“ nimmt pro Wort jetzt zuerst die fällige Richtung, dann eine neue, sonst zufällig. Vorher wurde eine neue Richtung einer fälligen vorgezogen, und ein durstiges Wort wäre in der falschen Richtung gekommen.
+- Der Lernen-Bildschirm zählt bei „Schlau wiederholen“ für die gewählten Lektionen, was in jeder Richtung dran ist (fällig oder neu). Ist in der gewählten Richtung nichts dran, in der anderen aber schon, steht unter der Richtung ein Hinweis mit der Anzahl und der Knopf „Zu … wechseln“. „Gemischt“ und die Spiele „Paare finden“ und „Blitzrunde“ brauchen den Hinweis nicht.
+
+Die Garten-Hilfe für Eltern nennt jetzt, was „Jetzt gießen“ übt.

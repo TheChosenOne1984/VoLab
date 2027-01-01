@@ -54,20 +54,31 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import de.volab.app.R
 import de.volab.app.data.repo.GardenPlant
 import de.volab.app.data.repo.ProgressRepository
+import de.volab.app.data.settings.AnswerType
+import de.volab.app.data.settings.SettingsRepository
+import de.volab.app.data.settings.StudyDirection
+import de.volab.app.data.settings.StudyOrder
 import de.volab.app.domain.game.PlantStage
 import de.volab.app.ui.common.BigButton
 import de.volab.app.ui.common.Centered
 import de.volab.app.ui.common.EmptyState
 import de.volab.app.ui.common.VoTopBar
 import de.volab.app.ui.nav.GardenRoute
+import de.volab.app.ui.nav.LearnSessionRoute
+import de.volab.app.ui.nav.toIdString
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @HiltViewModel
-class GardenViewModel @Inject constructor(savedStateHandle: SavedStateHandle, private val progress: ProgressRepository) : ViewModel() {
+class GardenViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
+    private val progress: ProgressRepository,
+    private val settings: SettingsRepository,
+) : ViewModel() {
     val route = savedStateHandle.toRoute<GardenRoute>()
     private val _plants = MutableStateFlow<List<GardenPlant>?>(null)
     val plants: StateFlow<List<GardenPlant>?> = _plants.asStateFlow()
@@ -81,11 +92,37 @@ class GardenViewModel @Inject constructor(savedStateHandle: SavedStateHandle, pr
                 }.thenBy { it.vocab.sourceText.lowercase() },
             )
     }
+
+    /**
+     * "Jetzt gießen": exactly the thirsty words, each in the direction that is due ("Gemischt" prefers it), with the
+     * last used way of answering. Speaking and games fall back to the flash card: they are not right for every
+     * language and direction, and the garden is about reviewing.
+     */
+    fun water(onRoute: (LearnSessionRoute) -> Unit) = viewModelScope.launch {
+        val thirsty = _plants.value.orEmpty().filter { it.thirsty }.map { it.vocab.id }
+        if (thirsty.isEmpty()) return@launch
+        val last = settings.settings.first().lastAnswerType
+        val type = if (last in WATER_TYPES) last else AnswerType.FLASHCARD
+        onRoute(
+            LearnSessionRoute(
+                languageId = route.languageId,
+                batchIds = "",
+                order = StudyOrder.SPACED.name,
+                direction = StudyDirection.MIXED.name,
+                answerType = type.name,
+                vocabIds = thirsty.toIdString(),
+            ),
+        )
+    }
+
+    private companion object {
+        val WATER_TYPES = setOf(AnswerType.FLASHCARD, AnswerType.TYPED, AnswerType.MULTIPLE_CHOICE, AnswerType.SCRAMBLE)
+    }
 }
 
 /** Vocabulary garden: every word as a plant, grown by the review state. */
 @Composable
-fun GardenScreen(onBack: () -> Unit, onWater: (languageId: Long) -> Unit, vm: GardenViewModel = hiltViewModel()) {
+fun GardenScreen(onBack: () -> Unit, onWater: (LearnSessionRoute) -> Unit, vm: GardenViewModel = hiltViewModel()) {
     val plants by vm.plants.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
     Scaffold(
@@ -110,7 +147,7 @@ fun GardenScreen(onBack: () -> Unit, onWater: (languageId: Long) -> Unit, vm: Ga
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                item(span = { GridItemSpan(maxLineSpan) }) { GardenHeader(list) { onWater(vm.route.languageId) } }
+                item(span = { GridItemSpan(maxLineSpan) }) { GardenHeader(list) { vm.water(onWater) } }
                 items(list, key = { it.vocab.id }) { PlantCell(it) }
             }
         }
